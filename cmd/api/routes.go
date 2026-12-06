@@ -1,0 +1,71 @@
+package main
+
+import (
+	"net/http"
+
+	"split-wise/internal/httputil"
+)
+
+func (api *API) routes() http.Handler {
+	mux := http.NewServeMux()
+
+	api.registerHealthRoutes(mux)
+	api.registerAuthRoutes(mux)
+	api.registerUserRoutes(mux)
+	api.registerGroupRoutes(mux)
+	api.registerExpenseRoutes(mux)
+	api.registerBalanceRoutes(mux)
+	api.registerSettlementRoutes(mux)
+
+	mux.HandleFunc("/", func(res http.ResponseWriter, req *http.Request) {
+		httputil.WriteError(res, http.StatusNotFound, "Endpoint not found")
+	})
+	return mux
+}
+
+func (api *API) registerHealthRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/health", healthHandler)
+	mux.HandleFunc("GET /api/ready", api.readyHandler)
+}
+
+func (api *API) registerAuthRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/auth/register", passwordWork(api.createUserHandler))
+	mux.HandleFunc("POST /api/auth/login", passwordWork(api.loginHandler))
+	mux.HandleFunc("POST /api/auth/logout", api.authenticated(api.logoutHandler))
+}
+
+func (api *API) registerUserRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/users", passwordWork(api.createUserHandler))
+	mux.HandleFunc("GET /api/me", api.authenticated(api.meHandler))
+	mux.HandleFunc("GET /api/users", api.authenticated(api.getAllUsersHandler))
+	mux.HandleFunc("GET /api/users/{id}", api.authenticated(api.getUserByIDHandler))
+}
+
+func (api *API) registerGroupRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/groups", api.authenticated(api.listGroupsHandler))
+	mux.HandleFunc("POST /api/groups", api.authenticated(api.createGroupHandler))
+	mux.HandleFunc("GET /api/groups/{id}", api.authenticated(api.getGroupHandler))
+	mux.HandleFunc("PATCH /api/groups/{id}", api.authenticated(api.updateGroupHandler))
+	mux.HandleFunc("DELETE /api/groups/{id}", api.authenticated(api.deleteGroupHandler))
+	mux.HandleFunc("GET /api/groups/{id}/members", api.authenticated(api.getGroupMembersHandler))
+	mux.HandleFunc("POST /api/groups/{id}/members", api.authenticated(api.addGroupMemberHandler))
+	mux.HandleFunc("DELETE /api/groups/{id}/members/{userID}", api.authenticated(api.removeGroupMemberHandler))
+}
+
+func (api *API) registerExpenseRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/groups/{id}/expenses", api.authenticated(api.createExpenseHandler))
+	mux.HandleFunc("GET /api/groups/{id}/expenses", api.authenticated(api.listExpensesHandler))
+	mux.HandleFunc("GET /api/groups/{id}/expenses/{expenseID}", api.authenticated(api.getExpenseHandler))
+	mux.HandleFunc("PUT /api/groups/{id}/expenses/{expenseID}", api.authenticated(api.updateExpenseHandler))
+	mux.HandleFunc("DELETE /api/groups/{id}/expenses/{expenseID}", api.authenticated(api.deleteExpenseHandler))
+}
+
+func (api *API) registerBalanceRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/groups/{id}/balances", api.authenticated(api.balancesHandler))
+}
+
+func (api *API) registerSettlementRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/groups/{id}/settlements", api.authenticated(api.createSettlementHandler))
+	mux.HandleFunc("GET /api/groups/{id}/settlements", api.authenticated(api.listSettlementsHandler))
+	mux.HandleFunc("DELETE /api/groups/{id}/settlements/{settlementID}", api.authenticated(api.deleteSettlementHandler))
+}

@@ -1,0 +1,178 @@
+package main
+
+import (
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"split-wise/internal/expense"
+	"split-wise/internal/group"
+	"split-wise/internal/httputil"
+
+	"gorm.io/gorm"
+)
+
+type expenseRequest struct {
+	PaidBy       uint                  `json:"paidBy"`
+	Description  string                `json:"description"`
+	Amount       int64                 `json:"amount"`
+	SplitType    string                `json:"splitType"`
+	Participants []expense.Participant `json:"participants"`
+}
+
+func decodeExpense(res http.ResponseWriter, req *http.Request) (expenseRequest, []expense.Share, bool) {
+	input, err := httputil.DecodeJSON[expenseRequest](res, req)
+	if err != nil {
+		writeDecodeError(res, err)
+		return input, nil, false
+	}
+	input.Description = strings.TrimSpace(input.Description)
+	if input.Description == "" || utf8.RuneCountInString(input.Description) > 500 || input.PaidBy == 0 || uint64(input.PaidBy) > 1<<63-1 {
+		httputil.WriteError(res, http.StatusBadRequest, "Provide paidBy and a description of 1 to 500 characters")
+		return input, nil, false
+	}
+	shares, err := expense.Split(input.Amount, input.SplitType, input.Participants)
+	if err != nil {
+		httputil.WriteError(res, http.StatusBadRequest, err.Error())
+		return input, nil, false
+	}
+	return input, shares, true
+}
+
+func checkParticipants(tx *gorm.DB, groupID uint, paidBy uint, shares []expense.Share) error {
+	ids := make(map[uint]bool)
+	ids[paidBy] = true
+	for _, s := range shares {
+		ids[s.UserID] = true
+	}
+	values := make([]uint, 0, len(ids))
+	for id := range ids {
+		values = append(values, id)
+	}
+	var count int64
+	if err := tx.Model(&group.GroupMember{}).Where("group_id = ? AND user_id IN ?", groupID, values).Count(&count).Error; err != nil {
+		return err
+	}
+	if count != int64(len(ids)) {
+		return problem(http.StatusBadRequest, "Payer and all participants must belong to the group")
+	}
+	return nil
+}
+
+func saveShares(tx *gorm.DB, record *expense.Expense, shares []expense.Share) error {
+	for i := range shares {
+		shares[i].ExpenseID = record.ID
+	}
+	if err := tx.Create(&shares).Error; err != nil {
+		return err
+	}
+	record.Shares = shares
+	return nil
+}
+
+func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request) {
+	input, shares, ok := decodeExpense(res, req)
+	if !ok {
+		return
+	}
+	api.groupAction(res, req, http.StatusCreated, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
+			return nil, err
+		}
+		record := expense.Expense{GroupID: g.ID, PaidBy: input.PaidBy, CreatedBy: currentUser(req), Description: input.Description, Amount: input.Amount, SplitType: input.SplitType}
+		if err := tx.Omit("Shares").Create(&record).Error; err != nil {
+			return nil, err
+		}
+		if err := saveShares(tx, &record, shares); err != nil {
+			return nil, err
+		}
+		return record, nil
+	})
+}
+
+func (api *API) listExpensesHandler(res http.ResponseWriter, req *http.Request) {
+	limit, offset, err := pagination(req)
+	if err != nil {
+		httputil.WriteError(res, http.StatusBadRequest, err.Error())
+		return
+	}
+	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		records := make([]expense.Expense, 0)
+		err := tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).Where("group_id = ?", g.ID).Order("id DESC").Limit(limit).Offset(offset).Find(&records).Error
+		return records, err
+	})
+}
+
+func loadExpense(tx *gorm.DB, req *http.Request, g *group.Group) (*expense.Expense, error) {
+	id, err := parseID(req.PathValue("expenseID"))
+	if err != nil {
+		return nil, problem(http.StatusBadRequest, "Invalid expense ID")
+	}
+	var record expense.Expense
+	err = tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).First(&record, "id = ? AND group_id = ?", id, g.ID).Error
+	return &record, err
+}
+
+func (api *API) getExpenseHandler(res http.ResponseWriter, req *http.Request) {
+	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) { return loadExpense(tx, req, g) })
+}
+
+func canEditExpense(tx *gorm.DB, req *http.Request, g *group.Group, record *expense.Expense) error {
+	if record.CreatedBy != currentUser(req) && g.OwnerID != currentUser(req) {
+		return problem(http.StatusForbidden, "Only the expense creator or group owner can change it")
+	}
+	var count int64
+	if err := tx.Model(&expense.Settlement{}).Where("group_id = ?", g.ID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return problem(http.StatusConflict, "Expenses cannot be changed after settlements have been recorded")
+	}
+	return nil
+}
+
+func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request) {
+	input, shares, ok := decodeExpense(res, req)
+	if !ok {
+		return
+	}
+	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		record, err := loadExpense(tx, req, g)
+		if err != nil {
+			return nil, err
+		}
+		if err := canEditExpense(tx, req, g, record); err != nil {
+			return nil, err
+		}
+		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
+			return nil, err
+		}
+		record.PaidBy = input.PaidBy
+		record.Description = input.Description
+		record.Amount = input.Amount
+		record.SplitType = input.SplitType
+		if err := tx.Omit("Shares").Save(record).Error; err != nil {
+			return nil, err
+		}
+		if err := tx.Where("expense_id = ?", record.ID).Delete(&expense.Share{}).Error; err != nil {
+			return nil, err
+		}
+		if err := saveShares(tx, record, shares); err != nil {
+			return nil, err
+		}
+		return record, nil
+	})
+}
+
+func (api *API) deleteExpenseHandler(res http.ResponseWriter, req *http.Request) {
+	api.groupAction(res, req, http.StatusNoContent, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		record, err := loadExpense(tx, req, g)
+		if err != nil {
+			return nil, err
+		}
+		if err := canEditExpense(tx, req, g, record); err != nil {
+			return nil, err
+		}
+		return nil, tx.Delete(record).Error
+	})
+}
