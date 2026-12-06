@@ -1,0 +1,41 @@
+package expense
+
+import "time"
+
+const MaxAmount int64 = 1_000_000_000_000
+
+type Expense struct {
+	ID          uint      `json:"id"`
+	GroupID     uint      `json:"groupId"`
+	PaidBy      uint      `json:"paidBy"`
+	CreatedBy   uint      `json:"createdBy"`
+	Description string    `json:"description"`
+	Amount      int64     `json:"amount"`
+	SplitType   string    `json:"splitType"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Shares      []Share   `gorm:"foreignKey:ExpenseID" json:"shares"`
+}
+
+type Share struct {
+	ExpenseID uint  `gorm:"primaryKey" json:"expenseId"`
+	UserID    uint  `gorm:"primaryKey" json:"userId"`
+	Amount    int64 `json:"amount"`
+}
+
+func (Share) TableName() string { return "expense_shares" }
+
+type Settlement struct {
+	ID         uint      `json:"id"`
+	GroupID    uint      `json:"groupId"`
+	FromUserID uint      `json:"fromUserId"`
+	ToUserID   uint      `json:"toUserId"`
+	Amount     int64     `json:"amount"`
+	CreatedBy  uint      `json:"createdBy"`
+	CreatedAt  time.Time `json:"createdAt"`
+}
+
+type Participant struct {
+	UserID      uint  `json:"userId"`
+	Amount      int64 `json:"amount,omitempty"`
+	BasisPoints int64 `json:"basisPoints,omitempty"`
+}

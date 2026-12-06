@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: splitwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      POSTGRES_DB: splitwise
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U splitwise -d splitwise"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    entrypoint: ["/app/migrate"]
+    environment:
+      DATABASE_URL: postgres://splitwise:${POSTGRES_PASSWORD:-local-development-only}@db:5432/splitwise?sslmode=disable&connect_timeout=5
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: .
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://splitwise:${POSTGRES_PASSWORD:-local-development-only}@db:5432/splitwise?sslmode=disable&connect_timeout=5
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  postgres-data:
