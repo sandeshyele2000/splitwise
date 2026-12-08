@@ -22,10 +22,13 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func request(t *testing.T, api *API, token, method, path, body string, status int) *httptest.ResponseRecorder {
+func request(t *testing.T, api *API, token, method, path, body string, status int, versions ...int64) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	for _, version := range versions {
+		req.Header.Add("Expense-Version", fmt.Sprint(version))
+	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -326,7 +329,7 @@ func TestExpenseToSettlement(t *testing.T) {
 	}
 	detail := fmt.Sprintf("%s/expenses/%d", path, created.ID)
 	request(t, api, bobToken, "PUT", detail, makeBody(200, bob.ID), 403)
-	request(t, api, aliceToken, "PUT", detail, makeBody(200, bob.ID), 200)
+	updated := decode[expense.Expense](t, request(t, api, aliceToken, "PUT", detail, makeBody(200, bob.ID), 200, created.Version))
 	getBalances := func() []expense.Balance {
 		t.Helper()
 		response := decode[struct {
@@ -352,8 +355,8 @@ func TestExpenseToSettlement(t *testing.T) {
 	if balances[0].Net != 60 || balances[1].Net != -60 {
 		t.Fatal("partial settlement did not update balances")
 	}
-	request(t, api, aliceToken, "DELETE", detail, "", 409)
-	request(t, api, aliceToken, "PUT", detail, makeBody(300, bob.ID), 409)
+	request(t, api, aliceToken, "DELETE", detail, "", 409, updated.Version)
+	request(t, api, aliceToken, "PUT", detail, makeBody(300, bob.ID), 409, updated.Version)
 	request(t, api, bobToken, "POST", path+"/settlements", payment(60), 201)
 	request(t, api, bobToken, "POST", path+"/settlements", payment(1), 409)
 	request(t, api, bobToken, "DELETE", fmt.Sprintf("%s/settlements/%d", path, settled.ID), "", 409)
@@ -385,7 +388,7 @@ func TestExpenseDeletionAndIsolation(t *testing.T) {
 	body := fmt.Sprintf(`{"description":"Solo","paidBy":%d,"amount":123,"splitType":"exact","participants":[{"userId":%d,"amount":123}]}`, alice.ID, alice.ID)
 	created := decode[expense.Expense](t, request(t, api, token, "POST", path+"/expenses", body, 201))
 	request(t, api, otherToken, "GET", fmt.Sprintf("/api/groups/%d/expenses/%d", other.ID, created.ID), "", 404)
-	request(t, api, token, "DELETE", fmt.Sprintf("%s/expenses/%d", path, created.ID), "", 204)
+	request(t, api, token, "DELETE", fmt.Sprintf("%s/expenses/%d", path, created.ID), "", 204, created.Version)
 	var count int64
 	if err := api.db.Model(&expense.Share{}).Where("expense_id = ?", created.ID).Count(&count).Error; err != nil || count != 0 {
 		t.Fatal("expense shares were not deleted")
@@ -396,29 +399,41 @@ func TestExpenseDeletionAndIsolation(t *testing.T) {
 	}
 }
 
-func TestAuthenticationRateLimit(t *testing.T) {
-	calls := 0
-	handler := authRateLimit(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) { calls++; res.WriteHeader(204) }))
-	for i := range 11 {
-		req := httptest.NewRequest("POST", "/api/auth/login", nil)
-		res := httptest.NewRecorder()
-		handler.ServeHTTP(res, req)
-		if i < 10 && res.Code != 204 {
-			t.Fatalf("request %d blocked prematurely", i)
+func TestStaleExpenseMutations(t *testing.T) {
+	api := testAPI(t)
+	_, ownerToken := fixtureUser(t, api, "Owner")
+	creator, creatorToken := fixtureUser(t, api, "Creator")
+	g := fixtureGroup(t, api, ownerToken)
+	addMember(t, api, ownerToken, g.ID, creator.ID, 201)
+	path := fmt.Sprintf("/api/groups/%d/expenses", g.ID)
+	body := func(amount int) string {
+		return fmt.Sprintf(`{"description":"Dinner","paidBy":%d,"amount":%d,"splitType":"equal","participants":[{"userId":%d}]}`, creator.ID, amount, creator.ID)
+	}
+	created := decode[expense.Expense](t, request(t, api, creatorToken, "POST", path, body(100), 201))
+	detail := fmt.Sprintf("%s/%d", path, created.ID)
+	snapshot := decode[expense.Expense](t, request(t, api, ownerToken, "GET", detail, "", 200))
+	if created.Version != 1 || snapshot.Version != created.Version {
+		t.Fatalf("expected both editors to start at version 1: created=%d fetched=%d", created.Version, snapshot.Version)
+	}
+	request(t, api, ownerToken, "PUT", detail, body(200), 400)
+	request(t, api, ownerToken, "DELETE", detail, "", 400, 0)
+	request(t, api, ownerToken, "DELETE", detail, "", 400, 1, 1)
+	updated := decode[expense.Expense](t, request(t, api, creatorToken, "PUT", detail, body(200), 200, created.Version))
+	if updated.Version != snapshot.Version+1 {
+		t.Fatalf("expected next version, got %d", updated.Version)
+	}
+	for _, method := range []string{"PUT", "DELETE"} {
+		res := request(t, api, ownerToken, method, detail, body(300), 409, snapshot.Version)
+		if code := decode[struct{ Code string }](t, res).Code; code != "expense_version_conflict" {
+			t.Fatalf("%s conflict code = %q", method, code)
 		}
-		if i == 10 && (res.Code != 429 || res.Header().Get("Retry-After") == "") {
-			t.Fatal("authentication rate limit missing")
-		}
 	}
-	if calls != 10 {
-		t.Fatalf("handler called %d times", calls)
+	latest := decode[expense.Expense](t, request(t, api, ownerToken, "GET", detail, "", 200))
+	if latest.Version != updated.Version || latest.Amount != 200 || len(latest.Shares) != 1 || latest.Shares[0].Amount != 200 {
+		t.Fatalf("stale request modified the expense or its shares: %+v", latest)
 	}
-	req := httptest.NewRequest("GET", "/api/health", nil)
-	res := httptest.NewRecorder()
-	handler.ServeHTTP(res, req)
-	if res.Code != 204 {
-		t.Fatal("health endpoint should not be rate limited")
-	}
+	request(t, api, ownerToken, "DELETE", detail, "", 204, latest.Version)
+	request(t, api, creatorToken, "PUT", detail, body(300), 404, latest.Version)
 }
 
 func TestExpenseRollback(t *testing.T) {

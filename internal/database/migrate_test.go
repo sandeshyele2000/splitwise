@@ -44,8 +44,8 @@ func TestMigrations(t *testing.T) {
 		}
 	}
 	var count int64
-	if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 2 {
-		t.Fatalf("expected two recorded migrations, got %d: %v", count, err)
+	if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 3 {
+		t.Fatalf("expected three recorded migrations, got %d: %v", count, err)
 	}
 	for _, table := range []string{"users", "groups", "group_members", "sessions", "expenses", "expense_shares", "settlements"} {
 		if !tx.Migrator().HasTable(table) {
