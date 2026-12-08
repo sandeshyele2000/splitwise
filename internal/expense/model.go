@@ -12,6 +12,8 @@ type Expense struct {
 	Description string    `json:"description"`
 	Amount      int64     `json:"amount"`
 	SplitType   string    `json:"splitType"`
+	ExpenseDate Date      `json:"expenseDate" gorm:"type:date"`
+	Category    Category  `json:"category"`
 	Version     int64     `json:"version" gorm:"default:1"`
 	CreatedAt   time.Time `json:"createdAt"`
 	Shares      []Share   `gorm:"foreignKey:ExpenseID" json:"shares"`

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"split-wise/internal/expense"
@@ -18,6 +19,8 @@ type expenseRequest struct {
 	Description  string                `json:"description"`
 	Amount       int64                 `json:"amount"`
 	SplitType    string                `json:"splitType"`
+	ExpenseDate  expense.Date          `json:"expenseDate"`
+	Category     expense.Category      `json:"category"`
 	Participants []expense.Participant `json:"participants"`
 }
 
@@ -80,7 +83,13 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
 			return nil, err
 		}
-		record := expense.Expense{GroupID: g.ID, PaidBy: input.PaidBy, CreatedBy: currentUser(req), Description: input.Description, Amount: input.Amount, SplitType: input.SplitType}
+		if input.ExpenseDate == "" {
+			input.ExpenseDate = expense.Date(time.Now().UTC().Format(time.DateOnly))
+		}
+		if input.Category == "" {
+			input.Category = expense.CategoryOther
+		}
+		record := expense.Expense{ExpenseDate: input.ExpenseDate, Category: input.Category, GroupID: g.ID, PaidBy: input.PaidBy, CreatedBy: currentUser(req), Description: input.Description, Amount: input.Amount, SplitType: input.SplitType}
 		if err := tx.Omit("Shares").Create(&record).Error; err != nil {
 			return nil, err
 		}
@@ -168,6 +177,12 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		record.Description = input.Description
 		record.Amount = input.Amount
 		record.SplitType = input.SplitType
+		if input.ExpenseDate != "" {
+			record.ExpenseDate = input.ExpenseDate
+		}
+		if input.Category != "" {
+			record.Category = input.Category
+		}
 		record.Version++
 		if err := tx.Omit("Shares").Save(record).Error; err != nil {
 			return nil, err

@@ -15,6 +15,7 @@ func (api *API) routes() http.Handler {
 	api.registerGroupRoutes(mux)
 	api.registerExpenseRoutes(mux)
 	api.registerBalanceRoutes(mux)
+	api.registerAnalyticsRoutes(mux)
 	api.registerSettlementRoutes(mux)
 
 	mux.HandleFunc("/", func(res http.ResponseWriter, req *http.Request) {
@@ -62,6 +63,10 @@ func (api *API) registerExpenseRoutes(mux *http.ServeMux) {
 
 func (api *API) registerBalanceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/groups/{id}/balances", api.authenticated(api.balancesHandler))
+}
+
+func (api *API) registerAnalyticsRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/groups/{id}/analytics", api.authenticated(api.groupAnalyticsHandler))
 }
 
 func (api *API) registerSettlementRoutes(mux *http.ServeMux) {
