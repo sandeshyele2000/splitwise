@@ -9,6 +9,7 @@ import (
 func (api *API) routes() http.Handler {
 	mux := http.NewServeMux()
 
+	api.registerDocumentationRoutes(mux)
 	api.registerHealthRoutes(mux)
 	api.registerAuthRoutes(mux)
 	api.registerUserRoutes(mux)

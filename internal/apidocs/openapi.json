@@ -1,0 +1,3404 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Shared Expense API",
+    "version": "1.0.0",
+    "description": "Track shared expenses, groups, balances, budgets, and analytics.\n\n**Getting started:** Register a user, log in, copy the returned token, then click **Authorize** and paste the token without the Bearer prefix. Public health and authentication routes need no token. Sessions expire after seven days.\n\nExpense and settlement amounts are integer minor units (10000 means INR 100.00 or JPY 10000). Analytics monetary totals are exact decimal strings; averages are rounded to two decimal places in minor units. No currency conversion.\n\nJSON bodies are limited to 1 MiB. Explicit Content-Type must be application/json. Unknown request fields are rejected. List endpoints return arrays with limit/offset pagination. All analytics features are free.\n\nThe server URL resolves relative to this document; Swagger UI adapts it to the browser-visible reverse-proxy prefix."
+  },
+  "servers": [
+    {
+      "url": "..",
+      "description": "API hosting this document (including its proxy prefix)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Public liveness and database readiness checks."
+    },
+    {
+      "name": "Authentication",
+      "description": "Registration, login, and session revocation."
+    },
+    {
+      "name": "Users",
+      "description": "Authenticated user profiles and registration alias."
+    },
+    {
+      "name": "Groups",
+      "description": "Group ownership and membership-scoped access."
+    },
+    {
+      "name": "Members",
+      "description": "Group membership management."
+    },
+    {
+      "name": "Expenses",
+      "description": "Expense splits and version-protected edits."
+    },
+    {
+      "name": "Balances",
+      "description": "Current ledger balances and repayment suggestions."
+    },
+    {
+      "name": "Settlements",
+      "description": "External payment records and reversal."
+    },
+    {
+      "name": "Analytics",
+      "description": "Free spending reports, historical balances, and CSV export."
+    },
+    {
+      "name": "Budgets",
+      "description": "Owner-managed budgets and live progress."
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getHealth",
+        "summary": "Check process liveness",
+        "description": "Check process liveness.",
+        "responses": {
+          "200": {
+            "description": "The HTTP process is running; does not check PostgreSQL.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Server is running\n"
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getReadiness",
+        "summary": "Check database readiness",
+        "description": "Check database readiness.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "registerUser",
+        "summary": "Register a user",
+        "description": "Register a user.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "register": {
+                  "value": {
+                    "name": "Example User",
+                    "email": "user@example.com",
+                    "password": "example-password-123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "login",
+        "summary": "Log in and create a bearer session",
+        "description": "Returns an opaque token and expiry. Sessions expire after seven days. Copy token into the Authorize dialog to call protected routes. Password derivation concurrency is bounded.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "login": {
+                  "value": {
+                    "email": "user@example.com",
+                    "password": "example-password-123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "logout",
+        "summary": "Revoke the current session",
+        "description": "Revoke the current session.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "getCurrentUser",
+        "summary": "Get the current user profile",
+        "description": "Get the current user profile.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "registerUserAlias",
+        "summary": "Register a user (alias)",
+        "description": "Register a user (alias).",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "register": {
+                  "value": {
+                    "name": "Example User",
+                    "email": "user@example.com",
+                    "password": "example-password-123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "listUsers",
+        "summary": "List user profiles",
+        "description": "Authenticated profile directory, ordered by ID ascending. Password hashes are never returned.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "getUser",
+        "summary": "Get a user profile",
+        "description": "Get a user profile.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ]
+      }
+    },
+    "/api/groups": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "createGroup",
+        "summary": "Create a group",
+        "description": "The creator becomes owner and joins automatically. Currency defaults to INR and cannot later change.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGroupRequest"
+              },
+              "examples": {
+                "group": {
+                  "value": {
+                    "name": "Shared expenses",
+                    "currency": "INR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "listGroups",
+        "summary": "List your groups",
+        "description": "Groups containing the authenticated user, ordered by ID ascending.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Group"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "getGroup",
+        "summary": "Get a group",
+        "description": "Get a group.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "renameGroup",
+        "summary": "Rename a group",
+        "description": "Only the group owner can rename the group.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameGroupRequest"
+              },
+              "examples": {
+                "rename": {
+                  "value": {
+                    "name": "Weekend trip"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "deleteGroup",
+        "summary": "Delete an empty group",
+        "description": "Owner only. Groups with existing expenses or settlements cannot be deleted. Associated budgets and audit records are removed when a group is deleted.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/members": {
+      "post": {
+        "tags": [
+          "Members"
+        ],
+        "operationId": "addMember",
+        "summary": "Add an existing user to a group",
+        "description": "Owner only. At most 100 members. The user must already be registered.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberRequest"
+              },
+              "examples": {
+                "member": {
+                  "value": {
+                    "userId": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "operationId": "listMembers",
+        "summary": "List group memberships",
+        "description": "Ordered by user ID ascending. Resolve names through user profiles.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/members/{userID}": {
+      "delete": {
+        "tags": [
+          "Members"
+        ],
+        "operationId": "removeMember",
+        "summary": "Remove a member or leave a group",
+        "description": "Owner removes a member, or a member removes their own membership. Owners cannot leave. Members with expense or settlement history cannot be removed.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/userID"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/expenses": {
+      "post": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "createExpense",
+        "summary": "Create an expense",
+        "description": "Amounts are integer minor units. Equal split remainders go to ascending user IDs. Exact shares must sum to the total, with zero shares allowed. Percentage basis points must sum to 10000; largest-remainder rounding preserves the total, breaking ties by user ID. Payer and participants must be group members. POST is not idempotent: check history before retrying an ambiguous request.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseRequest"
+              },
+              "examples": {
+                "equal": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10001,
+                    "splitType": "equal",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1
+                      },
+                      {
+                        "userId": 2
+                      }
+                    ]
+                  }
+                },
+                "exact": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10000,
+                    "splitType": "exact",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1,
+                        "amount": 3000
+                      },
+                      {
+                        "userId": 2,
+                        "amount": 7000
+                      }
+                    ]
+                  }
+                },
+                "percentage": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10001,
+                    "splitType": "percentage",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1,
+                        "basisPoints": 2500
+                      },
+                      {
+                        "userId": 2,
+                        "basisPoints": 7500
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "listExpenses",
+        "summary": "List expenses and allocated shares",
+        "description": "Newest expense ID first; each expense includes its shares and current version.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Expense"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/expenses/{expenseID}": {
+      "get": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "getExpense",
+        "summary": "Get an expense",
+        "description": "Get an expense.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/expenseID"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "replaceExpense",
+        "summary": "Replace an expense and its shares",
+        "description": "Owner or expense creator only. Send the complete expense body; omitted expenseDate/category preserve their existing values. Successful updates increment version. Existing settlements block edits. Stale versions return expense_version_conflict; preserve the draft and fetch the latest record for review.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/expenseID"
+          },
+          {
+            "$ref": "#/components/parameters/ExpenseVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseRequest"
+              },
+              "examples": {
+                "equal": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10001,
+                    "splitType": "equal",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1
+                      },
+                      {
+                        "userId": 2
+                      }
+                    ]
+                  }
+                },
+                "exact": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10000,
+                    "splitType": "exact",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1,
+                        "amount": 3000
+                      },
+                      {
+                        "userId": 2,
+                        "amount": 7000
+                      }
+                    ]
+                  }
+                },
+                "percentage": {
+                  "value": {
+                    "description": "Dinner",
+                    "paidBy": 1,
+                    "amount": 10001,
+                    "splitType": "percentage",
+                    "expenseDate": "2026-12-08",
+                    "category": "food",
+                    "participants": [
+                      {
+                        "userId": 1,
+                        "basisPoints": 2500
+                      },
+                      {
+                        "userId": 2,
+                        "basisPoints": 7500
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "deleteExpense",
+        "summary": "Delete an expense",
+        "description": "Owner or expense creator only. Requires the current version. Existing settlements block deletion. Audit events preserve previous balances.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/expenseID"
+          },
+          {
+            "$ref": "#/components/parameters/ExpenseVersion"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/balances": {
+      "get": {
+        "tags": [
+          "Balances"
+        ],
+        "operationId": "getBalances",
+        "summary": "Get balances and suggested payments",
+        "description": "Current all-time balances. Positive net means money to receive; negative means debt. Suggestions greedily match debtors and creditors; they do not guarantee a global minimum number of transfers.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Balances"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/settlements": {
+      "post": {
+        "tags": [
+          "Settlements"
+        ],
+        "operationId": "createSettlement",
+        "summary": "Record an external payment",
+        "description": "Only the payer or group owner may record a payment. Payer must owe money and recipient must be owed money. Amount cannot exceed either outstanding balance. Partial payments are supported; the API records payments and does not transfer funds.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Payment"
+              },
+              "examples": {
+                "payment": {
+                  "value": {
+                    "fromUserId": 2,
+                    "toUserId": 1,
+                    "amount": 5000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Settlements"
+        ],
+        "operationId": "listSettlements",
+        "summary": "List settlement history",
+        "description": "Newest settlement ID first.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Settlement"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/settlements/{settlementID}": {
+      "delete": {
+        "tags": [
+          "Settlements"
+        ],
+        "operationId": "undoSettlement",
+        "summary": "Undo the latest settlement",
+        "description": "Only the recorder or owner may undo the latest settlement. Undo in reverse creation order. An audit event records the reversal.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/settlementID"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/analytics": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getGroupAnalytics",
+        "summary": "Get group and personal spending analytics",
+        "description": "Free for every group member. Filters expenseDate; excludes settlements. Includes group and authenticated-user shares, summary statistics, equal-length preceding-period comparisons, category trends, and cumulative spending from from. All arrays are non-null. Time buckets are zero-filled and clipped to the requested range. Categories sort by total descending then name; members sort by ID. Comparisons are not necessarily previous calendar months. Unknown or duplicate query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAnalytics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Interval"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/analytics/settlements": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getSettlementSummary",
+        "summary": "Get repayment totals and current outstanding balances",
+        "description": "Repayment counts and sent/received totals use settlement creation timestamps in UTC within the requested range. Undo removes a payment from these totals. Outstanding amounts are CURRENT all-time ledger balances, not limited to the range. Outstanding sums positive balances once. interval does not affect the result.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Interval"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/analytics/balances": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getBalanceHistory",
+        "summary": "Get historical member balances",
+        "description": "Follows server-recorded audit timestamps, not expense dates. Updates/deletions and settlement reversals do not rewrite earlier points. Period balances include events strictly before periodEnd; today reflects events so far. to cannot be later than tomorrow UTC. Existing groups start from a migration-time baseline. Earlier states have available=false and empty balances; the first partially covered bucket is marked partial=true. Opening balances are unavailable if from predates coverage. Includes former members with audit history.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Interval"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/analytics/export.csv": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "exportExpenses",
+        "summary": "Download expenses as CSV",
+        "description": "Expense-date filters, sorted by expense date then ID. Header: id,expense_date,category,description,paid_by,amount,currency,your_share,version. Integer minor units. Empty exports contain the header. No settlements. Quotes, commas, and newlines are escaped; formula-like descriptions receive an apostrophe prefix. More than 10000 matching rows returns JSON 422 export_too_large rather than truncation. interval is accepted but unused.",
+        "responses": {
+          "200": {
+            "description": "CSV download.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Attachment filename.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Interval"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/budgets": {
+      "post": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "createBudget",
+        "summary": "Create a group or category budget",
+        "description": "Owner only. Category defaults to all (whole group). Range is 1\u2013366 days. Exact duplicates of group/category/from/to return 409; different and overlapping ranges may coexist. Progress uses current expenses and the budget's own range, excluding settlements.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetRequest"
+              },
+              "examples": {
+                "budget": {
+                  "value": {
+                    "category": "food",
+                    "from": "2026-12-01",
+                    "to": "2027-01-01",
+                    "amount": 200000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "listBudgets",
+        "summary": "List budgets with live progress",
+        "description": "Any group member can read. Newest budget ID first. Remaining may be negative; utilization may exceed 100%.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetProgress"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/budgets/{budgetID}": {
+      "get": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "getBudget",
+        "summary": "Get a budget with live progress",
+        "description": "Get a budget with live progress.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/budgetID"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "replaceBudget",
+        "summary": "Replace a budget",
+        "description": "Owner only. Send the complete creation payload; omitted category means all. Successful replacement increments version. Exact duplicate ranges/categories return 409; stale versions return budget_version_conflict.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/budgetID"
+          },
+          {
+            "$ref": "#/components/parameters/BudgetVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetRequest"
+              },
+              "examples": {
+                "budget": {
+                  "value": {
+                    "category": "food",
+                    "from": "2026-12-01",
+                    "to": "2027-01-01",
+                    "amount": 200000
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Budgets"
+        ],
+        "operationId": "deleteBudget",
+        "summary": "Delete a budget",
+        "description": "Owner only. Requires the current Budget-Version. Does not alter financial records.",
+        "responses": {
+          "204": {
+            "description": "Success; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/budgetID"
+          },
+          {
+            "$ref": "#/components/parameters/BudgetVersion"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Opaque session token",
+        "description": "Use the token from POST /api/auth/login. Paste only the token into Swagger UI Authorize."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Optional machine-readable error code."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "INR",
+          "USD",
+          "EUR",
+          "GBP",
+          "CAD",
+          "AUD",
+          "JPY"
+        ]
+      },
+      "Category": {
+        "type": "string",
+        "enum": [
+          "food",
+          "transport",
+          "accommodation",
+          "groceries",
+          "utilities",
+          "entertainment",
+          "shopping",
+          "other"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Trimmed, nonempty name."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "description": "Plain email address, trimmed and normalized to lowercase."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Trimmed, nonempty name."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "description": "Plain email address, trimmed and normalized to lowercase."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "description": "Plain email address, trimmed and normalized to lowercase."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "description": "Opaque bearer token. Copy this value into Authorize without the Bearer prefix."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt",
+          "user"
+        ]
+      },
+      "Group": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "ownerId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Trimmed, nonempty name."
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "ownerId",
+          "name",
+          "currency",
+          "createdAt"
+        ]
+      },
+      "CreateGroupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Trimmed, nonempty name."
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ],
+            "description": "Defaults to INR. Cannot be changed after group creation."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "RenameGroupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Trimmed, nonempty name."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "groupId",
+          "userId",
+          "joinedAt"
+        ]
+      },
+      "AddMemberRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "userId"
+        ],
+        "additionalProperties": false
+      },
+      "Participant": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "Required for exact splits; shares must sum to the expense amount."
+          },
+          "basisPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Required for percentage splits; 100 basis points = 1%; all shares sum to 10000."
+          }
+        },
+        "required": [
+          "userId"
+        ],
+        "additionalProperties": false
+      },
+      "ExpenseRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "paidBy": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Integer minor units; no floating-point money."
+          },
+          "splitType": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "exact",
+              "percentage"
+            ]
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Unique registered group members. The payer must be a member but need not be a participant."
+          },
+          "expenseDate": {
+            "allOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+              }
+            ],
+            "description": "POST defaults to the current UTC date. PUT preserves the existing date when omitted. Explicit nulls and empty strings are rejected."
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Category"
+              }
+            ],
+            "description": "POST defaults to other. PUT preserves the existing category when omitted. Explicit nulls and empty strings are rejected."
+          }
+        },
+        "required": [
+          "description",
+          "paidBy",
+          "amount",
+          "splitType",
+          "participants"
+        ],
+        "additionalProperties": false
+      },
+      "Share": {
+        "type": "object",
+        "properties": {
+          "expenseId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expenseId",
+          "userId",
+          "amount"
+        ]
+      },
+      "Expense": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "paidBy": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "createdBy": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Integer minor units; no floating-point money."
+          },
+          "splitType": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "exact",
+              "percentage"
+            ]
+          },
+          "expenseDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Share"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "paidBy",
+          "createdBy",
+          "description",
+          "amount",
+          "splitType",
+          "expenseDate",
+          "category",
+          "version",
+          "createdAt",
+          "shares"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "fromUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "toUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Integer minor units; no floating-point money."
+          }
+        },
+        "required": [
+          "fromUserId",
+          "toUserId",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "Settlement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "fromUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "toUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Integer minor units; no floating-point money."
+          },
+          "createdBy": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "fromUserId",
+          "toUserId",
+          "amount",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "Balance": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "owed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "settledPaid": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "settledReceived": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "net": {
+            "type": "integer",
+            "format": "int64",
+            "description": "paid - owed + settledPaid - settledReceived. Positive means money to receive; negative means money owed."
+          }
+        },
+        "required": [
+          "userId",
+          "paid",
+          "owed",
+          "settledPaid",
+          "settledReceived",
+          "net"
+        ]
+      },
+      "Balances": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Balance"
+            }
+          },
+          "suggestedPayments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "balances",
+          "suggestedPayments"
+        ]
+      },
+      "SpendingPeriod": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "cumulativeAmount": {
+            "allOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Exact integer minor units serialized as a decimal string.",
+                "example": "10000"
+              }
+            ],
+            "description": "Running total from the requested from date, including this bucket."
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "amount",
+          "cumulativeAmount"
+        ]
+      },
+      "CategorySpending": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          }
+        },
+        "required": [
+          "category",
+          "amount"
+        ]
+      },
+      "CategoryTrend": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySpending"
+            }
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "categories"
+        ]
+      },
+      "SpendingSummary": {
+        "type": "object",
+        "properties": {
+          "averageExpense": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "example": "50.00",
+            "description": "Average in minor units rounded to two decimal places. Empty reports return 0.00."
+          },
+          "largestExpense": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          }
+        },
+        "required": [
+          "averageExpense",
+          "largestExpense"
+        ]
+      },
+      "PeriodComparison": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "previousTotal": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "changeAmount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "changePercent": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "example": "50.00",
+            "nullable": true,
+            "description": "Percentage change from the preceding equally long date range. Null if the previous total is zero and the current total is positive; 0.00 if both are zero."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "previousTotal",
+          "changeAmount",
+          "changePercent"
+        ],
+        "nullable": true,
+        "description": "Null only when the preceding range would start before year 0001."
+      },
+      "SpendingMetrics": {
+        "type": "object",
+        "properties": {
+          "expenseCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalSpent": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "spendingOverTime": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpendingPeriod"
+            }
+          },
+          "spendingByCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySpending"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SpendingSummary"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PeriodComparison"
+          },
+          "categoryTrends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTrend"
+            }
+          }
+        },
+        "required": [
+          "expenseCount",
+          "totalSpent",
+          "spendingOverTime",
+          "spendingByCategory",
+          "summary",
+          "comparison",
+          "categoryTrends"
+        ]
+      },
+      "PersonalSpending": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SpendingMetrics"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "userId"
+            ]
+          }
+        ],
+        "description": "The authenticated user's allocated shares, regardless of who paid. Count and average include allocated zero shares but exclude expenses without a share for this user."
+      },
+      "MemberSpending": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "paid": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "share": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          }
+        },
+        "required": [
+          "userId",
+          "paid",
+          "share"
+        ]
+      },
+      "GroupAnalytics": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SpendingMetrics"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "groupId": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              "currency": {
+                "$ref": "#/components/schemas/Currency"
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+              },
+              "interval": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "spendingByMember": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MemberSpending"
+                }
+              },
+              "personalSpending": {
+                "$ref": "#/components/schemas/PersonalSpending"
+              }
+            },
+            "required": [
+              "groupId",
+              "currency",
+              "from",
+              "to",
+              "interval",
+              "spendingByMember",
+              "personalSpending"
+            ]
+          }
+        ]
+      },
+      "BudgetRequest": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "all",
+              "food",
+              "transport",
+              "accommodation",
+              "groceries",
+              "utilities",
+              "entertainment",
+              "shopping",
+              "other"
+            ],
+            "default": "all"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Integer minor units; no floating-point money."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "BudgetProgress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "all",
+              "food",
+              "transport",
+              "accommodation",
+              "groceries",
+              "utilities",
+              "entertainment",
+              "shopping",
+              "other"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "spent": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "remaining": {
+            "allOf": [
+              {
+                "type": "string",
+                "pattern": "^-?[0-9]+$",
+                "description": "Exact integer minor units serialized as a decimal string.",
+                "example": "10000"
+              }
+            ],
+            "description": "Budget minus spending; may be negative."
+          },
+          "utilizationPercent": {
+            "allOf": [
+              {
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "example": "50.00"
+              }
+            ],
+            "description": "Can exceed 100.00. Spending uses the budget's own date range and category."
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "category",
+          "from",
+          "to",
+          "amount",
+          "version",
+          "currency",
+          "spent",
+          "remaining",
+          "utilizationPercent"
+        ]
+      },
+      "SettlementMemberSummary": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "settledPaid": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "settledReceived": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "outstandingNet": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          }
+        },
+        "required": [
+          "userId",
+          "settledPaid",
+          "settledReceived",
+          "outstandingNet"
+        ]
+      },
+      "SettlementSummary": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "settlementCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalRepaid": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "outstanding": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          },
+          "byMember": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettlementMemberSummary"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "from",
+          "to",
+          "settlementCount",
+          "totalRepaid",
+          "outstanding",
+          "byMember"
+        ]
+      },
+      "HistoricalBalance": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "net": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$",
+            "description": "Exact integer minor units serialized as a decimal string.",
+            "example": "10000"
+          }
+        },
+        "required": [
+          "userId",
+          "net"
+        ]
+      },
+      "BalanceHistoryPeriod": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoricalBalance"
+            }
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "available",
+          "partial",
+          "balances"
+        ]
+      },
+      "BalanceHistory": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ]
+          },
+          "historyStartedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openingAvailable": {
+            "type": "boolean"
+          },
+          "openingBalances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoricalBalance"
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceHistoryPeriod"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "from",
+          "to",
+          "interval",
+          "historyStartedAt",
+          "openingAvailable",
+          "openingBalances",
+          "periods"
+        ]
+      }
+    },
+    "parameters": {
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "Maximum number of records."
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "description": "Number of records to skip."
+      },
+      "From": {
+        "name": "from",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+        },
+        "example": "2026-12-01",
+        "description": "Inclusive date. The range must contain 1\u2013366 calendar days."
+      },
+      "To": {
+        "name": "to",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+        },
+        "example": "2026-12-09",
+        "description": "Exclusive date, after from. Balance history cannot extend beyond tomorrow's UTC date."
+      },
+      "Interval": {
+        "name": "interval",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ],
+          "default": "month"
+        },
+        "description": "Bucket size. Accepted but unused by settlement summaries and CSV exports."
+      },
+      "ExpenseVersion": {
+        "name": "Expense-Version",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Version returned by the expense you loaded. Exactly one header is required. Stale versions return 409 with expense_version_conflict. Fetch the latest expense for review before retrying."
+      },
+      "BudgetVersion": {
+        "name": "Budget-Version",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Current budget version. Exactly one positive integer is required. Stale versions return 409 with budget_version_conflict."
+      },
+      "id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Group ID (user ID for /api/users/{id})."
+      },
+      "userID": {
+        "name": "userID",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Resource identifier."
+      },
+      "expenseID": {
+        "name": "expenseID",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Resource identifier."
+      },
+      "settlementID": {
+        "name": "settlementID",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Resource identifier."
+      },
+      "budgetID": {
+        "name": "budgetID",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "example": 1,
+        "description": "Resource identifier."
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Invalid input, ID, query parameters, or version header.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Valid bearer session required, or invalid login credentials.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Group membership or the required ownership/creator permission is missing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Resource not found in the specified group, or user/group does not exist.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Conflicting operation, stale version, duplicate record, or financial history restriction.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "JSON request exceeds 1 MiB.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "Explicit Content-Type must be application/json.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "CSV export exceeds 10000 expenses; choose a smaller range.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "Too many concurrent authentication requests; try again shortly.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Unexpected server or database failure.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "Database is unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

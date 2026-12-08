@@ -69,6 +69,20 @@ Configuration can be supplied through environment variables or a local `.env` fi
 
 Keep credentials out of version control. The Compose setup is intended for local development. Hosted deployments should provide HTTPS, managed secrets, database backups, and authentication rate limiting at the ingress.
 
+## Interactive API documentation
+
+Open **[http://localhost:8080/docs/](http://localhost:8080/docs/)** for Swagger UI. The raw OpenAPI contract is available at `/docs/openapi.json`. Documentation is public; protected API requests still require authentication.
+
+1. Use `POST /api/auth/register` to create an account.
+2. Use `POST /api/auth/login` and copy the returned `token`.
+3. Click **Authorize**, paste the token without the `Bearer` prefix, then use **Try it out** to call protected endpoints.
+
+Swagger UI and its assets are embedded in the API binary and Docker image, so no extra service, frontend build, CDN, or internet connection is needed. Tokens are not persisted across page reloads.
+
+When a reverse proxy strips a prefix such as `/splitwise/`, open `/splitwise/docs/`. The UI automatically uses that visible prefix for API requests, including `/splitwise/api/health`; no proxy-specific configuration is required in the API. Rebuild and redeploy the image to add documentation to an existing deployment.
+
+The contract covers all API routes, payloads, response schemas, bearer authentication, and expense/budget version headers. Update `internal/apidocs/openapi.json` when changing the API; tests check that every registered API operation is documented.
+
 ## API usage
 
 Requests use JSON with `Content-Type: application/json`. Most errors return `{"error":"message"}`. List endpoints support `limit` (1–100, default 20) and `offset` (default 0).
