@@ -44,10 +44,23 @@ func writeAPIError(res http.ResponseWriter, err error) {
 // All mutations and ledger snapshots serialize on the group row. This prevents
 // races between settlement validation, expense writes and membership removal.
 func (api *API) groupAction(res http.ResponseWriter, req *http.Request, status int, ownerOnly bool, action func(*gorm.DB, *group.Group) (any, error)) {
+	result, err := api.withGroup(req, ownerOnly, action)
+	if err != nil {
+		writeAPIError(res, err)
+		return
+	}
+	if status == http.StatusNoContent {
+		res.WriteHeader(status)
+		return
+	}
+	httputil.WriteJSON(res, status, result)
+}
+
+// withGroup shares authorization and transaction locking with non-JSON responses.
+func (api *API) withGroup(req *http.Request, ownerOnly bool, action func(*gorm.DB, *group.Group) (any, error)) (any, error) {
 	id, err := parseID(req.PathValue("id"))
 	if err != nil {
-		httputil.WriteError(res, http.StatusBadRequest, "Invalid group ID")
-		return
+		return nil, problem(http.StatusBadRequest, "Invalid group ID")
 	}
 	var result any
 	err = api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
@@ -69,13 +82,5 @@ func (api *API) groupAction(res http.ResponseWriter, req *http.Request, status i
 		result, err = action(tx, &record)
 		return err
 	})
-	if err != nil {
-		writeAPIError(res, err)
-		return
-	}
-	if status == http.StatusNoContent {
-		res.WriteHeader(status)
-		return
-	}
-	httputil.WriteJSON(res, status, result)
+	return result, err
 }

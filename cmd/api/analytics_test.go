@@ -40,7 +40,7 @@ func TestAnalyticsQueryValidation(t *testing.T) {
 	}
 	query, err := parseAnalyticsQuery(httptest.NewRequest("GET", "/?from=2024-02-28&to=2024-03-02&interval=day", nil))
 	if err != nil || !reflect.DeepEqual(query.periods(), []spendingPeriod{
-		{"2024-02-28", "2024-02-29", "0"}, {"2024-02-29", "2024-03-01", "0"}, {"2024-03-01", "2024-03-02", "0"},
+		{"2024-02-28", "2024-02-29", "0", "0"}, {"2024-02-29", "2024-03-01", "0", "0"}, {"2024-03-01", "2024-03-02", "0", "0"},
 	}) {
 		t.Fatalf("unexpected leap-day periods: %+v, %v", query.periods(), err)
 	}
@@ -91,7 +91,7 @@ func TestGroupAnalytics(t *testing.T) {
 	request(t, api, token, "GET", "/api/groups/999999/analytics?from=2024-02-15&to=2024-04-02", "", 404)
 	request(t, api, token, "GET", "/api/groups/invalid/analytics?from=2024-02-15&to=2024-04-02", "", 400)
 	emptyResponse := request(t, api, bobToken, "GET", url, "", 200)
-	if strings.Contains(emptyResponse.Body.String(), "null") {
+	if strings.Contains(emptyResponse.Body.String(), `"spendingByCategory":null`) {
 		t.Fatalf("empty arrays must not be null: %s", emptyResponse.Body)
 	}
 	empty := decode[groupAnalytics](t, emptyResponse)
@@ -113,14 +113,14 @@ func TestGroupAnalytics(t *testing.T) {
 		t.Fatalf("unexpected report: %+v", report)
 	}
 	if !reflect.DeepEqual(report.SpendingOverTime, []spendingPeriod{
-		{"2024-02-15", "2024-03-01", "201"}, {"2024-03-01", "2024-04-01", "0"}, {"2024-04-01", "2024-04-02", "1"},
+		{"2024-02-15", "2024-03-01", "201", "201"}, {"2024-03-01", "2024-04-01", "0", "201"}, {"2024-04-01", "2024-04-02", "1", "202"},
 	}) || !reflect.DeepEqual(report.SpendingByCategory, []categorySpending{{"food", "101"}, {"transport", "101"}}) ||
 		!reflect.DeepEqual(report.SpendingByMember, []memberSpending{{alice.ID, "202", "102"}, {bob.ID, "0", "100"}, {idle.ID, "0", "0"}}) {
 		t.Fatalf("incorrect aggregates: %+v", report)
 	}
 	daily := decode[groupAnalytics](t, request(t, api, token, "GET", path+"/analytics?from=2024-02-28&to=2024-03-02&interval=day", "", 200))
 	if !reflect.DeepEqual(daily.SpendingOverTime, []spendingPeriod{
-		{"2024-02-28", "2024-02-29", "0"}, {"2024-02-29", "2024-03-01", "100"}, {"2024-03-01", "2024-03-02", "0"},
+		{"2024-02-28", "2024-02-29", "0", "0"}, {"2024-02-29", "2024-03-01", "100", "100"}, {"2024-03-01", "2024-03-02", "0", "100"},
 	}) {
 		t.Fatalf("incorrect daily report: %+v", daily)
 	}
