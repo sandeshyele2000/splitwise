@@ -78,7 +78,10 @@ func (api *API) createSettlementHandler(res http.ResponseWriter, req *http.Reque
 			return nil, problem(http.StatusConflict, "Settlement exceeds the outstanding debtor or creditor balance")
 		}
 		record := expense.Settlement{GroupID: g.ID, FromUserID: input.FromUserID, ToUserID: input.ToUserID, Amount: input.Amount, CreatedBy: currentUser(req)}
-		return &record, tx.Create(&record).Error
+		if err := tx.Create(&record).Error; err != nil {
+			return nil, err
+		}
+		return &record, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "settlement_created", map[uint]int64{record.FromUserID: record.Amount, record.ToUserID: -record.Amount})
 	})
 }
 
@@ -116,6 +119,9 @@ func (api *API) deleteSettlementHandler(res http.ResponseWriter, req *http.Reque
 		if record.ID != latest.ID {
 			return nil, problem(http.StatusConflict, "Only the latest settlement can be undone")
 		}
-		return nil, tx.Delete(&record).Error
+		if err := tx.Delete(&record).Error; err != nil {
+			return nil, err
+		}
+		return nil, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "settlement_undone", map[uint]int64{record.FromUserID: -record.Amount, record.ToUserID: record.Amount})
 	})
 }

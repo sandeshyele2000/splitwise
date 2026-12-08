@@ -10,7 +10,8 @@ A REST API built with Go and PostgreSQL for tracking shared expenses, splitting 
 - Member balances and suggested payments.
 - Settlement history and settlement reversal.
 - Version checks to prevent conflicting expense updates.
-- Group analytics by date, category, and member, available to all members.
+- Group and personal analytics, period comparisons, category trends, and cumulative spending.
+- Group/category budgets, settlement summaries, historical balances, and CSV export.
 - Database migrations and a Docker Compose development setup.
 
 ## Getting started
@@ -116,7 +117,12 @@ Health checks, registration, and login are public. All other routes require auth
 | DELETE | `/api/groups/{id}/members/{userID}` | Remove a member or leave a group |
 | POST, GET | `/api/groups/{id}/expenses` | Create or list expenses |
 | GET, PUT, DELETE | `/api/groups/{id}/expenses/{expenseID}` | Read, replace, or delete an expense |
-| GET | `/api/groups/{id}/analytics` | Spending over time, by category, and by member |
+| GET | `/api/groups/{id}/analytics` | Group/personal spending, summaries, comparisons, and trends |
+| GET | `/api/groups/{id}/analytics/settlements` | Repayments and current outstanding balances |
+| GET | `/api/groups/{id}/analytics/balances` | Historical balances from ledger events |
+| GET | `/api/groups/{id}/analytics/export.csv` | Download filtered expenses |
+| POST, GET | `/api/groups/{id}/budgets` | Create or list budget progress |
+| GET, PUT, DELETE | `/api/groups/{id}/budgets/{budgetID}` | Read, replace, or delete a budget |
 | GET | `/api/groups/{id}/balances` | Member balances and suggested payments |
 | POST, GET | `/api/groups/{id}/settlements` | Record or list settlements |
 | DELETE | `/api/groups/{id}/settlements/{settlementID}` | Undo the latest settlement |
@@ -164,9 +170,9 @@ curl 'http://localhost:8080/api/groups/1/analytics?from=2026-12-01&to=2027-01-01
   -H 'Authorization: Bearer <token>'
 ```
 
-Every group member can retrieve daily or monthly spending, category totals, and member paid/share totals. `from` is inclusive and `to` exclusive, with a maximum range of 366 days. Analytics amounts are strings containing integer minor units. Settlements do not count as spending.
+Every group member can retrieve group and personal spending, category trends, cumulative totals, and comparisons against an equally long preceding period. Owners can manage group/category budgets; members can view their live progress, settlement summaries, historical balances, and CSV exports. `from` is inclusive and `to` exclusive, with a maximum range of 366 days. Analytics totals are strings containing integer minor units; average amounts retain two decimal places in minor units. Settlements do not count as spending.
 
-See the [analytics contract](docs/analytics.md) for categories, response examples, defaults, and validation rules. Apply migrations before starting the updated API.
+See the [analytics contract](docs/analytics.md) for categories, response examples, defaults, and validation rules. Apply migrations before starting the updated API. Migration 006 introduces an audit baseline; earlier balance history is unavailable. Pause financial writes while migrating and deploying the updated API so every subsequent mutation is recorded.
 
 ### Balances and settlements
 

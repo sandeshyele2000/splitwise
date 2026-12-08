@@ -14,11 +14,18 @@ func (c *Category) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &value); err != nil {
 		return err
 	}
+	if !ValidCategory(value) {
+		return errors.New("unsupported expense category")
+	}
+	*c = Category(value)
+	return nil
+}
+
+func ValidCategory(value string) bool {
 	switch value {
 	case "food", "transport", "accommodation", "groceries", "utilities", "entertainment", "shopping", "other":
-		*c = Category(value)
-		return nil
+		return true
 	default:
-		return errors.New("unsupported expense category")
+		return false
 	}
 }

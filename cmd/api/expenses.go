@@ -96,7 +96,9 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := saveShares(tx, &record, shares); err != nil {
 			return nil, err
 		}
-		return record, nil
+		deltas := make(map[uint]int64)
+		expenseDeltas(deltas, record, 1)
+		return record, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_created", deltas)
 	})
 }
 
@@ -173,6 +175,7 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
 			return nil, err
 		}
+		previous := *record
 		record.PaidBy = input.PaidBy
 		record.Description = input.Description
 		record.Amount = input.Amount
@@ -193,7 +196,10 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := saveShares(tx, record, shares); err != nil {
 			return nil, err
 		}
-		return record, nil
+		deltas := make(map[uint]int64)
+		expenseDeltas(deltas, previous, -1)
+		expenseDeltas(deltas, *record, 1)
+		return record, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_updated", deltas)
 	})
 }
 
@@ -206,6 +212,11 @@ func (api *API) deleteExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := canEditExpense(tx, req, g, record); err != nil {
 			return nil, err
 		}
-		return nil, tx.Delete(record).Error
+		if err := tx.Delete(record).Error; err != nil {
+			return nil, err
+		}
+		deltas := make(map[uint]int64)
+		expenseDeltas(deltas, *record, -1)
+		return nil, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_deleted", deltas)
 	})
 }

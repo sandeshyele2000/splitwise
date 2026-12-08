@@ -16,6 +16,7 @@ func (api *API) routes() http.Handler {
 	api.registerExpenseRoutes(mux)
 	api.registerBalanceRoutes(mux)
 	api.registerAnalyticsRoutes(mux)
+	api.registerBudgetRoutes(mux)
 	api.registerSettlementRoutes(mux)
 
 	mux.HandleFunc("/", func(res http.ResponseWriter, req *http.Request) {
@@ -67,10 +68,21 @@ func (api *API) registerBalanceRoutes(mux *http.ServeMux) {
 
 func (api *API) registerAnalyticsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/groups/{id}/analytics", api.authenticated(api.groupAnalyticsHandler))
+	mux.HandleFunc("GET /api/groups/{id}/analytics/settlements", api.authenticated(api.settlementSummaryHandler))
+	mux.HandleFunc("GET /api/groups/{id}/analytics/balances", api.authenticated(api.balanceHistoryHandler))
+	mux.HandleFunc("GET /api/groups/{id}/analytics/export.csv", api.authenticated(api.analyticsExportHandler))
 }
 
 func (api *API) registerSettlementRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/groups/{id}/settlements", api.authenticated(api.createSettlementHandler))
 	mux.HandleFunc("GET /api/groups/{id}/settlements", api.authenticated(api.listSettlementsHandler))
 	mux.HandleFunc("DELETE /api/groups/{id}/settlements/{settlementID}", api.authenticated(api.deleteSettlementHandler))
+}
+
+func (api *API) registerBudgetRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/groups/{id}/budgets", api.authenticated(api.createBudgetHandler))
+	mux.HandleFunc("GET /api/groups/{id}/budgets", api.authenticated(api.listBudgetsHandler))
+	mux.HandleFunc("GET /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.getBudgetHandler))
+	mux.HandleFunc("PUT /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.updateBudgetHandler))
+	mux.HandleFunc("DELETE /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.deleteBudgetHandler))
 }
