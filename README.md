@@ -10,6 +10,7 @@ A REST API built with Go and PostgreSQL for tracking shared expenses, splitting 
 - Member balances and suggested payments.
 - Settlement history and settlement reversal.
 - Version checks to prevent conflicting expense updates.
+- Group analytics by date, category, and member, available to all members.
 - Database migrations and a Docker Compose development setup.
 
 ## Getting started
@@ -115,6 +116,7 @@ Health checks, registration, and login are public. All other routes require auth
 | DELETE | `/api/groups/{id}/members/{userID}` | Remove a member or leave a group |
 | POST, GET | `/api/groups/{id}/expenses` | Create or list expenses |
 | GET, PUT, DELETE | `/api/groups/{id}/expenses/{expenseID}` | Read, replace, or delete an expense |
+| GET | `/api/groups/{id}/analytics` | Spending over time, by category, and by member |
 | GET | `/api/groups/{id}/balances` | Member balances and suggested payments |
 | POST, GET | `/api/groups/{id}/settlements` | Record or list settlements |
 | DELETE | `/api/groups/{id}/settlements/{settlementID}` | Undo the latest settlement |
@@ -152,6 +154,19 @@ Example expense body, using IDs of existing group members:
 Percentage splits use largest-remainder rounding, with user ID breaking ties. Every split preserves the expense total. The payer and all participants must be group members.
 
 Expense updates use the complete creation payload. Updates and deletions require an `Expense-Version` header matching the expense's current `version`. A stale version returns `409 Conflict`; fetch the latest expense and review changes before retrying.
+
+### Charts and analytics
+
+Expenses accept an `expenseDate` (`YYYY-MM-DD`) and a `category`. Both are optional: new expenses default to today's UTC date and `other`; updates preserve omitted metadata.
+
+```sh
+curl 'http://localhost:8080/api/groups/1/analytics?from=2026-12-01&to=2027-01-01&interval=month' \
+  -H 'Authorization: Bearer <token>'
+```
+
+Every group member can retrieve daily or monthly spending, category totals, and member paid/share totals. `from` is inclusive and `to` exclusive, with a maximum range of 366 days. Analytics amounts are strings containing integer minor units. Settlements do not count as spending.
+
+See the [analytics contract](docs/analytics.md) for categories, response examples, defaults, and validation rules. Apply migrations before starting the updated API.
 
 ### Balances and settlements
 
