@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -121,6 +122,22 @@ func canEditExpense(tx *gorm.DB, req *http.Request, g *group.Group, record *expe
 	if record.CreatedBy != currentUser(req) && g.OwnerID != currentUser(req) {
 		return problem(http.StatusForbidden, "Only the expense creator or group owner can change it")
 	}
+	versions := req.Header.Values("Expense-Version")
+	if len(versions) != 1 {
+		return problem(http.StatusBadRequest, "Provide one Expense-Version header with the version you loaded")
+	}
+	version, err := strconv.ParseInt(versions[0], 10, 64)
+	if err != nil || version <= 0 {
+		return problem(http.StatusBadRequest, "Expense-Version must be a positive integer")
+	}
+	// The group lock is held until commit, so another mutation cannot pass this check on the same version.
+	if record.Version != version {
+		return &apiError{
+			status:  http.StatusConflict,
+			message: "This expense has changed since you opened it. Reload it and try again.",
+			code:    "expense_version_conflict",
+		}
+	}
 	var count int64
 	if err := tx.Model(&expense.Settlement{}).Where("group_id = ?", g.ID).Count(&count).Error; err != nil {
 		return err
@@ -151,6 +168,7 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		record.Description = input.Description
 		record.Amount = input.Amount
 		record.SplitType = input.SplitType
+		record.Version++
 		if err := tx.Omit("Shares").Save(record).Error; err != nil {
 			return nil, err
 		}

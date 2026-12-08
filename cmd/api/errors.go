@@ -15,16 +15,20 @@ import (
 type apiError struct {
 	status  int
 	message string
+	code    string
 }
 
 func (e *apiError) Error() string              { return e.message }
-func problem(status int, message string) error { return &apiError{status, message} }
+func problem(status int, message string) error { return &apiError{status: status, message: message} }
 
 func writeAPIError(res http.ResponseWriter, err error) {
 	var specific *apiError
 	switch {
 	case errors.As(err, &specific):
-		httputil.WriteError(res, specific.status, specific.message)
+		httputil.WriteJSON(res, specific.status, struct {
+			Error string `json:"error"`
+			Code  string `json:"code,omitempty"`
+		}{Error: specific.message, Code: specific.code})
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		httputil.WriteError(res, http.StatusNotFound, "Record not found")
 	case errors.Is(err, gorm.ErrDuplicatedKey):

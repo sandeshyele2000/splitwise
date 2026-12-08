@@ -1,176 +1,228 @@
-# Splitwise in Go
+# Shared Expense API
 
-A PostgreSQL-backed REST API for shared expenses. Includes registration/login, group ownership and membership, expenses with equal/exact/percentage splits, balances, suggested payments, and settlement history.
+A REST API built with Go and PostgreSQL for tracking shared expenses, splitting costs, and recording settlements between group members.
 
-## Run locally
+## Features
 
-Requirements: Go matching `go.mod`, PostgreSQL, and a database owned by a migration role.
+- User registration, login, and bearer-token authentication.
+- Groups with ownership and membership management.
+- Equal, exact, and percentage-based expense splits.
+- Member balances and suggested payments.
+- Settlement history and settlement reversal.
+- Version checks to prevent conflicting expense updates.
+- Database migrations and a Docker Compose development setup.
 
-```sh
-cp .env.example .env
-# Edit DATABASE_URL for your local database.
-make migrate
-make run
-```
+## Getting started
 
-The API listens on port 8080 by default. HTTP request work has a 15-second context deadline; startup database checks and graceful shutdown are bounded. `.env` is optional when environment variables are supplied directly. Migrations run explicitly, not at API startup. Use `GET /api/health` for process liveness and `GET /api/ready` for database connectivity.
+### Docker Compose
 
-A local container setup is also provided:
+Requires Docker with the Compose plugin.
 
 ```sh
 docker compose up --build
 ```
 
-This runs PostgreSQL, applies migrations, and starts the API. The API port is bound to localhost; the database is reachable only inside the Compose network. Use `docker compose exec db psql -U splitwise -d splitwise` for database access. If port 8080 is occupied, run `API_PORT=8081 docker compose up --build`. The Compose password is for local development. Stop with `docker compose down`; add `-v` only when you intentionally want to delete local database data.
+This starts PostgreSQL, applies migrations, and serves the API at `http://localhost:8080`. Database data is stored in a named volume.
 
-## Authentication
-
-Register, then log in:
+To use another port:
 
 ```sh
-curl -s localhost:8080/api/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Alice","email":"alice@example.com","password":"correct horse battery staple"}'
-
-curl -s localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"alice@example.com","password":"correct horse battery staple"}'
+API_PORT=8081 docker compose up --build
 ```
 
-Login returns `{ "token": "...", "expiresAt": "...", "user": {...} }`. Send `Authorization: Bearer <token>` on protected routes. Tokens expire after seven days; logout revokes the current token. Passwords use salted PBKDF2-HMAC-SHA256 with 600,000 iterations. Passwords must contain 12–128 bytes. Email addresses are normalized to lowercase and are unique regardless of case. Neither password hashes nor session-token hashes appear in API responses.
+Stop the services with `docker compose down`. Adding `-v` also deletes the local database volume. The included database credentials are for local development.
 
-Public authentication endpoints allow ten attempts per socket peer per minute per API instance, with bounded concurrent password derivations. The limiter does not trust forwarding headers. Use HTTPS and configure shared rate limiting at your trusted reverse proxy when deploying multiple instances. No password-reset email or email verification service is integrated.
+### Local Go setup
 
-`POST /api/users` remains an alias for registration and now requires `password`. All user reads and all group/financial operations require authentication. Authenticated users can access the profile directory (`GET /api/users`) to discover IDs for adding group members.
+Requires the Go version specified in [go.mod](go.mod), PostgreSQL, and Make.
 
-## Endpoints
+1. Create a PostgreSQL database.
+2. Copy the example configuration and set `DATABASE_URL` for that database:
 
-All request/response bodies are JSON except the plain-text health response and empty `204` responses. Errors use `{"error":"message"}`. Explicit content types other than `application/json` are rejected; omitted Content-Type remains accepted for compatibility. Bodies are capped at 1 MiB. Server-managed fields such as IDs and timestamps cannot be supplied in create requests.
+   ```sh
+   cp .env.example .env
+   ```
 
-List endpoints accept `limit` (1–100, default 20) and `offset` (nonnegative, default 0), and return arrays. Groups and members are ordered by ID ascending; expense and settlement history by ID descending. Unknown routes and methods use the JSON `404` fallback.
+3. Apply migrations and start the API:
+
+   ```sh
+   make migrate
+   make run
+   ```
+
+Migrations must run before the API starts. Use a database/schema owner for migrations; the API can use a separate runtime role with table and sequence permissions.
+
+## Configuration
+
+Configuration can be supplied through environment variables or a local `.env` file.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string | Required |
+| `PORT` | API listening port | `8080` |
+| `API_PORT` | Host port for Docker Compose | `8080` |
+| `POSTGRES_PASSWORD` | Database password for Docker Compose | Local development value |
+| `TEST_DATABASE_URL` | Database used by integration tests | Unset; database tests are skipped |
+| `TEST_MIGRATION_DATABASE_URL` | Optional database for migration-runner tests; requires CREATE SCHEMA rights | Unset |
+
+Keep credentials out of version control. The Compose setup is intended for local development. Hosted deployments should provide HTTPS, managed secrets, database backups, and authentication rate limiting at the ingress.
+
+## API usage
+
+Requests use JSON with `Content-Type: application/json`. Most errors return `{"error":"message"}`. List endpoints support `limit` (1–100, default 20) and `offset` (default 0).
+
+### Authentication
+
+Register an account, then log in:
+
+```sh
+curl http://localhost:8080/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Example User","email":"user@example.com","password":"example-password-123"}'
+
+curl http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","password":"example-password-123"}'
+```
+
+Passwords must be 12–128 bytes. Login returns a `token`, `expiresAt`, and `user`. Sessions expire after seven days; logout revokes the current session.
+
+Send the token on protected requests:
+
+```sh
+curl http://localhost:8080/api/me \
+  -H 'Authorization: Bearer <token>'
+```
+
+### Routes
+
+Health checks, registration, and login are public. All other routes require authentication and enforce the relevant membership or ownership permissions.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/health` | Public liveness |
-| GET | `/api/ready` | Public database readiness |
-| POST | `/api/auth/register` | Create a user |
+| GET | `/api/health` | Process liveness |
+| GET | `/api/ready` | Database readiness |
+| POST | `/api/auth/register` | Register a user |
 | POST | `/api/auth/login` | Create a session |
-| POST | `/api/auth/logout` | Revoke current session |
-| GET | `/api/me` | Current profile |
-| GET | `/api/users` | Paginated profile directory |
-| GET | `/api/users/{id}` | Read a profile |
-| POST | `/api/groups` | Create a group and owner membership |
-| GET | `/api/groups` | List groups you belong to |
-| GET | `/api/groups/{id}` | Read a group |
-| PATCH | `/api/groups/{id}` | Owner: rename a group |
-| DELETE | `/api/groups/{id}` | Owner: delete a group without financial history |
-| POST | `/api/groups/{id}/members` | Owner: add an existing user |
-| GET | `/api/groups/{id}/members` | List memberships |
-| DELETE | `/api/groups/{id}/members/{userID}` | Owner removes a member, or a member leaves |
-| POST | `/api/groups/{id}/expenses` | Create an expense |
-| GET | `/api/groups/{id}/expenses` | List expenses with shares |
-| GET | `/api/groups/{id}/expenses/{expenseID}` | Read an expense |
-| PUT | `/api/groups/{id}/expenses/{expenseID}` | Replace an expense and all shares |
-| DELETE | `/api/groups/{id}/expenses/{expenseID}` | Delete an expense |
-| GET | `/api/groups/{id}/balances` | Balances and suggested payments |
-| POST | `/api/groups/{id}/settlements` | Record a payment |
-| GET | `/api/groups/{id}/settlements` | Settlement history |
-| DELETE | `/api/groups/{id}/settlements/{settlementID}` | Undo the latest recorded settlement |
+| POST | `/api/auth/logout` | Revoke the current session |
+| GET | `/api/me` | Current user profile |
+| POST | `/api/users` | Registration alias |
+| GET | `/api/users` | List user profiles |
+| GET | `/api/users/{id}` | Read a user profile |
+| POST, GET | `/api/groups` | Create or list groups |
+| GET, PATCH, DELETE | `/api/groups/{id}` | Read, rename, or delete a group |
+| POST, GET | `/api/groups/{id}/members` | Add or list members |
+| DELETE | `/api/groups/{id}/members/{userID}` | Remove a member or leave a group |
+| POST, GET | `/api/groups/{id}/expenses` | Create or list expenses |
+| GET, PUT, DELETE | `/api/groups/{id}/expenses/{expenseID}` | Read, replace, or delete an expense |
+| GET | `/api/groups/{id}/balances` | Member balances and suggested payments |
+| POST, GET | `/api/groups/{id}/settlements` | Record or list settlements |
+| DELETE | `/api/groups/{id}/settlements/{settlementID}` | Undo the latest settlement |
 
-## Group and expense examples
+### Groups and expenses
 
-Create a group: `{"name":"Trip","currency":"INR"}`. Omitted currency defaults to INR. Supported currencies are INR, USD, EUR, GBP, CAD, AUD, and JPY. Currency cannot be changed after creation. The creator is the owner and joins automatically. Groups support at most 100 members.
+Create a group with a name and currency:
 
-Add an existing user: `{"userId":2}`. Only the owner can add members. Members can read the group's ledger and create expenses. Owners and expense creators can edit/delete expenses. A member cannot leave if they have expense or settlement history; owners cannot leave. Groups with financial history cannot be deleted.
+```json
+{"name":"Shared expenses","currency":"USD"}
+```
 
-All monetary values are **integer minor units**, never floating-point values: `10000` is INR 100.00, USD 100.00, or JPY 10,000. Each expense and settlement must be positive and at most `1000000000000` minor units. A group uses one currency, without conversion.
+Supported currencies are INR, USD, EUR, GBP, CAD, AUD, and JPY. Currency defaults to INR and cannot be changed after group creation. The creator becomes the owner and joins automatically. Owners can add registered users with `{"userId":2}`.
 
-Equal split:
+Amounts are **integer minor units**: `10000` means USD 100.00 or JPY 10,000. Groups use a single currency without conversion. Expense and settlement amounts must be positive and no greater than `1000000000000` minor units.
+
+Example expense body, using IDs of existing group members:
 
 ```json
 {
   "description": "Dinner",
   "paidBy": 1,
-  "amount": 10001,
+  "amount": 10000,
   "splitType": "equal",
   "participants": [{"userId": 1}, {"userId": 2}]
 }
 ```
 
-The shares are 5001 and 5000, assigned in ascending user-ID order. The payer need not be a participant but must be a member.
+| Split type | Participant fields | Rule |
+| --- | --- | --- |
+| `equal` | `userId` | Split evenly; distribute remainder by ascending user ID |
+| `exact` | `userId`, `amount` | Shares must sum to the expense total |
+| `percentage` | `userId`, `basisPoints` | Basis points must sum to 10000 (100%) |
 
-Exact split:
+Percentage splits use largest-remainder rounding, with user ID breaking ties. Every split preserves the expense total. The payer and all participants must be group members.
 
-```json
-{
-  "description": "Groceries",
-  "paidBy": 1,
-  "amount": 10000,
-  "splitType": "exact",
-  "participants": [{"userId": 1, "amount": 3000}, {"userId": 2, "amount": 7000}]
-}
-```
+Expense updates use the complete creation payload. Updates and deletions require an `Expense-Version` header matching the expense's current `version`. A stale version returns `409 Conflict`; fetch the latest expense and review changes before retrying.
 
-Exact shares must sum to the total. Zero shares are allowed.
+### Balances and settlements
 
-Percentage split:
+A positive net balance means a member should receive money; a negative balance means they owe money. Suggested payments match debtors and creditors.
+
+Record a settlement with:
 
 ```json
-{
-  "description": "Hotel",
-  "paidBy": 1,
-  "amount": 10000,
-  "splitType": "percentage",
-  "participants": [{"userId": 1, "basisPoints": 2500}, {"userId": 2, "basisPoints": 7500}]
-}
+{"fromUserId":2,"toUserId":1,"amount":5000}
 ```
 
-100 basis points = 1%; basis points must sum to 10000. Fractions of a minor unit use the largest-remainder rule, with user ID breaking ties. Every split preserves the exact total. Participants must be unique group members; each expense supports 1–100 participants. PUT uses the same complete request body as POST.
+Only the payer or group owner can record a settlement. The amount must fit both members' outstanding balances. Settlements record external payments; the API does not transfer funds.
 
-## Balances and settlements
+Expenses cannot be edited or deleted while a group has settlements. Settlements can be undone in reverse creation order by the recorder or owner. Members with financial history cannot leave, and groups with financial history cannot be deleted.
 
-Balances include `paid`, `owed`, `settledPaid`, `settledReceived`, and `net` for each member:
+Expense creation does not support idempotency keys. Check expense history before retrying a request whose outcome is unknown.
 
-```text
-net = paid - owed + settledPaid - settledReceived
-```
+## Container images
 
-Positive net means the member should receive money; negative means they owe money. Suggested payments greedily match debtors and creditors in user-ID order. They reduce transfers but do not guarantee the mathematically smallest possible number.
-
-Record a settlement: `{"fromUserId":2,"toUserId":1,"amount":5000}`. Only the payer or owner can record it. The payer must have a negative balance, the recipient a positive balance, and the amount must fit both outstanding balances. Partial settlements are supported. A settlement records an external payment; the API does not move money.
-
-Group operations serialize on the group's database row, so concurrent financial writes and membership changes cannot invalidate settlement checks. Expenses and shares are saved in one transaction. Expenses cannot be edited/deleted once the group has settlements. Undo settlements in reverse creation order; only the recorder or owner may undo the latest one. New expenses can still be added after settling.
-
-There is no automatic retry of POST requests. A retry after losing a successful response may create a second expense. Clients should confirm history before manually retrying ambiguous requests; idempotency keys are a possible later extension.
-
-## Database migrations and existing data
-
-`make migrate` applies embedded, forward-only SQL migrations under an advisory lock. Each run is atomic and records applied versions in `schema_migrations`. Run migrations as the database/schema owner; the runtime role needs only table DML and identity-sequence permissions. The runtime role also needs no schema-creation rights.
-
-The original `internal/sql/init.sql` is retained as the original bootstrap reference. For a complete database use migrations, rather than running only that file. Migration 001 also adopts databases that already have the original tables. Migration 002 adds authentication and the ledger, defaults existing groups to INR, and assigns each existing group's lowest-ID member as its owner. Existing groups without members retain no owner and require administrative assignment. Existing user profiles have no password; provision credentials administratively or register new profiles before using protected endpoints. There is no unauthenticated account-claim endpoint.
-
-If old emails differ only in case, resolve those duplicates before migrating; the normalized unique index deliberately rejects ambiguous accounts. Back up existing data before applying schema changes. Expired sessions can be removed periodically with `DELETE FROM sessions WHERE expires_at <= CURRENT_TIMESTAMP`.
-
-## Tests and checks
+Build a local image:
 
 ```sh
-make check
-# Use a test database; DATABASE_URL is not automatically reused by tests.
-TEST_DATABASE_URL='postgres://user:password@localhost/splitwise_test?sslmode=disable' make test-integration
+docker build -t shared-expense-api:local .
 ```
 
-Without `TEST_DATABASE_URL`, database integration tests are explicitly skipped. Handler tests derive temporary tables from the real migrations inside rolled-back transactions; existing tables are untouched. The test role needs TEMP privileges. To additionally test the migration runner creating real tables in a rolled-back isolated schema, set `TEST_MIGRATION_DATABASE_URL` to a test role with CREATE SCHEMA rights.
+The image contains separate API and migration binaries. Supply connection strings at runtime, run migrations, then start the API:
 
-Coverage includes password/token behavior, authorization, group membership, deterministic split rounding, rejected/atomic writes, expense updates/deletion, balances, partial/full settlements, undo, and history isolation. CI runs vet, formatting, race detection, integration tests, migrations and builds against PostgreSQL.
+```sh
+docker run --rm -e DATABASE_URL="$MIGRATION_DATABASE_URL" \
+  --entrypoint /app/migrate shared-expense-api:local
 
-## Layout
+docker run --rm -e DATABASE_URL -p 127.0.0.1:8080:8080 shared-expense-api:local
+```
 
-- `cmd/api`: HTTP startup, routing, authentication and request handlers.
-- `cmd/migrate`: explicit schema migration command.
-- `internal/auth`: password hashing and session tokens.
-- `internal/expense`: models, split calculations and payment suggestions.
-- `internal/group`, `internal/user`: domain models.
-- `internal/database`: connection setup and embedded migrations.
-- `internal/httputil`: bounded JSON decoding and response helpers.
+Set `MIGRATION_DATABASE_URL` to the migration role's connection string and `DATABASE_URL` to the runtime role's connection string. The database must be reachable from the container.
 
-Before exposing the API publicly, terminate HTTPS at a trusted ingress, supply managed secrets and backups, and configure shared authentication rate limiting if needed. The provided Compose setup is local development infrastructure, not a hosted production deployment.
+To publish an image, authenticate Docker to your registry and set your repository explicitly:
+
+```sh
+IMAGE_REPOSITORY=ghcr.io/example/shared-expense-api \
+  bash scripts/publish-image.sh 1.0.0
+```
+
+The script publishes for `linux/amd64` and `linux/arm64` by default. Override `PLATFORMS` as needed; set `SOURCE_URL` to include an OCI source label.
+
+## Development
+
+```sh
+make build  # Build API and migration binaries in bin/
+make check  # Run vet, unit tests, and formatting checks
+```
+
+Run database integration tests against a dedicated test database with TEMP privileges:
+
+```sh
+TEST_DATABASE_URL='postgres://user:password@localhost:5432/shared_expenses_test?sslmode=disable' \
+  make test-integration
+```
+
+Database tests are skipped when `TEST_DATABASE_URL` is unset. SQL migrations are embedded from `internal/database/migrations` and applied with `make migrate`.
+
+## Project structure
+
+```text
+cmd/api/                     HTTP server, routes, and handlers
+cmd/migrate/                 Migration command
+internal/auth/               Password hashing and session tokens
+internal/database/           Database connection and migrations
+internal/expense/            Expense models, splits, and balances
+internal/group/              Group and membership models
+internal/httputil/           JSON request and response helpers
+internal/user/               User models
+scripts/                     Container publishing utilities
+```
