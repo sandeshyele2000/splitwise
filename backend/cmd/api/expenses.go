@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -75,11 +77,37 @@ func saveShares(tx *gorm.DB, record *expense.Expense, shares []expense.Share) er
 }
 
 func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request) {
+	key, err := expenseIdempotencyKey(req)
+	if err != nil {
+		writeAPIError(res, err)
+		return
+	}
 	input, shares, ok := decodeExpense(res, req)
 	if !ok {
 		return
 	}
+	// Fingerprint decoded input before applying time-dependent defaults. JSON
+	// whitespace and object key order do not affect retries across UTC midnight.
+	body, err := json.Marshal(input)
+	if err != nil {
+		writeAPIError(res, err)
+		return
+	}
+	requestHash := expenseRequestHash(body)
 	api.groupAction(res, req, http.StatusCreated, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		if key != "" {
+			var receipt expenseCreationReceipt
+			err := tx.First(&receipt, "group_id = ? AND user_id = ? AND key = ?", g.ID, currentUser(req), key).Error
+			if err == nil {
+				if receipt.RequestHash != requestHash {
+					return nil, &apiError{status: http.StatusConflict, code: "idempotency_key_conflict", message: "This Idempotency-Key was already used with a different expense request"}
+				}
+				return json.RawMessage(receipt.Response), nil
+			}
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, err
+			}
+		}
 		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
 			return nil, err
 		}
@@ -98,7 +126,20 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		}
 		deltas := make(map[uint]int64)
 		expenseDeltas(deltas, record, 1)
-		return record, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_created", deltas)
+		if err := appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_created", deltas); err != nil {
+			return nil, err
+		}
+		if key != "" {
+			response, err := json.Marshal(record)
+			if err != nil {
+				return nil, err
+			}
+			receipt := expenseCreationReceipt{GroupID: g.ID, UserID: currentUser(req), Key: key, RequestHash: requestHash, Response: string(response)}
+			if err := tx.Create(&receipt).Error; err != nil {
+				return nil, err
+			}
+		}
+		return record, nil
 	})
 }
 

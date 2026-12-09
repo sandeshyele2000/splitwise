@@ -74,8 +74,8 @@ func TestMigrations(t *testing.T) {
 				}
 			}
 			var count int64
-			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 6 {
-				t.Fatalf("expected six recorded migrations, got %d: %v", count, err)
+			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 7 {
+				t.Fatalf("expected seven recorded migrations, got %d: %v", count, err)
 			}
 			if scenario == "upgrade" {
 				var backfill struct{ ExpenseDate, Category string }
@@ -99,7 +99,7 @@ func TestMigrations(t *testing.T) {
 					t.Fatalf("incorrect migration baseline: %+v", baseline)
 				}
 			}
-			for _, table := range []string{"users", "groups", "group_members", "sessions", "expenses", "expense_shares", "settlements", "budgets", "ledger_events", "ledger_event_balances"} {
+			for _, table := range []string{"users", "groups", "group_members", "sessions", "expenses", "expense_shares", "settlements", "budgets", "ledger_events", "ledger_event_balances", "expense_creation_receipts"} {
 				if !tx.Migrator().HasTable(table) {
 					t.Errorf("missing migrated table %s", table)
 				}

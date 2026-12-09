@@ -206,7 +206,17 @@ Only the payer or group owner can record a settlement. The amount must fit both 
 
 Expenses cannot be edited or deleted while a group has settlements. Settlements can be undone in reverse creation order by the recorder or owner. Members with financial history cannot leave, and groups with financial history cannot be deleted.
 
-Expense creation does not support idempotency keys. Check expense history before retrying a request whose outcome is unknown.
+### Retry-safe expense creation
+
+Send an optional `Idempotency-Key` on `POST /api/groups/{id}/expenses`. Use one unique key per logical creation (for example a UUID), persist it with the payload, and reuse both for retries. Keys contain 1–128 ASCII letters, digits, hyphens or underscores; exactly one header is allowed.
+
+Keys are scoped to the authenticated user and group. A matching retry returns the original `201` JSON response without creating another expense, shares or ledger event. Receipts are committed atomically with financial writes; failed transactions do not consume a key. Concurrent retries serialize under the existing group lock. Replays still require current authentication and group membership.
+
+Reusing a key with a changed decoded payload returns `409` with code `idempotency_key_conflict`. JSON whitespace and object key order are ignored, and description whitespace is trimmed. Participant array order and omitted versus explicit default fields remain significant. Defaults such as the UTC expense date are resolved only on the first successful creation, so retry the persisted payload unchanged.
+
+Receipts remain until group deletion, including after expense edits or deletion. A replay is a creation receipt, not the latest expense state: fetch the expense separately when current state is needed. Requests without a key retain their existing behavior and can create duplicates if retried.
+
+This guarantee applies only to expense creation. Group creation and settlement creation do not yet support idempotency keys; clients must reconcile ambiguous outcomes before retrying those operations. Apply migration `007_expense_idempotency.sql` before deploying the updated API.
 
 ## Container images
 

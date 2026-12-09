@@ -831,7 +831,7 @@
         ],
         "operationId": "createExpense",
         "summary": "Create an expense",
-        "description": "Amounts are integer minor units. Equal split remainders go to ascending user IDs. Exact shares must sum to the total, with zero shares allowed. Percentage basis points must sum to 10000; largest-remainder rounding preserves the total, breaking ties by user ID. Payer and participants must be group members. POST is not idempotent: check history before retrying an ambiguous request.",
+        "description": "Amounts are integer minor units. Equal split remainders go to ascending user IDs. Exact shares must sum to the total, with zero shares allowed. Percentage basis points must sum to 10000; largest-remainder rounding preserves the total, breaking ties by user ID. Payer and participants must be group members. Optional Idempotency-Key makes creation retry-safe. Keys are scoped to the authenticated user and group and retained until group deletion. A matching decoded request returns the original 201 response, even if the expense was subsequently edited or deleted. The fingerprint ignores JSON object key order and whitespace and trims description whitespace; participant array order and omitted versus explicit defaults remain significant. Changed payloads return 409 with idempotency_key_conflict. Membership is checked on every replay. Without a key, requests create a new expense each time.",
         "responses": {
           "201": {
             "description": "Successful response",
@@ -863,11 +863,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
           }
         },
         "parameters": [
           {
             "$ref": "#/components/parameters/id"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Persist one unique key per logical expense creation and reuse it with the same payload for retries. Exactly one header is allowed.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "example": "expense-550e8400-e29b-41d4-a716-446655440000"
           }
         ],
         "requestBody": {
