@@ -1,5 +1,7 @@
 # Group analytics API
 
+Run the commands in this document from `backend/`.
+
 Analytics is free for every authenticated group member. There are no subscription checks or premium feature flags. All endpoints follow the existing bearer authentication and group membership rules.
 
 ## Routes

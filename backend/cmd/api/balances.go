@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
@@ -37,13 +39,30 @@ func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
 }
 
 func (api *API) balancesHandler(res http.ResponseWriter, req *http.Request) {
+	values, err := url.ParseQuery(req.URL.RawQuery)
+	mode := expense.OptimizationMode(values.Get("optimization"))
+	if err != nil || (values.Has("optimization") && (len(values["optimization"]) != 1 || (mode != expense.OptimizationAuto && mode != expense.OptimizationExact && mode != expense.OptimizationGreedy))) {
+		httputil.WriteError(res, http.StatusBadRequest, "optimization must be auto, exact, or greedy, specified once")
+		return
+	}
 	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
 		balances, err := groupBalances(tx, g.ID)
+		if err != nil {
+			return nil, err
+		}
+		plan, err := expense.OptimizeSuggestions(req.Context(), balances, mode)
+		if errors.Is(err, expense.ErrOptimizationLimit) {
+			return nil, &apiError{status: http.StatusUnprocessableEntity, message: err.Error(), code: "optimization_limit"}
+		}
+		if err != nil {
+			return nil, err
+		}
 		return struct {
-			Currency          string            `json:"currency"`
-			Balances          []expense.Balance `json:"balances"`
-			SuggestedPayments []expense.Payment `json:"suggestedPayments"`
-		}{g.Currency, balances, expense.Suggestions(balances)}, err
+			Currency            string                      `json:"currency"`
+			Balances            []expense.Balance           `json:"balances"`
+			SuggestedPayments   []expense.Payment           `json:"suggestedPayments"`
+			PaymentOptimization expense.PaymentOptimization `json:"paymentOptimization"`
+		}{g.Currency, balances, plan.Payments, plan.Optimization}, nil
 	})
 }
 

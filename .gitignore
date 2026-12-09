@@ -2,5 +2,6 @@
 .env.*
 !.env.example
 /bin/
+/backend/bin/
 .DS_Store
 coverage.out

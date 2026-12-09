@@ -1,263 +1,35 @@
-# Shared Expense API
+# Shared Expense
 
-A REST API built with Go and PostgreSQL for tracking shared expenses, splitting costs, and recording settlements between group members.
+A shared expense backend built with Go and PostgreSQL. It supports user authentication, groups, expense splits, settlements, budgets, and analytics.
 
-## Features
+## Repository layout
 
-- User registration, login, and bearer-token authentication.
-- Groups with ownership and membership management.
-- Equal, exact, and percentage-based expense splits.
-- Member balances and suggested payments.
-- Settlement history and settlement reversal.
-- Version checks to prevent conflicting expense updates.
-- Group and personal analytics, period comparisons, category trends, and cumulative spending.
-- Group/category budgets, settlement summaries, historical balances, and CSV export.
-- Database migrations and a Docker Compose development setup.
+```text
+backend/             Go module, API, migrations, tests, Docker/Compose, and scripts
+.github/workflows/   Backend CI checks
+```
 
-## Getting started
-
-### Docker Compose
-
-Requires Docker with the Compose plugin.
+## Run the backend
 
 ```sh
+cd backend
 docker compose up --build
 ```
 
-This starts PostgreSQL, applies migrations, and serves the API at `http://localhost:8080`. Database data is stored in a named volume.
+The API listens at `http://localhost:8080`. Open `http://localhost:8080/docs/` for interactive API documentation.
 
-To use another port:
-
-```sh
-API_PORT=8081 docker compose up --build
-```
-
-Stop the services with `docker compose down`. Adding `-v` also deletes the local database volume. The included database credentials are for local development.
-
-### Local Go setup
-
-Requires the Go version specified in [go.mod](go.mod), PostgreSQL, and Make.
-
-1. Create a PostgreSQL database.
-2. Copy the example configuration and set `DATABASE_URL` for that database:
-
-   ```sh
-   cp .env.example .env
-   ```
-
-3. Apply migrations and start the API:
-
-   ```sh
-   make migrate
-   make run
-   ```
-
-Migrations must run before the API starts. Use a database/schema owner for migrations; the API can use a separate runtime role with table and sequence permissions.
-
-## Configuration
-
-Configuration can be supplied through environment variables or a local `.env` file.
-
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `PORT` | API listening port | `8080` |
-| `API_PORT` | Host port for Docker Compose | `8080` |
-| `POSTGRES_PASSWORD` | Database password for Docker Compose | Local development value |
-| `TEST_DATABASE_URL` | Database used by integration tests | Unset; database tests are skipped |
-| `TEST_MIGRATION_DATABASE_URL` | Optional database for migration-runner tests; requires CREATE SCHEMA rights | Unset |
-
-Keep credentials out of version control. The Compose setup is intended for local development. Hosted deployments should provide HTTPS, managed secrets, database backups, and authentication rate limiting at the ingress.
-
-## Interactive API documentation
-
-Open **[http://localhost:8080/docs/](http://localhost:8080/docs/)** for Swagger UI. The raw OpenAPI contract is available at `/docs/openapi.json`. Documentation is public; protected API requests still require authentication.
-
-1. Use `POST /api/auth/register` to create an account.
-2. Use `POST /api/auth/login` and copy the returned `token`.
-3. Click **Authorize**, paste the token without the `Bearer` prefix, then use **Try it out** to call protected endpoints.
-
-Swagger UI and its assets are embedded in the API binary and Docker image, so no extra service, frontend build, CDN, or internet connection is needed. Tokens are not persisted across page reloads.
-
-When a reverse proxy strips a prefix such as `/splitwise/`, open `/splitwise/docs/`. The UI automatically uses that visible prefix for API requests, including `/splitwise/api/health`; no proxy-specific configuration is required in the API. Rebuild and redeploy the image to add documentation to an existing deployment.
-
-The contract covers all API routes, payloads, response schemas, bearer authentication, and expense/budget version headers. Update `internal/apidocs/openapi.json` when changing the API; tests check that every registered API operation is documented.
-
-## API usage
-
-Requests use JSON with `Content-Type: application/json`. Most errors return `{"error":"message"}`. List endpoints support `limit` (1–100, default 20) and `offset` (default 0).
-
-### Authentication
-
-Register an account, then log in:
+For local Go development, run checks and build from the same directory:
 
 ```sh
-curl http://localhost:8080/api/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Example User","email":"user@example.com","password":"example-password-123"}'
-
-curl http://localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user@example.com","password":"example-password-123"}'
+make check
+make build
 ```
 
-Passwords must be 12–128 bytes. Login returns a `token`, `expiresAt`, and `user`. Sessions expire after seven days; logout revokes the current session.
+## Documentation
 
-Send the token on protected requests:
+- [Backend setup, configuration, API usage, and container publishing](backend/README.md)
+- [Analytics API contract](backend/docs/analytics.md)
+- [Payment optimization contract](backend/docs/payment-optimization.md)
+- [OpenAPI specification](backend/internal/apidocs/openapi.json)
 
-```sh
-curl http://localhost:8080/api/me \
-  -H 'Authorization: Bearer <token>'
-```
-
-### Routes
-
-Health checks, registration, and login are public. All other routes require authentication and enforce the relevant membership or ownership permissions.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | Process liveness |
-| GET | `/api/ready` | Database readiness |
-| POST | `/api/auth/register` | Register a user |
-| POST | `/api/auth/login` | Create a session |
-| POST | `/api/auth/logout` | Revoke the current session |
-| GET | `/api/me` | Current user profile |
-| POST | `/api/users` | Registration alias |
-| GET | `/api/users` | List user profiles |
-| GET | `/api/users/{id}` | Read a user profile |
-| POST, GET | `/api/groups` | Create or list groups |
-| GET, PATCH, DELETE | `/api/groups/{id}` | Read, rename, or delete a group |
-| POST, GET | `/api/groups/{id}/members` | Add or list members |
-| DELETE | `/api/groups/{id}/members/{userID}` | Remove a member or leave a group |
-| POST, GET | `/api/groups/{id}/expenses` | Create or list expenses |
-| GET, PUT, DELETE | `/api/groups/{id}/expenses/{expenseID}` | Read, replace, or delete an expense |
-| GET | `/api/groups/{id}/analytics` | Group/personal spending, summaries, comparisons, and trends |
-| GET | `/api/groups/{id}/analytics/settlements` | Repayments and current outstanding balances |
-| GET | `/api/groups/{id}/analytics/balances` | Historical balances from ledger events |
-| GET | `/api/groups/{id}/analytics/export.csv` | Download filtered expenses |
-| POST, GET | `/api/groups/{id}/budgets` | Create or list budget progress |
-| GET, PUT, DELETE | `/api/groups/{id}/budgets/{budgetID}` | Read, replace, or delete a budget |
-| GET | `/api/groups/{id}/balances` | Member balances and suggested payments |
-| POST, GET | `/api/groups/{id}/settlements` | Record or list settlements |
-| DELETE | `/api/groups/{id}/settlements/{settlementID}` | Undo the latest settlement |
-
-### Groups and expenses
-
-Create a group with a name and currency:
-
-```json
-{"name":"Shared expenses","currency":"USD"}
-```
-
-Supported currencies are INR, USD, EUR, GBP, CAD, AUD, and JPY. Currency defaults to INR and cannot be changed after group creation. The creator becomes the owner and joins automatically. Owners can add registered users with `{"userId":2}`.
-
-Amounts are **integer minor units**: `10000` means USD 100.00 or JPY 10,000. Groups use a single currency without conversion. Expense and settlement amounts must be positive and no greater than `1000000000000` minor units.
-
-Example expense body, using IDs of existing group members:
-
-```json
-{
-  "description": "Dinner",
-  "paidBy": 1,
-  "amount": 10000,
-  "splitType": "equal",
-  "participants": [{"userId": 1}, {"userId": 2}]
-}
-```
-
-| Split type | Participant fields | Rule |
-| --- | --- | --- |
-| `equal` | `userId` | Split evenly; distribute remainder by ascending user ID |
-| `exact` | `userId`, `amount` | Shares must sum to the expense total |
-| `percentage` | `userId`, `basisPoints` | Basis points must sum to 10000 (100%) |
-
-Percentage splits use largest-remainder rounding, with user ID breaking ties. Every split preserves the expense total. The payer and all participants must be group members.
-
-Expense updates use the complete creation payload. Updates and deletions require an `Expense-Version` header matching the expense's current `version`. A stale version returns `409 Conflict`; fetch the latest expense and review changes before retrying.
-
-### Charts and analytics
-
-Expenses accept an `expenseDate` (`YYYY-MM-DD`) and a `category`. Both are optional: new expenses default to today's UTC date and `other`; updates preserve omitted metadata.
-
-```sh
-curl 'http://localhost:8080/api/groups/1/analytics?from=2026-12-01&to=2027-01-01&interval=month' \
-  -H 'Authorization: Bearer <token>'
-```
-
-Every group member can retrieve group and personal spending, category trends, cumulative totals, and comparisons against an equally long preceding period. Owners can manage group/category budgets; members can view their live progress, settlement summaries, historical balances, and CSV exports. `from` is inclusive and `to` exclusive, with a maximum range of 366 days. Analytics totals are strings containing integer minor units; average amounts retain two decimal places in minor units. Settlements do not count as spending.
-
-See the [analytics contract](docs/analytics.md) for categories, response examples, defaults, and validation rules. Apply migrations before starting the updated API. Migration 006 introduces an audit baseline; earlier balance history is unavailable. Pause financial writes while migrating and deploying the updated API so every subsequent mutation is recorded.
-
-### Balances and settlements
-
-A positive net balance means a member should receive money; a negative balance means they owe money. Suggested payments match debtors and creditors.
-
-Record a settlement with:
-
-```json
-{"fromUserId":2,"toUserId":1,"amount":5000}
-```
-
-Only the payer or group owner can record a settlement. The amount must fit both members' outstanding balances. Settlements record external payments; the API does not transfer funds.
-
-Expenses cannot be edited or deleted while a group has settlements. Settlements can be undone in reverse creation order by the recorder or owner. Members with financial history cannot leave, and groups with financial history cannot be deleted.
-
-Expense creation does not support idempotency keys. Check expense history before retrying a request whose outcome is unknown.
-
-## Container images
-
-Build a local image:
-
-```sh
-docker build -t shared-expense-api:local .
-```
-
-The image contains separate API and migration binaries. Supply connection strings at runtime, run migrations, then start the API:
-
-```sh
-docker run --rm -e DATABASE_URL="$MIGRATION_DATABASE_URL" \
-  --entrypoint /app/migrate shared-expense-api:local
-
-docker run --rm -e DATABASE_URL -p 127.0.0.1:8080:8080 shared-expense-api:local
-```
-
-Set `MIGRATION_DATABASE_URL` to the migration role's connection string and `DATABASE_URL` to the runtime role's connection string. The database must be reachable from the container.
-
-To publish an image, authenticate Docker to your registry and set your repository explicitly:
-
-```sh
-IMAGE_REPOSITORY=ghcr.io/example/shared-expense-api \
-  bash scripts/publish-image.sh 1.0.0
-```
-
-The script publishes for `linux/amd64` and `linux/arm64` by default. Override `PLATFORMS` as needed; set `SOURCE_URL` to include an OCI source label.
-
-## Development
-
-```sh
-make build  # Build API and migration binaries in bin/
-make check  # Run vet, unit tests, and formatting checks
-```
-
-Run database integration tests against a dedicated test database with TEMP privileges:
-
-```sh
-TEST_DATABASE_URL='postgres://user:password@localhost:5432/shared_expenses_test?sslmode=disable' \
-  make test-integration
-```
-
-Database tests are skipped when `TEST_DATABASE_URL` is unset. SQL migrations are embedded from `internal/database/migrations` and applied with `make migrate`.
-
-## Project structure
-
-```text
-cmd/api/                     HTTP server, routes, and handlers
-cmd/migrate/                 Migration command
-internal/auth/               Password hashing and session tokens
-internal/database/           Database connection and migrations
-internal/expense/            Expense models, splits, and balances
-internal/group/              Group and membership models
-internal/httputil/           JSON request and response helpers
-internal/user/               User models
-scripts/                     Container publishing utilities
-```
+The existing-PostgreSQL deployment is in [backend/compose.shared-postgres.yaml](backend/compose.shared-postgres.yaml). Compose project names are explicit to preserve the existing container and local volume names when running from the new directory.
