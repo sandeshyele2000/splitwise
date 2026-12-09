@@ -15,7 +15,8 @@ type Payment struct {
 	Amount     int64 `json:"amount"`
 }
 
-// Suggestions is a deterministic greedy reduction, not a global minimum-transfer solver.
+// Suggestions constructs a valid greedy payment plan. Use OptimizeSuggestions
+// for certified minimum-transfer plans and explicit fallback metadata.
 func Suggestions(balances []Balance) []Payment {
 	debts, credits := make([]Payment, 0), make([]Payment, 0)
 	for _, b := range balances {

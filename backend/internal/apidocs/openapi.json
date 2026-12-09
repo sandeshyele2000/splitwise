@@ -1210,7 +1210,7 @@
         ],
         "operationId": "getBalances",
         "summary": "Get balances and suggested payments",
-        "description": "Current all-time balances. Positive net means money to receive; negative means debt. Suggestions greedily match debtors and creditors; they do not guarantee a global minimum number of transfers.",
+        "description": "Current all-time balances. Positive net means money to receive; negative means debt. Suggested payments minimize the number of logical debtor-to-creditor transfers when paymentOptimization.optimal is true. Default auto mode uses exact subset DP for up to 20 unmatched members after zero and opposite-pair reduction, with a clearly marked greedy fallback when the problem is larger and no proof is available. optimization=exact requires a proven global minimum or returns 422 optimization_limit; optimization=greedy uses the original strategy. Algorithms are deterministic, cancellable, and retain exact integer arithmetic. The suggested transfer amount may exceed the separate settlement record limit; record large suggestions as partial settlements.",
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1236,11 +1236,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "422": {
+            "$ref": "#/components/responses/OptimizationLimit"
           }
         },
         "parameters": [
           {
             "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Optimization"
           }
         ]
       }
@@ -2507,14 +2513,18 @@
           "suggestedPayments": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Payment"
+              "$ref": "#/components/schemas/SuggestedPayment"
             }
+          },
+          "paymentOptimization": {
+            "$ref": "#/components/schemas/PaymentOptimization"
           }
         },
         "required": [
           "currency",
           "balances",
-          "suggestedPayments"
+          "suggestedPayments",
+          "paymentOptimization"
         ]
       },
       "SpendingPeriod": {
@@ -3142,6 +3152,67 @@
           "openingBalances",
           "periods"
         ]
+      },
+      "PaymentOptimization": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "greedy"
+            ],
+            "description": "A greedy construction can also be proven optimal if it meets the universal debtor/creditor lower bound."
+          },
+          "optimal": {
+            "type": "boolean",
+            "description": "True only when the global minimum transfer count is proven."
+          },
+          "activeMembers": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of nonzero balances before exact opposite pair reduction."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "member_limit",
+              "not_requested"
+            ],
+            "description": "Present only for uncertified results."
+          }
+        },
+        "required": [
+          "algorithm",
+          "optimal",
+          "activeMembers"
+        ]
+      },
+      "SuggestedPayment": {
+        "type": "object",
+        "properties": {
+          "fromUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "toUserId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Logical transfer amount in minor units. If above the per-settlement limit, record partial settlements; record counts are not the optimization objective."
+          }
+        },
+        "required": [
+          "fromUserId",
+          "toUserId",
+          "amount"
+        ]
       }
     },
     "parameters": {
@@ -3286,6 +3357,20 @@
         },
         "example": 1,
         "description": "Resource identifier."
+      },
+      "Optimization": {
+        "name": "optimization",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "exact",
+            "greedy"
+          ],
+          "default": "auto"
+        },
+        "description": "auto certifies an optimum where possible and uses exact DP for at most 20 unmatched nonzero balances after opposite-pair cancellation; larger uncertified problems return an explicit greedy fallback. exact requires a proven optimum or returns 422 optimization_limit. greedy uses the original plan with honest certification metadata. This minimizes logical suggested transfers, not capped settlement record counts."
       }
     },
     "responses": {
@@ -3391,6 +3476,16 @@
       },
       "Error503": {
         "description": "Database is unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "OptimizationLimit": {
+        "description": "The exact minimum cannot be certified within the 20 unmatched-member search limit. code is optimization_limit. No successful heuristic result is substituted.",
         "content": {
           "application/json": {
             "schema": {
