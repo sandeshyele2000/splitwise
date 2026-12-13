@@ -43,14 +43,11 @@ func (api *API) settlementSummaryHandler(res http.ResponseWriter, req *http.Requ
 			return nil, err
 		}
 		result.SettlementCount, result.TotalRepaid = totals.SettlementCount, totals.TotalRepaid
-		err := tx.Raw(`SELECT m.user_id,
-            COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=m.group_id AND from_user_id=m.user_id AND created_at >= ? AND created_at < ?),0)::text AS settled_paid,
-            COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=m.group_id AND to_user_id=m.user_id AND created_at >= ? AND created_at < ?),0)::text AS settled_received,
-            (COALESCE((SELECT sum(amount) FROM expenses WHERE group_id=m.group_id AND paid_by=m.user_id),0)
-             - COALESCE((SELECT sum(s.amount) FROM expense_shares s JOIN expenses e ON e.id=s.expense_id WHERE e.group_id=m.group_id AND s.user_id=m.user_id),0)
-             + COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=m.group_id AND from_user_id=m.user_id),0)
-             - COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=m.group_id AND to_user_id=m.user_id),0))::text AS outstanding_net
-            FROM group_members m WHERE m.group_id=? ORDER BY m.user_id`, query.from, query.to, query.from, query.to, g.ID).Scan(&result.ByMember).Error
+		err := tx.Raw(`SELECT b.user_id,
+            COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=? AND from_user_id=b.user_id AND created_at >= ? AND created_at < ?),0)::text AS settled_paid,
+            COALESCE((SELECT sum(amount) FROM settlements WHERE group_id=? AND to_user_id=b.user_id AND created_at >= ? AND created_at < ?),0)::text AS settled_received,
+            b.net::text AS outstanding_net
+            FROM (?) AS b ORDER BY b.user_id`, g.ID, query.from, query.to, g.ID, query.from, query.to, groupBalanceRows(tx, g.ID)).Scan(&result.ByMember).Error
 		if err != nil {
 			return nil, err
 		}

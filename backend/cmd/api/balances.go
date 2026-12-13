@@ -14,10 +14,10 @@ import (
 	"gorm.io/gorm"
 )
 
-func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
-	records := make([]expense.Balance, 0)
-	// PostgreSQL SUM(bigint) uses exact numeric arithmetic. Scanning rejects int64 overflow.
-	err := tx.Raw(`SELECT user_id, paid, owed, settled_paid, settled_received,
+// groupBalanceRows is the shared all-time balance calculation. Keep amounts as
+// PostgreSQL numeric so each caller can choose its own output representation.
+func groupBalanceRows(tx *gorm.DB, groupID uint) *gorm.DB {
+	return tx.Raw(`SELECT user_id, paid, owed, settled_paid, settled_received,
         paid - owed + settled_paid - settled_received AS net
         FROM (
           SELECT m.user_id,
@@ -26,7 +26,13 @@ func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
           COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND s.from_user_id=m.user_id),0) AS settled_paid,
           COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND s.to_user_id=m.user_id),0) AS settled_received
           FROM group_members m WHERE m.group_id=?
-        ) totals ORDER BY user_id ASC`, groupID).Scan(&records).Error
+        ) totals ORDER BY user_id ASC`, groupID)
+}
+
+func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
+	records := make([]expense.Balance, 0)
+	// Scanning rejects int64 overflow; analytics instead casts numeric to text.
+	err := groupBalanceRows(tx, groupID).Scan(&records).Error
 	if err != nil {
 		return nil, err
 	}

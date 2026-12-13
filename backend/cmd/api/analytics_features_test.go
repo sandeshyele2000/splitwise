@@ -166,7 +166,12 @@ func TestBudgetValidation(t *testing.T) {
 
 func TestSettlementAnalytics(t *testing.T) {
 	f := newReportFixture(t)
+	idle, _ := fixtureUser(t, f.api, "Idle")
+	addMember(t, f.api, f.ownerToken, f.groupID, idle.ID, 201)
 	f.create(t, 200, "2024-01-01", "food")
+	other := fixtureGroup(t, f.api, f.ownerToken)
+	addMember(t, f.api, f.ownerToken, other.ID, f.memberID, 201)
+	request(t, f.api, f.ownerToken, "POST", fmt.Sprintf("/api/groups/%d/expenses", other.ID), f.body(1000, "2024-01-01", "food"), 201)
 	now := time.Now().UTC()
 	from := now.Format(time.DateOnly)
 	to := now.AddDate(0, 0, 1).Format(time.DateOnly)
@@ -181,6 +186,15 @@ func TestSettlementAnalytics(t *testing.T) {
 	if r.TotalRepaid != "40" || r.SettlementCount != 1 || r.Outstanding != "60" || r.ByMember[0].SettledReceived != "40" || r.ByMember[1].SettledPaid != "40" || r.ByMember[0].OutstandingNet != "60" || r.ByMember[1].OutstandingNet != "-60" {
 		t.Fatalf("incorrect settlement summary: %+v", r)
 	}
+	balances := decode[struct{ Balances []expense.Balance }](t, request(t, f.api, f.ownerToken, "GET", f.path+"/balances", "", 200)).Balances
+	if len(r.ByMember) != len(balances) || len(balances) != 3 {
+		t.Fatalf("expected all members, including idle member: %+v", r.ByMember)
+	}
+	for i, balance := range balances {
+		if r.ByMember[i].UserID != balance.UserID || r.ByMember[i].OutstandingNet != fmt.Sprint(balance.Net) {
+			t.Fatalf("settlement analytics disagrees with balances: member=%+v balance=%+v", r.ByMember[i], balance)
+		}
+	}
 	past := decode[settlementSummary](t, request(t, f.api, f.ownerToken, "GET", f.path+"/analytics/settlements?from=2023-01-01&to=2023-01-02", "", 200))
 	if past.TotalRepaid != "0" || past.Outstanding != "60" {
 		t.Fatalf("repayments are range-filtered; outstanding is current: %+v", past)
@@ -190,6 +204,39 @@ func TestSettlementAnalytics(t *testing.T) {
 	if !reflect.DeepEqual(empty, after) {
 		t.Fatalf("undo must restore settlement summary: %+v", after)
 	}
+}
+
+func TestSettlementAnalyticsBeyondInt64(t *testing.T) {
+	f := newReportFixture(t)
+	// Lift the per-expense cap only in this test's temporary table. Two large
+	// rows simulate an aggregate that would otherwise require millions of rows.
+	if err := f.api.db.Exec("ALTER TABLE expenses DROP CONSTRAINT expenses_amount_check").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.api.db.Exec(`INSERT INTO expenses(group_id,paid_by,created_by,description,amount,split_type,expense_date)
+        SELECT ?,?,?,'Large balance',9223372036854775807,'exact',DATE '2024-01-01' FROM generate_series(1,2)`, f.groupID, f.ownerID, f.ownerID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.api.db.Exec(`INSERT INTO expense_shares(expense_id,user_id,amount)
+        SELECT id,?,amount FROM expenses WHERE group_id=?`, f.memberID, f.groupID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.api.db.Exec(`INSERT INTO settlements(group_id,from_user_id,to_user_id,amount,created_by,created_at)
+        VALUES (?,?,?,2,?,TIMESTAMPTZ '2024-01-02 00:00:00+00')`, f.groupID, f.memberID, f.ownerID, f.memberID).Error; err != nil {
+		t.Fatal(err)
+	}
+	path := f.path + "/analytics/settlements?from=2024-01-01&to=2024-02-01"
+	r := decode[settlementSummary](t, request(t, f.api, f.ownerToken, "GET", path, "", 200))
+	if r.Outstanding != "18446744073709551612" || r.TotalRepaid != "2" || r.SettlementCount != 1 ||
+		!reflect.DeepEqual(r.ByMember, []settlementMemberSummary{
+			{UserID: f.ownerID, SettledPaid: "0", SettledReceived: "2", OutstandingNet: "18446744073709551612"},
+			{UserID: f.memberID, SettledPaid: "2", SettledReceived: "0", OutstandingNet: "-18446744073709551612"},
+		}) {
+		t.Fatalf("analytics lost numeric range: %+v", r)
+	}
+	// The balances endpoint must still reject values it cannot represent as int64.
+	request(t, f.api, f.ownerToken, "GET", f.path+"/balances", "", 500)
+	request(t, f.api, f.ownerToken, "GET", path, "", 200)
 }
 
 func TestAnalyticsCSV(t *testing.T) {
