@@ -12,10 +12,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -87,6 +89,49 @@ class SessionStore @Inject constructor(
 
     }
 
+    suspend fun read(): LoginResponse? {
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val bytes = try {
+                    file.readFully()
+                } catch (_: FileNotFoundException) {
+                    return@withLock null
+                }
+
+                require(bytes.size > IV_SIZE + TAG_SIZE_BITS / Byte.SIZE_BITS)
+
+                val iv = bytes.copyOfRange(
+                    fromIndex = 0,
+                    toIndex = IV_SIZE,
+                )
+
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    key,
+                    GCMParameterSpec(TAG_SIZE_BITS, iv),
+                )
+
+                val plaintext = cipher.doFinal(
+                    bytes,
+                    IV_SIZE,
+                    bytes.size - IV_SIZE,
+                )
+
+                json.decodeFromString<LoginResponse>(plaintext.decodeToString())
+
+            }
+        }
+    }
+
+    suspend fun clear() {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                file.delete()
+            }
+        }
+    }
+
 
 
 
@@ -97,6 +142,7 @@ class SessionStore @Inject constructor(
         const val IV_SIZE = 12
         const val KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "spliteasy_session"
+        const val TAG_SIZE_BITS = 128
     }
 
 }

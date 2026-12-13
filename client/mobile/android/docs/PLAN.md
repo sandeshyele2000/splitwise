@@ -18,10 +18,18 @@ Read this file before implementing SplitEasy features. Update the checklist, ver
 - Keep the architecture simple: no domain layer, repository interfaces, binding-only modules or use-case wrappers. Add abstractions only for a demonstrated need and with user agreement.
 - Concrete repositories coordinate API/local storage. Reuse existing DTOs where sufficient; do not duplicate models or add mappers solely to enforce layer boundaries.
 - Coroutines + Flow; lifecycle-aware collection. Preserve cancellation; do not swallow CancellationException. Use IO for blocking work and Default for expensive calculations.
-- Hilt for dependency injection; Room for local data; DataStore for preferences; Retrofit/OkHttp + Kotlin Serialization for HTTP; WorkManager for durable sync; Coil for images.
+- Hilt for dependency injection; Room for local data; existing Keystore-backed SessionStore for session persistence; Retrofit/OkHttp + Kotlin Serialization for HTTP; WorkManager for durable sync; Coil for images. Select preference storage only when a feature requires it.
 - Navigation 3, subject to compatibility with the existing toolchain. Use stable compatible dependencies, Compose BOM, and the existing version catalog.
 - Start with one app module and feature packages. Extract modules only when there is a concrete benefit.
 - Room is the source observed by the UI; server remains authoritative for shared records and permissions.
+
+## Library selection and implementation policy
+
+- Prefer official platform/AndroidX APIs and maintained stable libraries over custom infrastructure. Verify current releases, deprecations and Kotlin/AGP/Gradle/minimum-SDK compatibility using official documentation before providing code.
+- Avoid prerelease or deprecated dependencies unless the user explicitly agrees. Centralize versions in libs.versions.toml.
+- Let libraries handle encryption, storage transactions/locking, networking, scheduling and other established infrastructure. Keep our code focused on app behavior and minimal integration.
+- Retain simple MVVM and small concrete adapters. Do not replace handwritten infrastructure with another unnecessary abstraction hierarchy.
+- User-selected exception: keep the existing Keystore-backed SessionStore and cancel the DataStore/Tink migration. The general library-first policy still applies to new infrastructure. Do not reintroduce these storage dependencies or rewrite the existing session encryption unless requested.
 
 ## Required UI implementation rules
 
@@ -106,6 +114,8 @@ Each screen keeps Route, Screen, ViewModel, UiState, and feature-specific compon
 
 ### 4. Authentication and API integration
 
+- [x] Retain the current Keystore-backed SessionStore and remove unused DataStore/Tink dependencies, as requested by the user.
+- [ ] Verify encrypted session round trips, restart restoration, clearing, and corrupt/missing storage handling on a device/emulator. Startup restoration is wired; runtime verification remains pending.
 - [ ] Configure environment-specific base URLs; local emulator access and release HTTPS.
 - [ ] Implement DTOs, API error mapping, pagination and repositories against the existing OpenAPI contract.
 - [ ] Implement register/login/logout, expiry handling, safe token storage and authorization headers; redact credentials from logs.
@@ -146,4 +156,7 @@ Each screen keeps Route, Screen, ViewModel, UiState, and feature-specific compon
 - Android progress: Figtree, color/spacing tokens, SEButton, welcome/sign-in form, StateFlow ViewModel, login DTO/API and Hilt network setup exist. On 2026-12-12, simplified authentication to MVVM: one concrete AuthRepository returns LoginResponse; removed the domain interface/models, mapper and RepositoryModule. Login submission is wired and the user confirmed successful authentication against the backend. SessionStore encrypts and saves session files outside backups; restoration, server validation, logout and authenticated navigation remain pending.
 - Backend verification commands from `backend/`: `make check`, `make build`; `TEST_DATABASE_URL=... make test-integration`; use a dedicated test database, and TEST_MIGRATION_DATABASE_URL for migration tests.
 - Verified on 2026-12-13: debug assembly, existing template unit test, and debug lint completed successfully. Lint reported non-blocking findings, primarily dependency updates; no connected UI tests were run.
-- Next step: restore and validate saved sessions, then add logout and authenticated navigation using the existing MVVM components. Backend contracts remain required before adding unsupported features or automatic offline write retries.
+- Verified on 2026-12-14: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed for session restoration/logout and minimum SDK 26. Unit coverage remains the existing template test; no device/emulator checks were run.
+- Direction updated: prefer modern, maintained stable libraries for new infrastructure. On 2026-12-14, the user chose to keep the existing Keystore-backed session storage and skip DataStore; unused DataStore/Tink dependencies were removed.
+- Authentication progress on 2026-12-14: SessionStore reads/decrypts and clears saved sessions. Startup restores an unexpired session locally without calling /api/me; expired or malformed expiry values clear the saved session. Minimum SDK is now 26 for java.time support. MainActivity observes restoration/loading/error and signed-in state. Logout revokes the server token and clears local storage on success or HTTP 401; other failures retain the session for retry. The signed-in screen remains a temporary confirmation. Corrupt/unreadable storage currently shows restoration failure with retry; recovery and device/emulator verification remain pending.
+- Next step: add the Groups API DTO/interface and Hilt provider, then its concrete repository and protected-request HTTP 401 handling before connecting the Groups screen. Group API files have not yet been implemented. Local expiry checking does not establish server validity. Continue with small pasteable lessons using the existing MVVM components. Backend contracts remain required before adding unsupported features or automatic offline write retries.

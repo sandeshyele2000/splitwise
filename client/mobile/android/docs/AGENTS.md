@@ -6,6 +6,15 @@ Read PLAN.md before working on SplitEasy. It contains the agreed architecture, o
 
 Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local storage. Keep Hilt for constructor injection and network providers. Do not introduce a domain layer, repository interfaces/binding modules, use-case wrappers or duplicate DTO/domain models without a concrete need and user agreement. Current authentication uses one `data/repository/AuthRepository` returning the existing `LoginResponse`.
 
+## Prefer stable libraries over custom infrastructure
+
+- Before implementing infrastructure, check whether an Android platform API or a maintained library already solves the problem. Prefer official AndroidX/platform solutions, then established maintained libraries, over writing a replacement.
+- Use current stable releases compatible with the project's Kotlin, AGP, Gradle and minimum SDK. Verify versions, maintenance status, deprecations and setup against official documentation before recommending dependencies or pasteable code. Do not introduce alpha, beta, RC or deprecated APIs unless the user explicitly agrees.
+- Do not handwrite cryptography, encrypted file formats, persistence locking/atomic writes, HTTP clients, scheduling or other infrastructure already provided by suitable libraries. Write application-specific behavior and the minimum configuration/glue needed to use those libraries.
+- Keep adapters such as SessionStore small and focused on the app's needs. Do not add wrapper hierarchies, interfaces or generic frameworks around libraries without a demonstrated need.
+- Session-storage exception explicitly chosen by the user: retain the existing Keystore-backed Cipher/AtomicFile SessionStore, including its save/read/clear methods and no-backup location. Remove DataStore/Tink dependencies and do not restart that migration unless requested. Keep the general library-first policy for new infrastructure; do not substitute plaintext token storage.
+- If no suitable stable solution exists, explain the concrete gap and tradeoff before introducing custom infrastructure. Learning lessons should teach how to use supported APIs rather than rebuild their internals.
+
 ## Android design and implementation rules
 
 - Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in `core/designsystem`.
