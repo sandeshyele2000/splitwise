@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SplitEasy</string>
+    <string name="welcome_title">Share expenses. Keep things simple.</string>
+    <string name="welcome_description">Track group expenses, see who owes what, and settle up together.</string>
+    <string name="get_started">Get started</string>
+    <string name="sign_in_title">Welcome back</string>
+    <string name="email_label">Email</string>
+    <string name="password_label">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="email_error">Enter a valid email address</string>
+    <string name="password_error">Enter your password</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="sign_in_failed">Couldn’t sign in. Check your details and connection, then try again.</string>
+    <string name="sign_in_success">Signed in as %1$s</string>
+</resources>

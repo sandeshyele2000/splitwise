@@ -1,0 +1,26 @@
+# SplitEasy agent instructions
+
+Read PLAN.md before working on SplitEasy. It contains the agreed architecture, ordered implementation checklist, current progress and verification requirements. Keep it updated as work proceeds. Preserve unrelated user changes and work on backend readiness before Android implementation.
+
+## Architecture
+
+Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local storage. Keep Hilt for constructor injection and network providers. Do not introduce a domain layer, repository interfaces/binding modules, use-case wrappers or duplicate DTO/domain models without a concrete need and user agreement. Current authentication uses one `data/repository/AuthRepository` returning the existing `LoginResponse`.
+
+## Android design and implementation rules
+
+- Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in `core/designsystem`.
+- Use the custom Figtree font throughout the app. Bundle licensed font assets locally, retain their license, and define weights through shared typography tokens. Do not substitute Roboto as the app font.
+- Never hardcode styling in screens or components. Define colors, typography, spacing, dimensions, shapes, elevation, and motion centrally as named tokens; consume them through the theme/design system. Literal token values belong only in their definitions.
+- Always use tokenized colors, including semantic roles for money owed, money receivable, pending sync, success, warning, and errors. Define light and dark variants; do not use raw hex colors or ad hoc Color values in feature code. Pair semantic colors with text/icons rather than relying on color alone.
+- Keep UI text in Android string/plural resources, dependencies in the version catalog, and environment-specific values in configuration. Never hardcode credentials or real user/financial data; use clearly isolated preview/test fixtures.
+- Simplify long components by extracting cohesive, named composables and moving state/business logic to the appropriate ViewModel or repository. Prefer focused components with explicit parameters; avoid arbitrary line-count splits and unnecessary abstraction.
+- Verify the design system in light/dark previews with large text, accessible contrast, and component states before composing feature screens.
+
+## Component style and teaching workflow
+
+- Use Duolingo-inspired UI components: friendly bold typography, generous spacing, rounded outlines, solid fills, and a tactile raised appearance. Buttons should have a darker lower edge and visibly depress when pressed; cards and inputs should use clear borders and consistent corner treatment.
+- Preserve SplitEasy's Figtree typography and tokenized palette. This style direction does not select a new brand color; express it through shared component tokens for fills, borders, corners, depth and motion.
+- Define readable default, pressed, focused, disabled, loading and error states where applicable. Preserve Material/Compose accessibility semantics, keyboard interaction, large-text support and touch-target sizing when customizing components.
+- Use short shared-component names with the `SE` prefix, such as `SEButton` and `SETextField`. Implement the shared design system before composing feature screens.
+- The user is learning Android and pastes code manually. Give small, ordered lessons with exact file paths, complete pasteable code, brief explanations and verification steps. Change application code directly only when the user asks for direct implementation.
+- Standalone semantic-color, custom-shape and catalog lessons are deferred at the user's request. Introduce necessary component tokens when implementing a component; do not require these deferred lessons before continuing.
