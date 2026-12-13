@@ -124,7 +124,6 @@ Health checks, registration, and login are public. All other routes require auth
 | POST | `/api/auth/login` | Create a session |
 | POST | `/api/auth/logout` | Revoke the current session |
 | GET | `/api/me` | Current user profile |
-| POST | `/api/users` | Registration alias |
 | GET | `/api/users` | List user profiles |
 | GET | `/api/users/{id}` | Read a user profile |
 | POST, GET | `/api/groups` | Create or list groups |

@@ -22,7 +22,7 @@
     },
     {
       "name": "Users",
-      "description": "Authenticated user profiles and registration alias."
+      "description": "Authenticated user profiles."
     },
     {
       "name": "Groups",
@@ -292,64 +292,6 @@
       }
     },
     "/api/users": {
-      "post": {
-        "tags": [
-          "Users"
-        ],
-        "operationId": "registerUserAlias",
-        "summary": "Register a user (alias)",
-        "description": "Register a user (alias).",
-        "responses": {
-          "201": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error409"
-          },
-          "413": {
-            "$ref": "#/components/responses/Error413"
-          },
-          "415": {
-            "$ref": "#/components/responses/Error415"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error429"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          }
-        },
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              },
-              "examples": {
-                "register": {
-                  "value": {
-                    "name": "Example User",
-                    "email": "user@example.com",
-                    "password": "example-password-123"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
       "get": {
         "tags": [
           "Users"

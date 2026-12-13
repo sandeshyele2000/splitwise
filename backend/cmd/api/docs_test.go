@@ -181,7 +181,7 @@ func TestOpenAPIReferencesAndRouteCoverage(t *testing.T) {
 	if len(routes) == 0 {
 		t.Fatal("no API routes discovered")
 	}
-	public := map[string]bool{"GET /api/health": true, "GET /api/ready": true, "POST /api/auth/register": true, "POST /api/auth/login": true, "POST /api/users": true}
+	public := map[string]bool{"GET /api/health": true, "GET /api/ready": true, "POST /api/auth/register": true, "POST /api/auth/login": true}
 	operationIDs := make(map[string]bool)
 	for path, item := range spec["paths"].(map[string]any) {
 		for method, operation := range item.(map[string]any) {

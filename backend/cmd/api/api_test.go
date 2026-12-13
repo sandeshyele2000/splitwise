@@ -148,6 +148,13 @@ func TestAuthenticationRequired(t *testing.T) {
 	request(t, &API{}, "", "GET", "/api/missing", "", 404)
 }
 
+func TestRegistrationRoute(t *testing.T) {
+	// Registration has one public endpoint. The former users alias must not
+	// accept writes, while malformed input still reaches the canonical handler.
+	request(t, &API{}, "", "POST", "/api/users", `{}`, http.StatusNotFound)
+	request(t, &API{}, "", "POST", "/api/auth/register", `{}`, http.StatusBadRequest)
+}
+
 // Each scenario uses transaction-local temporary tables built from the real
 // migrations. Rollback removes fixtures without requiring schema-creation rights.
 func testAPI(t *testing.T) *API {
@@ -238,7 +245,7 @@ func TestAuthLifecycle(t *testing.T) {
 	if err := api.db.First(&stored, person.ID).Error; err != nil || stored.PasswordHash == "" || strings.Contains(stored.PasswordHash, "correct horse") {
 		t.Fatal("password was not securely stored")
 	}
-	request(t, api, "", "POST", "/api/users", body, 409)
+	request(t, api, "", "POST", "/api/auth/register", body, 409)
 	request(t, api, "", "POST", "/api/auth/login", `{"email":"alice@example.com","password":"incorrect password"}`, 401)
 	request(t, api, "", "POST", "/api/auth/login", `{"email":"nobody@example.com","password":"incorrect password"}`, 401)
 	login := decode[struct {

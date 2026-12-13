@@ -38,7 +38,6 @@ func (api *API) registerAuthRoutes(mux *http.ServeMux) {
 }
 
 func (api *API) registerUserRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/users", passwordWork(api.createUserHandler))
 	mux.HandleFunc("GET /api/me", api.authenticated(api.meHandler))
 	mux.HandleFunc("GET /api/users", api.authenticated(api.getAllUsersHandler))
 	mux.HandleFunc("GET /api/users/{id}", api.authenticated(api.getUserByIDHandler))
