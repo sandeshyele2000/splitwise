@@ -1,18 +1,19 @@
 package com.sandesh.spliteasy.feature.auth
 
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEProgressIndicator
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.theme.SESpacing
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
-import com.sandesh.spliteasy.core.designsystem.components.SEButton
-import com.sandesh.spliteasy.core.designsystem.theme.SplitEasySpacing
 
 @Composable
 fun SessionStartupScreen(
@@ -23,14 +24,14 @@ fun SessionStartupScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(SplitEasySpacing.screenPadding),
+            .padding(SESpacing.screenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
-            space = SplitEasySpacing.itemGap,
+            space = SESpacing.itemGap,
             alignment = Alignment.CenterVertically,
         ),
     ) {
-        Text(
+        SEText(
             text = stringResource(
                 if (hasError) {
                     R.string.session_restore_failed
@@ -46,7 +47,7 @@ fun SessionStartupScreen(
                 onClick = onRetry,
             )
         } else {
-            CircularProgressIndicator()
+            SEProgressIndicator()
         }
     }
 }

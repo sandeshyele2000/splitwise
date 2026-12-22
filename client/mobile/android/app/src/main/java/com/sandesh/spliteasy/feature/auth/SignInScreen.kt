@@ -1,5 +1,11 @@
 package com.sandesh.spliteasy.feature.auth
 
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.theme.SESpacing
+import com.spliteasy.designsystem.theme.SETheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -20,9 +23,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sandesh.spliteasy.R
-import com.sandesh.spliteasy.core.designsystem.components.SEButton
-import com.sandesh.spliteasy.core.designsystem.theme.SplitEasySpacing
-
 
 @Composable
 fun SignInScreen(
@@ -37,20 +37,20 @@ fun SignInScreen(
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(SplitEasySpacing.screenPadding),
+            .padding(SESpacing.screenPadding),
         verticalArrangement = Arrangement.spacedBy(
-            SplitEasySpacing.itemGap,
+            SESpacing.itemGap,
         ),
     ) {
-        Text(
+        SEText(
             text = stringResource(R.string.sign_in_title),
-            style = MaterialTheme.typography.headlineLarge,
+            style = SETheme.typography.headlineLarge,
         )
 
-        OutlinedTextField(
+        SETextField(
             value = state.email,
             onValueChange = viewModel::onEmailChange,
-            label = { Text(stringResource(R.string.email_label)) },
+            label = { SEText(stringResource(R.string.email_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -58,7 +58,7 @@ fun SignInScreen(
             isError = state.emailError,
             supportingText = {
                 if (state.emailError) {
-                    Text(stringResource(R.string.email_error))
+                    SEText(stringResource(R.string.email_error))
                 }
             },
             enabled = !state.isLoading && state.signedInName == null,
@@ -66,10 +66,10 @@ fun SignInScreen(
 
         )
 
-        OutlinedTextField(
+        SETextField(
             value = state.password,
             onValueChange = viewModel::onPasswordChange,
-            label = { Text(stringResource(R.string.password_label)) },
+            label = { SEText(stringResource(R.string.password_label)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -78,7 +78,7 @@ fun SignInScreen(
             isError = state.passwordError,
             supportingText = {
                 if (state.passwordError) {
-                    Text(stringResource(R.string.password_error))
+                    SEText(stringResource(R.string.password_error))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -86,14 +86,14 @@ fun SignInScreen(
         )
 
         if (state.hasError) {
-            Text(
+            SEText(
                 text = stringResource(R.string.sign_in_failed),
-                color = MaterialTheme.colorScheme.error,
+                color = SETheme.colors.error,
             )
         }
 
         state.signedInName?.let { name ->
-            Text(
+            SEText(
                 text = stringResource(R.string.sign_in_success, name),
             )
         }
@@ -107,6 +107,8 @@ fun SignInScreen(
                 },
             ),
             onClick = viewModel::signIn,
+            loading = state.isLoading,
+            enabled = state.signedInName == null,
             modifier = Modifier.fillMaxWidth(),
         )
     }

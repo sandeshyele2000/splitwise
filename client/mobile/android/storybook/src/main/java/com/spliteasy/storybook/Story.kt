@@ -1,0 +1,71 @@
+package com.spliteasy.storybook
+
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.unit.dp
+import com.spliteasy.designsystem.components.SEButtonStyle
+
+enum class ComponentStory(val title: String, val description: Int) {
+    Button("SEButton", R.string.story_button),
+    Text("SEText", R.string.story_text),
+    Checkbox("SECheckbox", R.string.story_checkbox),
+    TextField("SETextField", R.string.story_field),
+    Select("SESelect", R.string.story_select),
+    Card("SECard", R.string.story_card),
+    BottomSheet("SEBottomSheet", R.string.story_sheet),
+    BottomBar("SEBottomBar", R.string.story_bottom_bar),
+    TopBar("SETopBar", R.string.story_top_bar),
+    Icon("SEIcon", R.string.story_icon),
+    IconButton("SEIconButton", R.string.story_icon_button),
+    Progress("SEProgressIndicator", R.string.story_progress),
+    Divider("SEDivider", R.string.story_divider),
+    Scaffold("SEScaffold", R.string.story_scaffold),
+}
+
+enum class TextScale(val multiplier: Float, val label: Int) {
+    System(1f, R.string.scale_system), Large(1.3f, R.string.scale_large), ExtraLarge(1.6f, R.string.scale_extra_large), Huge(2f, R.string.scale_huge),
+}
+enum class TextRole(val label: Int) {
+    Body(R.string.role_body), Title(R.string.role_title), Headline(R.string.role_headline), Label(R.string.role_label),
+}
+enum class TextAlignment(val label: Int) { Start(R.string.align_start), Center(R.string.align_center), End(R.string.align_end) }
+enum class HapticChoice(val label: Int) {
+    Tap(R.string.haptic_tap), None(R.string.haptic_none), Success(R.string.success_feedback), Error(R.string.error_feedback),
+}
+
+object StorybookTokens {
+    val previewHeight = 240.dp
+    val viewportHeight = 320.dp
+    val controlsMaxHeight = 480.dp
+}
+
+data class StoryOptions(
+    val text: String,
+    val enabled: Boolean = true,
+    val loading: Boolean = false,
+    val checked: Boolean = false,
+    val error: Boolean = false,
+    val readOnly: Boolean = false,
+    val interactive: Boolean = true,
+    val showLabel: Boolean = true,
+    val style: SEButtonStyle = SEButtonStyle.Primary,
+    val textRole: TextRole = TextRole.Body,
+    val alignment: TextAlignment = TextAlignment.Start,
+    val selection: Int = 0,
+    val haptic: HapticChoice = HapticChoice.Tap,
+) {
+    companion object {
+        val Saver = listSaver<StoryOptions, Any>(
+            save = {
+                listOf(it.text, it.enabled, it.loading, it.checked, it.error, it.readOnly,
+                    it.interactive, it.showLabel, it.style.ordinal, it.textRole.ordinal,
+                    it.alignment.ordinal, it.selection, it.haptic.ordinal)
+            },
+            restore = {
+                StoryOptions(it[0] as String, it[1] as Boolean, it[2] as Boolean, it[3] as Boolean,
+                    it[4] as Boolean, it[5] as Boolean, it[6] as Boolean, it[7] as Boolean,
+                    SEButtonStyle.entries[it[8] as Int], TextRole.entries[it[9] as Int],
+                    TextAlignment.entries[it[10] as Int], it[11] as Int, HapticChoice.entries[it[12] as Int])
+            },
+        )
+    }
+}

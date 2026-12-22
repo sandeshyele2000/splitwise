@@ -4,6 +4,8 @@ import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import retrofit2.HttpException
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -15,9 +17,8 @@ class AuthRepository @Inject constructor(
     private val authApi: AuthApi,
     private val sessionStore: SessionStore
 ) {
-
-    var session: LoginResponse? = null
-        private set
+    private val _session = MutableStateFlow<LoginResponse?>(null)
+    val session = _session.asStateFlow()
     suspend fun login(
         email: String,
         password: String
@@ -28,7 +29,7 @@ class AuthRepository @Inject constructor(
         ))
 
         sessionStore.save(response)
-        session = response
+        _session.value  = response
 
         return response
     }
@@ -37,7 +38,8 @@ class AuthRepository @Inject constructor(
     suspend fun restoreSession(): LoginResponse? {
         val saved = sessionStore.read()
 
-        session = null
+        _session.value = null
+
         if (saved == null) return null
 
         val isExpired = try {
@@ -52,12 +54,13 @@ class AuthRepository @Inject constructor(
             return null
         }
 
-        session = saved
+        _session.value = saved
+
         return saved
     }
 
     suspend fun logout() {
-        val current = session
+        val current = session.value
 
         if(current != null) {
             try {
@@ -67,8 +70,12 @@ class AuthRepository @Inject constructor(
             }
         }
 
+        clearSession()
+    }
+
+    suspend fun clearSession() {
         sessionStore.clear()
-        session = null
+        _session.value = null
     }
 
 }

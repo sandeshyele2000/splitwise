@@ -48,6 +48,7 @@ class SignInViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     init {
+        observeSession()
         restoreSession()
     }
 
@@ -107,9 +108,25 @@ class SignInViewModel @Inject constructor(
             }
 
         }
+    }
 
-
-
+    private fun observeSession() {
+        viewModelScope.launch {
+            authRepository.session.collect { session ->
+                _uiState.update { current ->
+                    if (
+                        session == null &&
+                        current.signedInName != null
+                    ) {
+                        SignInUIState()
+                    } else {
+                        current.copy(
+                            signedInName = session?.user?.name,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun restoreSession() {

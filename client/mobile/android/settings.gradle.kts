@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "spliteasy"
 include(":app")
+include(":designsystem")
+include(":storybook")

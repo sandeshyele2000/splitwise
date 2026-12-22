@@ -1,0 +1,98 @@
+package com.spliteasy.designsystem.theme
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
+
+@Immutable
+data class SESpacingTokens(
+    val none: Dp = 0.dp,
+    val extraSmall: Dp = 4.dp,
+    val small: Dp = 8.dp,
+    val medium: Dp = 12.dp,
+    val large: Dp = 16.dp,
+    val extraLarge: Dp = 24.dp,
+    val huge: Dp = 32.dp,
+    val screenPadding: Dp = large,
+    val sectionGap: Dp = extraLarge,
+    val itemGap: Dp = medium,
+) {
+    init {
+        require(listOf(none, extraSmall, small, medium, large, extraLarge, huge, screenPadding, sectionGap, itemGap).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+    }
+}
+
+@Immutable
+data class SEDimensionTokens(
+    val touchTarget: Dp = 48.dp,
+    val buttonHeight: Dp = 52.dp,
+    val buttonDepth: Dp = 4.dp,
+    val cardDepth: Dp = 2.dp,
+    val border: Dp = 2.dp,
+    val focusBorder: Dp = 3.dp,
+    val icon: Dp = 24.dp,
+    val checkbox: Dp = 26.dp,
+    val checkStroke: Dp = 3.dp,
+    val progress: Dp = 24.dp,
+    val buttonProgress: Dp = 18.dp,
+    val progressStroke: Dp = 2.dp,
+    val topBarHeight: Dp = 64.dp,
+    val sheetHandleWidth: Dp = 36.dp,
+    val sheetHandleHeight: Dp = 4.dp,
+) {
+    init {
+        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(touchTarget >= 48.dp && buttonHeight >= touchTarget) { "Keep interactive targets at least 48 dp" }
+    }
+}
+
+@Immutable
+data class SEMotionTokens(
+    val minimumPressMillis: Long = 80L,
+    val releaseMillis: Int = 120,
+    val selectionMillis: Int = 120,
+    val easing: Easing = FastOutSlowInEasing,
+) {
+    init {
+        require(minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0)
+    }
+}
+
+@Immutable
+data class SEAppearanceTokens(
+    val disabledContent: Float = 0.45f,
+    val edgeBlend: Float = 0.24f,
+) {
+    init {
+        require(disabledContent in 0f..1f && edgeBlend in 0f..1f)
+    }
+}
+
+internal val LocalSpacing = staticCompositionLocalOf { SESpacingTokens() }
+internal val LocalDimensions = staticCompositionLocalOf { SEDimensionTokens() }
+internal val LocalMotion = staticCompositionLocalOf { SEMotionTokens() }
+internal val LocalAppearance = staticCompositionLocalOf { SEAppearanceTokens() }
+
+// Keep existing call sites source-compatible while resolving tokens from the active theme.
+val SESpacing: SESpacingTokens
+    @Composable get() = LocalSpacing.current
+val SEDimensions: SEDimensionTokens
+    @Composable get() = LocalDimensions.current
+val SEMotion: SEMotionTokens
+    @Composable get() = LocalMotion.current
+internal val SEOpacity: SEAppearanceTokens
+    @Composable get() = LocalAppearance.current
+
+val SEShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)

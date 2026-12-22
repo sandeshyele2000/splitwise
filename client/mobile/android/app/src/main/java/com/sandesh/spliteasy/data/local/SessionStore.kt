@@ -22,6 +22,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 
+/*
+*  This store implementation can be replaced with data store library
+* */
 @Singleton
 class SessionStore @Inject constructor(
     @ApplicationContext context: Context,

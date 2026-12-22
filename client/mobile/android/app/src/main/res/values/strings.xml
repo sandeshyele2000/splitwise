@@ -18,4 +18,20 @@
     <string name="sign_out">Sign out</string>
     <string name="signing_out">Signing out…</string>
     <string name="sign_out_failed">Couldn’t sign out. Check your connection and try again.</string>
+    <string name="groups_title">Groups</string>
+    <string name="groups_empty">No groups yet. Create one to start sharing expenses.</string>
+    <string name="groups_load_failed">Couldn’t load your groups. Try again.</string>
+    <string name="session_expired">Your session has expired. Please sign in again.</string>
+
+    <string name="create_group">Create group</string>
+    <string name="creating_group">Creating…</string>
+    <string name="group_name">Group name</string>
+    <string name="group_name_error">Enter a group name of 1–100 characters.</string>
+    <string name="group_currency_selected">Currency: %1$s</string>
+    <string name="group_currency_hint">Currency cannot change after the group is created.</string>
+    <string name="create_group_failed">Couldn’t confirm group creation. Check your groups before trying again.</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="account_title">Account</string>
+    <string name="group_currency_label">Currency</string>
 </resources>

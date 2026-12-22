@@ -17,7 +17,7 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 
 ## Android design and implementation rules
 
-- Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in `core/designsystem`.
+- Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in the standalone `:designsystem` module.
 - Use the custom Figtree font throughout the app. Bundle licensed font assets locally, retain their license, and define weights through shared typography tokens. Do not substitute Roboto as the app font.
 - Never hardcode styling in screens or components. Define colors, typography, spacing, dimensions, shapes, elevation, and motion centrally as named tokens; consume them through the theme/design system. Literal token values belong only in their definitions.
 - Always use tokenized colors, including semantic roles for money owed, money receivable, pending sync, success, warning, and errors. Define light and dark variants; do not use raw hex colors or ad hoc Color values in feature code. Pair semantic colors with text/icons rather than relying on color alone.
@@ -33,3 +33,13 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - Use short shared-component names with the `SE` prefix, such as `SEButton` and `SETextField`. Implement the shared design system before composing feature screens.
 - The user is learning Android and pastes code manually. Give small, ordered lessons with exact file paths, complete pasteable code, brief explanations and verification steps. Change application code directly only when the user asks for direct implementation.
 - Standalone semantic-color, custom-shape and catalog lessons are deferred at the user's request. Introduce necessary component tokens when implementing a component; do not require these deferred lessons before continuing.
+
+## Standalone design system and Storybook
+
+- Shared UI primitives must live in `:designsystem` (`com.spliteasy.designsystem`). Use its SE components, theme and tokens in app screens; do not import Material components or recreate SE primitives in consumers. Foundation layout primitives remain available.
+- Keep the library independent of :app and :storybook, feature DTOs, Hilt, Retrofit, and navigation. It owns Figtree/font licensing and configurable, system-respecting haptics.
+- `:storybook` is a separate launcher app with a searchable component catalog, interactive previews, and a controls bottom sheet. Add a story and relevant controls when adding a reusable component.
+- Preserve cancellation, keyboard/assistive activation, disabled/loading behavior, touch targets and the fast-tap visual press guarantee. Verify interaction changes with the design-system emulator tests.
+- Keep global HTTP 401 refactoring deferred until requested again; this design-system task does not authorize authentication changes.
+
+- Theme colors and token values must support runtime overrides through SETheme; local defaults remain functional without a backend. Future /api/ui fetching/DTO mapping belongs in the app, never in :designsystem. Keep touch-target validation and use the active theme inside drawing/animation callbacks.

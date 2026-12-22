@@ -1,5 +1,10 @@
 package com.sandesh.spliteasy.feature.welcome
 
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.theme.SESpacing
+import com.spliteasy.designsystem.theme.SETheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,15 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
-import com.sandesh.spliteasy.core.designsystem.components.SEButton
-import com.sandesh.spliteasy.core.designsystem.theme.SplitEasySpacing
 
 @Composable
 fun WelcomeScreen(
@@ -26,27 +27,27 @@ fun WelcomeScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(SplitEasySpacing.screenPadding),
+            .padding(SESpacing.screenPadding),
         verticalArrangement = Arrangement.spacedBy(
-            space = SplitEasySpacing.sectionGap,
+            space = SESpacing.sectionGap,
             alignment = Alignment.CenterVertically,
         ),
     ) {
-        Text(
+        SEText(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = SETheme.typography.titleMedium,
+            color = SETheme.colors.primary,
         )
 
-        Text(
+        SEText(
             text = stringResource(R.string.welcome_title),
-            style = MaterialTheme.typography.headlineLarge,
+            style = SETheme.typography.headlineLarge,
         )
 
-        Text(
+        SEText(
             text = stringResource(R.string.welcome_description),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = SETheme.typography.bodyLarge,
+            color = SETheme.colors.onSurfaceVariant,
         )
 
         SEButton(

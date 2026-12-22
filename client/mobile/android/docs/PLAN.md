@@ -20,7 +20,7 @@ Read this file before implementing SplitEasy features. Update the checklist, ver
 - Coroutines + Flow; lifecycle-aware collection. Preserve cancellation; do not swallow CancellationException. Use IO for blocking work and Default for expensive calculations.
 - Hilt for dependency injection; Room for local data; existing Keystore-backed SessionStore for session persistence; Retrofit/OkHttp + Kotlin Serialization for HTTP; WorkManager for durable sync; Coil for images. Select preference storage only when a feature requires it.
 - Navigation 3, subject to compatibility with the existing toolchain. Use stable compatible dependencies, Compose BOM, and the existing version catalog.
-- Start with one app module and feature packages. Extract modules only when there is a concrete benefit.
+- Modules: :app (features), :designsystem (standalone Compose UI library), and :storybook (independent component explorer). Keep other feature code in the app until extraction has a demonstrated benefit.
 - Room is the source observed by the UI; server remains authoritative for shared records and permissions.
 
 ## Library selection and implementation policy
@@ -50,7 +50,7 @@ Follow the Android design and implementation rules in `AGENTS.md` for every UI c
 - Build accessible interaction states in shared components named with the `SE` prefix (for example `SEButton`, `SETextField`).
 - Teach through small steps with complete code blocks for the user to paste, exact file paths, explanations and verification. Do not directly implement application code unless requested.
 - Standalone semantics, shapes and catalog lessons are deferred. Add tokens as needed for the component currently being taught.
-- Component animation and styling polish are deferred at the user's request. Keep the working Material-based SEButton while completing authentication.
+- The user explicitly requested a standalone design-system module and tactile components. Build these in :designsystem and verify them through :storybook; keep feature/business logic separate.
 
 ## Android target packages
 
@@ -68,7 +68,7 @@ data/{repository,sync}/
 feature/{auth,groups,friends,expenses,settlements,activity,account}/
 ```
 
-Each screen keeps Route, Screen, ViewModel, UiState, and feature-specific components together. Migrate the starter theme only when implementing the foundation.
+Each feature keeps Screen, ViewModel, UiState, and feature-specific components together. A Route composable is optional: use it when state collection/effects make the navigation entry harder to read, rather than requiring a wrapper for every screen. Keep destination definitions and back-stack changes in navigation/. Migrate the starter theme only when implementing the foundation.
 
 ## Product scope and contract constraints
 
@@ -159,4 +159,20 @@ Each screen keeps Route, Screen, ViewModel, UiState, and feature-specific compon
 - Verified on 2026-12-14: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed for session restoration/logout and minimum SDK 26. Unit coverage remains the existing template test; no device/emulator checks were run.
 - Direction updated: prefer modern, maintained stable libraries for new infrastructure. On 2026-12-14, the user chose to keep the existing Keystore-backed session storage and skip DataStore; unused DataStore/Tink dependencies were removed.
 - Authentication progress on 2026-12-14: SessionStore reads/decrypts and clears saved sessions. Startup restores an unexpired session locally without calling /api/me; expired or malformed expiry values clear the saved session. Minimum SDK is now 26 for java.time support. MainActivity observes restoration/loading/error and signed-in state. Logout revokes the server token and clears local storage on success or HTTP 401; other failures retain the session for retry. The signed-in screen remains a temporary confirmation. Corrupt/unreadable storage currently shows restoration failure with retry; recovery and device/emulator verification remain pending.
-- Next step: add the Groups API DTO/interface and Hilt provider, then its concrete repository and protected-request HTTP 401 handling before connecting the Groups screen. Group API files have not yet been implemented. Local expiry checking does not establish server validity. Continue with small pasteable lessons using the existing MVVM components. Backend contracts remain required before adding unsupported features or automatic offline write retries.
+- Groups progress reviewed on 2026-12-21: DTO/API, Hilt provider, bearer-token interceptor, concrete GroupsRepository, GroupsViewModel, GroupsScreen, and a state-collecting GroupsRoute exist. The route triggers loading and renders the screen. MainActivity still uses manual screen flags and temporary signed-in content; Groups is not yet connected. Repository-level HTTP 401 clearing exists, but the root UI does not yet observe shared session invalidation.
+- Immediate priority: implement app navigation before adding more feature scaffolding. Use a compatible stable Navigation 3 release, define Welcome/SignIn/Groups destinations, and replace MainActivity's manual screen switching with an app navigation composable. Verify dependency compatibility before giving versioned setup instructions.
+- Then connect sign-in/restoration to Groups and logout to the signed-out flow, clearing the previous authentication back stack. Scope Groups ViewModels to navigation entries and dispose authenticated entries/state when a session ends; verify rotation, Back, and account switching.
+- Session ownership: expose authentication state centrally so the app root reacts to session loss instead of passing expiry callbacks through every feature. Keep startup-restoration state distinct from a signed-out session. Global protected-request HTTP 401 detection in an interceptor is deferred; retain existing repository detection until it is replaced. A login HTTP 401 must remain a credentials error.
+- After navigation and session transitions work: verify the online Groups list/retry/empty flow, then create group, group details/members, expenses, balances, and settlements. Add Room/offline behavior after the online journey works. Continue with small pasteable lessons using the existing MVVM components. Backend contracts remain required before adding unsupported features or automatic offline write retries.
+
+## Design-system extraction and Storybook (2026-12-23)
+
+- Implemented standalone :designsystem with Figtree, light/dark color and feedback roles, typography, spacing, shape, dimension and motion tokens. Components include button/text/checkbox/field/select/card/icon/progress/divider/top bar/bottom bar/scaffold/modal sheet.
+- Migrated app UI to library components and removed app-local theme/component/font copies. Root checkDesignSystemUsage rejects consumer Material/BasicText imports and new consumer SE primitives.
+- The user renamed the requested launcher from :designsystem-showcase to :storybook and requested a component catalog, focused preview and live controls bottom sheet. Keep those features independent of backend and app navigation.
+- Verified on 2026-12-23: library/app/Storybook debug builds, release AAR, app unit tests and lint passed. All eight design-system emulator interaction tests passed after explicitly selecting keyboard input mode in the keyboard test. Both Storybook emulator tests passed: live preview/control synchronization, and option persistence through activity recreation. Haptic requests are verified with a recorder; physical motor feel still requires a phone.
+- Global HTTP 401 interception remains deferred. Resume create-group navigation and refresh after completing the UI module and Storybook.
+
+- Button/token follow-up: filled edges must darken the actual button fill in light/dark themes. Spacing, dimensions, motion and appearance now have immutable SETheme overrides; local values remain defaults. /api/ui integration is planned later in the app layer; no endpoint or fetch was added in this change. Added emulator regression tests for edge contrast with custom colors and live/nested theme overrides.
+
+- Verified follow-up: all 10 library emulator tests and 2 Storybook tests passed, including pixel contrast for Primary/Danger in light/dark/custom palettes and live nested token overrides. App debug build, release AAR and both module lint checks passed. Public default palettes/typography/shapes allow partial future backend overrides while retaining local fallback values.
