@@ -6,7 +6,7 @@ Read this file before implementing SplitEasy features. Update the checklist, ver
 
 ## Current project
 
-- Android: `client/mobile/android`, package `com.sandesh.spliteasy`; Kotlin, Compose, Material 3 starter exists. Functional screens are not yet verified.
+- Android: `client/mobile/android`, package `com.sandesh.spliteasy`; Kotlin, Compose, Material 3 starter exists. Authentication/navigation and the online Groups/Create Group flow are implemented; see dated verification below.
 - Backend: existing Go/PostgreSQL API in `backend/`, including authentication, groups, splits, balances, settlements, analytics, and budgets. Reuse it.
 - API source of truth: `backend/internal/apidocs/openapi.json` and `backend/README.md`.
 - Work in backend first, then Android. Do not mark functionality complete based only on scaffolding.
@@ -72,7 +72,7 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 
 ## Product scope and contract constraints
 
-- Bottom navigation: Groups, Friends, Activity, Account; Add expense action.
+- Current bottom navigation: Groups, History, Account. Friends, a broader activity feed, and Add expense remain future work after their contracts and core flows are ready.
 - Core journey: sign in -> create group -> add members -> add expense -> view balances -> record settlement.
 - MVP: equal/exact splits, one supported currency per group, manual settlement recording, offline reads and drafts, explicit sync status.
 - Store money as integer minor units (`Long`) plus currency; never floating point. Match backend rounding and supported amount bounds, including JPY precision.
@@ -101,7 +101,7 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 - [ ] Define named color, typography, spacing, dimension, shape, elevation and motion tokens; implement light/dark themes and semantic balance/sync/feedback colors.
 - [ ] Build reusable buttons, fields, cards, rows, balance labels and loading/error/empty-state primitives using tokens and string resources.
 - [ ] Review design-system previews for light/dark mode, large text, contrast and component states before feature screens.
-- [ ] Add DI and navigation; use the established design system for all subsequent screens and simplify long components into focused composables.
+- [x] Add DI and navigation; use the established design system for all subsequent screens and simplify long components into focused composables.
 - [ ] Establish UiState, error mapping, dispatcher injection, and test fixtures.
 - [ ] Build sample-data previews for navigation and core screens.
 
@@ -132,7 +132,8 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 
 ### 6. UI completion
 
-- [ ] Complete Groups/group details, add/detail/edit expense, balances and settle-up screens.
+- [x] Complete the online Groups list and Create Group screens, including navigation, validation, refresh, pagination, and creation feedback.
+- [ ] Complete group details/members, add/detail/edit expense, balances and settle-up screens.
 - [ ] Implement Friends and Activity only after confirming/adding their API contracts.
 - [ ] Complete Account, empty/loading/error states, dark mode, large text, TalkBack and process-restoration behavior.
 - [ ] Add later-scope features incrementally after the core journey passes verification.
@@ -160,9 +161,9 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 - Direction updated: prefer modern, maintained stable libraries for new infrastructure. On 2026-12-14, the user chose to keep the existing Keystore-backed session storage and skip DataStore; unused DataStore/Tink dependencies were removed.
 - Authentication progress on 2026-12-14: SessionStore reads/decrypts and clears saved sessions. Startup restores an unexpired session locally without calling /api/me; expired or malformed expiry values clear the saved session. Minimum SDK is now 26 for java.time support. MainActivity observes restoration/loading/error and signed-in state. Logout revokes the server token and clears local storage on success or HTTP 401; other failures retain the session for retry. The signed-in screen remains a temporary confirmation. Corrupt/unreadable storage currently shows restoration failure with retry; recovery and device/emulator verification remain pending.
 - Groups progress reviewed on 2026-12-21: DTO/API, Hilt provider, bearer-token interceptor, concrete GroupsRepository, GroupsViewModel, GroupsScreen, and a state-collecting GroupsRoute exist. The route triggers loading and renders the screen. MainActivity still uses manual screen flags and temporary signed-in content; Groups is not yet connected. Repository-level HTTP 401 clearing exists, but the root UI does not yet observe shared session invalidation.
-- Immediate priority: implement app navigation before adding more feature scaffolding. Use a compatible stable Navigation 3 release, define Welcome/SignIn/Groups destinations, and replace MainActivity's manual screen switching with an app navigation composable. Verify dependency compatibility before giving versioned setup instructions.
+- Navigation is implemented with stable Navigation 3, entry-scoped ViewModels, and an authentication-keyed back stack. Welcome/SignIn/Groups/Account/CreateGroup destinations replace manual screen flags.
 - Then connect sign-in/restoration to Groups and logout to the signed-out flow, clearing the previous authentication back stack. Scope Groups ViewModels to navigation entries and dispose authenticated entries/state when a session ends; verify rotation, Back, and account switching.
-- Session ownership: expose authentication state centrally so the app root reacts to session loss instead of passing expiry callbacks through every feature. Keep startup-restoration state distinct from a signed-out session. Global protected-request HTTP 401 detection in an interceptor is deferred; retain existing repository detection until it is replaced. A login HTTP 401 must remain a credentials error.
+- Session ownership: expose authentication state centrally so the app root reacts to session loss instead of passing expiry callbacks through every feature. Keep startup-restoration state distinct from a signed-out session. The shared interceptor now handles protected-request HTTP 401. A login HTTP 401 remains a credentials error.
 - After navigation and session transitions work: verify the online Groups list/retry/empty flow, then create group, group details/members, expenses, balances, and settlements. Add Room/offline behavior after the online journey works. Continue with small pasteable lessons using the existing MVVM components. Backend contracts remain required before adding unsupported features or automatic offline write retries.
 
 ## Design-system extraction and Storybook (2026-12-23)
@@ -171,8 +172,61 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 - Migrated app UI to library components and removed app-local theme/component/font copies. Root checkDesignSystemUsage rejects consumer Material/BasicText imports and new consumer SE primitives.
 - The user renamed the requested launcher from :designsystem-showcase to :storybook and requested a component catalog, focused preview and live controls bottom sheet. Keep those features independent of backend and app navigation.
 - Verified on 2026-12-23: library/app/Storybook debug builds, release AAR, app unit tests and lint passed. All eight design-system emulator interaction tests passed after explicitly selecting keyboard input mode in the keyboard test. Both Storybook emulator tests passed: live preview/control synchronization, and option persistence through activity recreation. Haptic requests are verified with a recorder; physical motor feel still requires a phone.
-- Global HTTP 401 interception remains deferred. Resume create-group navigation and refresh after completing the UI module and Storybook.
+- Resume create-group navigation and refresh after completing the UI module and Storybook.
 
 - Button/token follow-up: filled edges must darken the actual button fill in light/dark themes. Spacing, dimensions, motion and appearance now have immutable SETheme overrides; local values remain defaults. /api/ui integration is planned later in the app layer; no endpoint or fetch was added in this change. Added emulator regression tests for edge contrast with custom colors and live/nested theme overrides.
 
 - Verified follow-up: all 10 library emulator tests and 2 Storybook tests passed, including pixel contrast for Primary/Danger in light/dark/custom palettes and live nested token overrides. App debug build, release AAR and both module lint checks passed. Public default palettes/typography/shapes allow partial future backend overrides while retaining local fallback values.
+
+- Navigation/modal follow-up: added SEModal with custom content/actions and configurable Back/outside dismissal; SETopBar gains arbitrary left/center/right slots while preserving the title convenience overload. Bottom-bar selection uses outlined raised pills, optional labels, per-item disabling and tab semantics. Storybook covers each configuration. Verified: 14 library emulator tests plus 2 Storybook tests passed, including modal policies, center alignment with unequal interactive slots, and tab selection behavior. App/Storybook debug builds, release AAR and both module lint checks passed.
+
+- Press-behavior follow-up: SEButton and SEIconButton expose elevated (default true). False removes the raised depth and uses a clipped native ripple; callbacks, haptics and disabled/loading semantics stay independent. Storybook exposes the toggle. Verified: all 16 library emulator tests plus 2 Storybook tests passed, including regressions ensuring flat controls do not move and activate exactly once with haptics. App/Storybook debug builds and both module lint checks passed.
+
+## Online Groups and Create Group (2026-12-23)
+
+- Connected CreateGroup to the signed-in back stack with entry-scoped Hilt ViewModels. Navigation 3 results return a confirmed group to Groups; cancel/Back refreshes only after a valid create request was sent, so ambiguous network failures can be checked; draft-only visits do not refresh. Bottom navigation is shown on top-level tabs only.
+- Groups uses design-system components and theme tokens for its header, create action, group cards, empty/loading/error states, refresh and explicit load-more pagination. Existing rows remain visible on refresh or pagination failure; retries preserve the server offset.
+- The backend returns groups by ID ascending. Recently created groups stay at the top with independent server pagination offsets and ID deduplication. Refresh revalidates those rows through the existing GET /api/groups/{id} endpoint and removes deleted/inaccessible rows. No backend contract changes or fabricated balances/member counts were needed.
+- Creation matches the backend's supported currencies and 1–100 Unicode-code-point name limit. It trims submitted names, prevents concurrent submissions/edits/Back while saving, preserves drafts and confirmed responses with SavedStateHandle, and never automatically retries a POST. Group creation has no server idempotency guarantee; uncertain failures retain a message directing the user to check Groups before retrying.
+- Added GroupsFlowTest instrumentation coverage with fake GroupsApi responses and isolated session storage: validation, currency submission, duplicate prevention, saved-state reconstruction, pagination/deduplication, failed-page retry, refresh failure/recovery, request cancellation and deletion reconciliation, plus screen interaction tests.
+- Verification: :app:assembleDebug, :app:lintDebug, :app:testDebugUnitTest and :app:connectedDebugAndroidTest passed. All 12 emulator tests passed (11 new Groups regressions plus the existing context test); the existing JVM test passed. checkDesignSystemUsage and git diff --check passed. KSP had a stale incremental-snapshot failure on the initial build; verification succeeded with -Pksp.incremental=false, and a subsequent normal :app:assembleDebug also passed without the workaround. Reinstalled the final debug APK after instrumentation cleanup. The local backend is reachable on localhost:8090; authenticated live-server creation has not been exercised. Regression tests use fake APIs and isolated storage.
+- Next feature: group details and members, then add expense -> balances -> settlement. Room/offline support and /api/ui remain deferred.
+
+## Transaction history and shared screens (2026-12-23)
+
+- Added authenticated GET /api/transactions with personal expense/settlement scope, current-membership checks, optional type filter, and stable newest-first cursor pagination. Amounts stay in integer minor units with per-group currency; expense totals and viewer shares are distinct. Edits update existing rows and deleted/undone records disappear; this is not an immutable audit feed.
+- Added migration 008 with personal-history indexes and updated Swagger/OpenAPI/README. Full backend race/integration suite, fresh/upgrade migrations, targeted transaction tests, go vet and API build passed against a dedicated disposable PostgreSQL database. No existing backend process was restarted or development database migrated.
+- Added History bottom tab with MVVM, Retrofit, filters, loading/empty/error/retry/pagination states, expense payer/share and settlement sender/recipient details. Uses BigDecimal plus platform currency formatting, including zero-decimal JPY; no currency aggregation.
+- Before the screen-wrapper follow-up, Android build/lint, 5 JVM tests and all 21 emulator tests passed (Groups, History and existing context test).
+- Added standalone SEScreen and Storybook story: top bar/custom slots, insets, optional bottom bar, accessible refresh action and native pull-to-refresh. Groups, History and Create Group use it. The wrapper never fetches on entry/resume/recomposition. Groups retains its existing entry-scoped ViewModel on tab visits. Create Group persists whether a request was sent; cancel/back without a request or after validation alone does not refresh Groups.
+- Added screen gesture/no-automatic-refresh regressions and draft/request tracking tests. Verification passed: app and Storybook debug builds; app/design-system/Storybook lint; all 5 JVM tests; all 43 emulator tests (22 app, 19 design system, 2 Storybook), with no failures or skips. The final cancellation guard reads the current ViewModel state before exiting, so a fast Cancel cannot bypass an in-flight request.
+- Automatic approval review blocked the optional live API-to-emulator smoke-test setup because workspace credits were exhausted; it was not executed. The disposable test database was removed after verification.
+
+- Design-system follow-up: `SEButton` retracts its lower lip with a fixed face and label. `SESelect` uses `SEBottomSheet` for single-choice selection. Added `SESwitch` with theme tokens, switch semantics, haptics and Storybook controls.
+- Verification: app and Storybook debug builds and design-system/Storybook lint passed. All three Storybook emulator tests and all changed component tests passed. Each full design-system run passed 20 of 21 tests, with a window-focus timeout in a different existing modal Back test on each run.
+- Button press correction: the face and label move down together. The lower edge disappears at full press without showing above the face.
+
+## Screen and component follow-up
+
+- Standardized screen chrome with centered, flexible top-bar content, end-aligned slots, a divider and pull-to-refresh as the refresh interaction. Removed retry buttons and error cards. Kept form validation and plain status text.
+- History retains its ViewModel for the signed-in session and saves its scroll position across tab visits. Filtering and pull-to-refresh still request data explicitly.
+- Account uses the authenticated profile endpoint, displays the user's name and email, and places logout at the end of the scrollable content. The API provides no profile photo field, so the avatar uses initials and is capped at 30% of the content viewport.
+- Added external field labels, deferred select callbacks until sheet dismissal finishes, unified progress styling and added an opt-in button shine. Bottom tab selection is flat and outlined.
+- The backend integration suite passed against disposable PostgreSQL. A live emulator smoke test verified sign-in, group creation with the selected currency, Account profile loading, History filter retention and request counts across tab switches, pull-to-refresh and logout.
+- Android verification passed for app and Storybook builds, all three lint tasks, 5 unit tests, 22 app emulator tests and 3 Storybook emulator tests. The design-system suite passed 20 of 21 tests. The existing modal Back policy test timed out waiting for emulator window focus again.
+- Over five open/close cycles each on the emulator, the 95th-percentile frame time was 150 ms for the select sheet and 113 ms for the plain sheet. Both still showed slow frames after moving selection callbacks behind the dismiss animation.
+
+## Session expiry and guidance components
+
+- The network interceptor invalidates the current bearer session on HTTP 401. The login route keeps its credential error. Token matching prevents a late response from clearing a replacement session. An expired session returns to Welcome with a snackbar.
+- Added `SESnackbar` and its queued host, `SECarousel`, anchored `SETooltip` and host-controlled `SEFTUJ`, with Storybook previews and controls.
+- Verification: app and Storybook debug builds, all three lint checks and app unit tests passed. Seven session, four guidance, and three Storybook emulator tests passed. The live emulator showed the expiry snackbar, returned to Welcome, stayed signed out after restart and kept a wrong-password response on Sign in. The Storybook first-use guide was visually checked against its wrapped activity card.
+
+## Account profile refresh
+
+- Redesigned Account around an illustrated avatar header capped at 30% of the content viewport. The profile name, localized member-since date, and email come from the existing account data. Log out remains at the end of the scrollable screen.
+- The hero owns its frame and sizing. A replaceable avatar slot renders the static silhouette now and can host Rive later.
+- App build, lint, and both Account emulator tests passed. A live check with a disposable account verified the rendered profile and logout.
+
+- Button shine now follows the press state. Each press sweeps two sharp, slanted stripes with a gap between them from left to right. Release or cancellation ends the sweep. Storybook exposes this as “Shine on press.”
+- Tooltip body and pointer now share one filled, outlined shape. The pointer joins the border without a visible line across its base in either placement.

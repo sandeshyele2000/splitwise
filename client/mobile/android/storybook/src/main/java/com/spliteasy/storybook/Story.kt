@@ -10,8 +10,10 @@ enum class ComponentStory(val title: String, val description: Int) {
     Checkbox("SECheckbox", R.string.story_checkbox),
     TextField("SETextField", R.string.story_field),
     Select("SESelect", R.string.story_select),
+    Switch("SESwitch", R.string.story_switch),
     Card("SECard", R.string.story_card),
     BottomSheet("SEBottomSheet", R.string.story_sheet),
+    Modal("SEModal", R.string.story_modal),
     BottomBar("SEBottomBar", R.string.story_bottom_bar),
     TopBar("SETopBar", R.string.story_top_bar),
     Icon("SEIcon", R.string.story_icon),
@@ -19,6 +21,11 @@ enum class ComponentStory(val title: String, val description: Int) {
     Progress("SEProgressIndicator", R.string.story_progress),
     Divider("SEDivider", R.string.story_divider),
     Scaffold("SEScaffold", R.string.story_scaffold),
+    Screen("SEScreen", R.string.story_screen),
+    Snackbar("SESnackbar", R.string.story_snackbar),
+    Carousel("SECarousel", R.string.story_carousel),
+    Tooltip("SETooltip", R.string.story_tooltip),
+    Ftuj("SEFTUJ", R.string.story_ftuj),
 }
 
 enum class TextScale(val multiplier: Float, val label: Int) {
@@ -52,19 +59,36 @@ data class StoryOptions(
     val alignment: TextAlignment = TextAlignment.Start,
     val selection: Int = 0,
     val haptic: HapticChoice = HapticChoice.Tap,
+    val showLeft: Boolean = true,
+    val showRight: Boolean = true,
+    val customCenter: Boolean = false,
+    val dismissOnBack: Boolean = true,
+    val dismissOnOutside: Boolean = true,
+    val showClose: Boolean = true,
+    val extraTab: Boolean = false,
+    val disableLastTab: Boolean = false,
+    val elevated: Boolean = true,
+    val shine: Boolean = false,
 ) {
     companion object {
         val Saver = listSaver<StoryOptions, Any>(
             save = {
                 listOf(it.text, it.enabled, it.loading, it.checked, it.error, it.readOnly,
                     it.interactive, it.showLabel, it.style.ordinal, it.textRole.ordinal,
-                    it.alignment.ordinal, it.selection, it.haptic.ordinal)
+                    it.alignment.ordinal, it.selection, it.haptic.ordinal,
+                    it.showLeft, it.showRight, it.customCenter, it.dismissOnBack, it.dismissOnOutside,
+                    it.showClose, it.extraTab, it.disableLastTab, it.elevated, it.shine)
             },
             restore = {
                 StoryOptions(it[0] as String, it[1] as Boolean, it[2] as Boolean, it[3] as Boolean,
                     it[4] as Boolean, it[5] as Boolean, it[6] as Boolean, it[7] as Boolean,
                     SEButtonStyle.entries[it[8] as Int], TextRole.entries[it[9] as Int],
-                    TextAlignment.entries[it[10] as Int], it[11] as Int, HapticChoice.entries[it[12] as Int])
+                    TextAlignment.entries[it[10] as Int], it[11] as Int, HapticChoice.entries[it[12] as Int],
+                    (it.getOrNull(13) as? Boolean) ?: true, (it.getOrNull(14) as? Boolean) ?: true,
+                    (it.getOrNull(15) as? Boolean) ?: false, (it.getOrNull(16) as? Boolean) ?: true,
+                    (it.getOrNull(17) as? Boolean) ?: true, (it.getOrNull(18) as? Boolean) ?: true,
+                    (it.getOrNull(19) as? Boolean) ?: false, (it.getOrNull(20) as? Boolean) ?: false,
+                    (it.getOrNull(21) as? Boolean) ?: true, (it.getOrNull(22) as? Boolean) ?: false)
             },
         )
     }

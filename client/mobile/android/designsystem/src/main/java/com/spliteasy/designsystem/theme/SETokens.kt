@@ -45,9 +45,15 @@ data class SEDimensionTokens(
     val topBarHeight: Dp = 64.dp,
     val sheetHandleWidth: Dp = 36.dp,
     val sheetHandleHeight: Dp = 4.dp,
+    val switchThumb: Dp = 22.dp,
+    val switchThumbDepth: Dp = 2.dp,
+    val switchInset: Dp = 4.dp,
+    val switchTravel: Dp = 20.dp,
+    val tooltipMaxWidth: Dp = 320.dp,
+    val tooltipMaxHeight: Dp = 320.dp,
 ) {
     init {
-        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
         require(touchTarget >= 48.dp && buttonHeight >= touchTarget) { "Keep interactive targets at least 48 dp" }
     }
 }
@@ -58,9 +64,10 @@ data class SEMotionTokens(
     val releaseMillis: Int = 120,
     val selectionMillis: Int = 120,
     val easing: Easing = FastOutSlowInEasing,
+    val buttonShineMillis: Int = 650,
 ) {
     init {
-        require(minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0)
+        require(minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 && buttonShineMillis >= 0)
     }
 }
 
@@ -68,9 +75,11 @@ data class SEMotionTokens(
 data class SEAppearanceTokens(
     val disabledContent: Float = 0.45f,
     val edgeBlend: Float = 0.24f,
+    val progressTrackAlpha: Float = 0.18f,
+    val buttonShineAlpha: Float = 0.26f,
 ) {
     init {
-        require(disabledContent in 0f..1f && edgeBlend in 0f..1f)
+        require(disabledContent in 0f..1f && edgeBlend in 0f..1f && progressTrackAlpha in 0f..1f && buttonShineAlpha in 0f..1f)
     }
 }
 

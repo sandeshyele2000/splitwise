@@ -3,6 +3,7 @@ package com.sandesh.spliteasy.feature.auth
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -27,89 +28,77 @@ import com.sandesh.spliteasy.R
 @Composable
 fun SignInScreen(
     modifier: Modifier = Modifier,
-    viewModel: SignInViewModel
+    viewModel: SignInViewModel,
+    onBack: (() -> Unit)? = null,
 ) {
 
-   val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(SESpacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(
-            SESpacing.itemGap,
-        ),
-    ) {
-        SEText(
-            text = stringResource(R.string.sign_in_title),
-            style = SETheme.typography.headlineLarge,
-        )
-
-        SETextField(
-            value = state.email,
-            onValueChange = viewModel::onEmailChange,
-            label = { SEText(stringResource(R.string.email_label)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
+    SEScreen(title = stringResource(R.string.sign_in_title), modifier = modifier, onBack = onBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(SESpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(
+                SESpacing.itemGap,
             ),
-            isError = state.emailError,
-            supportingText = {
-                if (state.emailError) {
-                    SEText(stringResource(R.string.email_error))
-                }
-            },
-            enabled = !state.isLoading && state.signedInName == null,
-            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SETextField(
+                value = state.email,
+                onValueChange = viewModel::onEmailChange,
+                labelText = stringResource(R.string.email_label),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                ),
+                isError = state.emailError,
+                supportingText = if (state.emailError) {
+                    { SEText(stringResource(R.string.email_error)) }
+                } else null,
+                enabled = !state.isLoading && state.signedInName == null,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        )
+            SETextField(
+                value = state.password,
+                onValueChange = viewModel::onPasswordChange,
+                labelText = stringResource(R.string.password_label),
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                ),
+                isError = state.passwordError,
+                supportingText = if (state.passwordError) {
+                    { SEText(stringResource(R.string.password_error)) }
+                } else null,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.isLoading && state.signedInName == null,
+            )
 
-        SETextField(
-            value = state.password,
-            onValueChange = viewModel::onPasswordChange,
-            label = { SEText(stringResource(R.string.password_label)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-            ),
-            isError = state.passwordError,
-            supportingText = {
-                if (state.passwordError) {
-                    SEText(stringResource(R.string.password_error))
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isLoading && state.signedInName == null,
-        )
+            if (state.hasError) {
+                SEText(
+                    text = stringResource(R.string.sign_in_failed),
+                    color = SETheme.colors.error,
+                )
+            }
 
-        if (state.hasError) {
-            SEText(
-                text = stringResource(R.string.sign_in_failed),
-                color = SETheme.colors.error,
+            SEButton(
+                text = stringResource(
+                    if (state.isLoading) {
+                        R.string.signing_in
+                    } else {
+                        R.string.sign_in
+                    },
+                ),
+                onClick = viewModel::signIn,
+                elevated = false,
+                loading = state.isLoading,
+                enabled = state.signedInName == null,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-
-        state.signedInName?.let { name ->
-            SEText(
-                text = stringResource(R.string.sign_in_success, name),
-            )
-        }
-
-        SEButton(
-            text = stringResource(
-                if (state.isLoading) {
-                    R.string.signing_in
-                } else {
-                    R.string.sign_in
-                },
-            ),
-            onClick = viewModel::signIn,
-            loading = state.isLoading,
-            enabled = state.signedInName == null,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }

@@ -3,18 +3,16 @@ package com.sandesh.spliteasy.feature.auth
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sandesh.spliteasy.data.remote.dto.LoginResponse
+import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.HttpException
+import kotlinx.coroutines.Job
 
 
 data class SignInUIState(
@@ -23,11 +21,15 @@ data class SignInUIState(
     val submitted: Boolean = false,
     val isLoading: Boolean = false,
     val hasError: Boolean = false,
-    val signedInName: String? = null,
+    val user: UserDTO? = null,
+    val isRefreshingProfile: Boolean = false,
+    val profileRefreshFailed: Boolean = false,
     val restoreFailed: Boolean = false,
     val isRestoring: Boolean = false,
     val logoutFailed: Boolean = false,
 ) {
+    val signedInName: String? get() = user?.name
+
     val emailError: Boolean
         get() = submitted && !Patterns.EMAIL_ADDRESS
             .matcher(email.trim())
@@ -46,6 +48,10 @@ class SignInViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(SignInUIState())
     val uiState = _uiState.asStateFlow()
+    val sessionExpired = authRepository.sessionExpired
+
+    private var requestedProfile = false
+    private var profileRequest: Job? = null
 
     init {
         observeSession()
@@ -89,7 +95,7 @@ class SignInViewModel @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        signedInName = response.user.name,
+                        user = response.user,
                         password = "",
                         submitted = false,
                     )
@@ -118,10 +124,12 @@ class SignInViewModel @Inject constructor(
                         session == null &&
                         current.signedInName != null
                     ) {
+                        requestedProfile = false
+                        profileRequest?.cancel()
                         SignInUIState()
                     } else {
                         current.copy(
-                            signedInName = session?.user?.name,
+                            user = session?.user,
                         )
                     }
                 }
@@ -142,7 +150,7 @@ class SignInViewModel @Inject constructor(
 
                 val restored = authRepository.restoreSession()
                 _uiState.update {
-                    it.copy(signedInName = restored?.user?.name)
+                    it.copy(user = restored?.user)
                 }
 
             } catch (error: CancellationException) {
@@ -159,30 +167,53 @@ class SignInViewModel @Inject constructor(
         }
     }
 
-    fun logout() {
-        val current = _uiState.value
-        if(current.isLoading || current.signedInName == null) return
+    fun loadProfile() {
+        if (!requestedProfile) refreshProfile()
+    }
 
+    fun refreshProfile() {
+        val state = _uiState.value
+        if (state.user == null || state.isLoading || state.isRefreshingProfile) return
+        requestedProfile = true
+        _uiState.update { it.copy(isRefreshingProfile = true, profileRefreshFailed = false) }
+
+        profileRequest = viewModelScope.launch {
+            try {
+                val profile = authRepository.getProfile()
+                _uiState.update { it.copy(user = profile) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _uiState.update { it.copy(profileRefreshFailed = true) }
+            } finally {
+                _uiState.update { it.copy(isRefreshingProfile = false) }
+            }
+        }
+    }
+
+    fun logout() {
+        if (_uiState.value.isLoading) return
+        val token = authRepository.session.value?.token ?: return
+
+        profileRequest?.cancel()
         _uiState.update {
-            it.copy(isLoading = true, logoutFailed = false)
+            it.copy(isLoading = true, logoutFailed = false, isRefreshingProfile = false)
         }
 
         viewModelScope.launch {
             try {
                 authRepository.logout()
-                _uiState.value = SignInUIState()
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(logoutFailed = true)
+                if (authRepository.session.value?.token == token) {
+                    _uiState.update { it.copy(logoutFailed = true) }
                 }
             } finally {
-                _uiState.update {
-                    it.copy(isLoading = false)
+                if (authRepository.session.value?.token == token) {
+                    _uiState.update { it.copy(isLoading = false) }
                 }
             }
-
         }
     }
 }

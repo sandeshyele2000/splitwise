@@ -3,7 +3,7 @@
   "info": {
     "title": "Shared Expense API",
     "version": "1.0.0",
-    "description": "Track shared expenses, groups, balances, budgets, and analytics.\n\n**Getting started:** Register a user, log in, copy the returned token, then click **Authorize** and paste the token without the Bearer prefix. Public health and authentication routes need no token. Sessions expire after seven days.\n\nExpense and settlement amounts are integer minor units (10000 means INR 100.00 or JPY 10000). Analytics monetary totals are exact decimal strings; averages are rounded to two decimal places in minor units. No currency conversion.\n\nJSON bodies are limited to 1 MiB. Explicit Content-Type must be application/json. Unknown request fields are rejected. List endpoints return arrays with limit/offset pagination. All analytics features are free.\n\nThe server URL resolves relative to this document; Swagger UI adapts it to the browser-visible reverse-proxy prefix."
+    "description": "Track shared expenses, groups, balances, budgets, and analytics.\n\n**Getting started:** Register a user, log in, copy the returned token, then click **Authorize** and paste the token without the Bearer prefix. Public health and authentication routes need no token. Sessions expire after seven days.\n\nExpense and settlement amounts are integer minor units (10000 means INR 100.00 or JPY 10000). Analytics monetary totals are exact decimal strings; averages are rounded to two decimal places in minor units. No currency conversion.\n\nJSON bodies are limited to 1 MiB. Explicit Content-Type must be application/json. Unknown request fields are rejected. Most list endpoints return arrays with limit/offset pagination. Personal transaction history returns an object with items and a nextCursor for keyset pagination. All analytics features are free.\n\nThe server URL resolves relative to this document; Swagger UI adapts it to the browser-visible reverse-proxy prefix."
   },
   "servers": [
     {
@@ -51,6 +51,10 @@
     {
       "name": "Budgets",
       "description": "Owner-managed budgets and live progress."
+    },
+    {
+      "name": "Transactions",
+      "description": "Personal expenses and settlements across current group memberships."
     }
   ],
   "security": [
@@ -1865,6 +1869,64 @@
           }
         ]
       }
+    },
+    "/api/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "operationId": "listTransactions",
+        "summary": "List your transaction history",
+        "description": "Current expenses you paid or have a share in, and settlements you sent or received, limited to groups you currently belong to. Newest createdAt first, then type descending and ID descending. This is a current-record list: edits update rows; deleted expenses and undone settlements disappear. It is not an immutable activity/audit log. Amount is the expense total or settlement amount in the group currency, in integer minor units. yourShare is present for expenses (zero if the payer is not a participant); payee is present for settlements. No cross-currency aggregation. Cursor pagination remains stable when newer records are inserted; edits/deletions may change subsequent results. Refresh to see new records. A cursor is not an authorization token; access is checked on every page. Reuse it only with the same type filter. Offset is not supported.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Omit for both transaction types.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "expense",
+                "settlement"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page, with the same type filter.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Personal transactions and the next page cursor, or null at the end.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3171,6 +3233,117 @@
           "toUserId",
           "amount"
         ]
+      },
+      "TransactionPerson": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "groupId",
+          "groupName",
+          "currency",
+          "amount",
+          "payer",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "settlement"
+            ],
+            "description": "Combine type and id to uniquely identify a row."
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "description": {
+            "type": "string",
+            "description": "Expense description; omitted for settlements."
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Expense total or settlement amount, in integer minor units."
+          },
+          "yourShare": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "Your expense share, or zero if you only paid. Omitted for settlements."
+          },
+          "payer": {
+            "$ref": "#/components/schemas/TransactionPerson"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/TransactionPerson",
+            "description": "Settlement recipient; omitted for expenses."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TransactionPage": {
+        "type": "object",
+        "required": [
+          "userId",
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor; null when there are no more rows."
+          }
+        }
       }
     },
     "parameters": {

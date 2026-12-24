@@ -2,5 +2,8 @@
     <string name="se_loading">Loading</string>
     <string name="se_close">Close</string>
     <string name="se_back">Back</string>
-    <string name="se_selected_value">%1$s: %2$s</string>
+    <string name="se_carousel_count">%1$d of %2$d</string>
+    <string name="se_carousel_previous">Previous</string>
+    <string name="se_carousel_next">Next</string>
+    <string name="se_carousel_done">Done</string>
 </resources>

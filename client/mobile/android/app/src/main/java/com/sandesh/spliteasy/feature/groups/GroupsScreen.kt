@@ -1,114 +1,167 @@
 package com.sandesh.spliteasy.feature.groups
 
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEDivider
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
-
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SECard
+import com.spliteasy.designsystem.components.SEIcon
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.SEScreen
+import com.spliteasy.designsystem.theme.SESpacing
+import com.spliteasy.designsystem.theme.SETheme
 
 @Composable
 fun GroupsScreen(
     state: GroupsUiState,
-    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
+    onCreateGroup: () -> Unit,
+    onLoadMore: () -> Unit,
+    onDismissConfirmation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(SESpacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(
-            SESpacing.itemGap,
-        ),
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.createdGroup?.id) {
+        if (state.createdGroup != null) listState.scrollToItem(0)
+    }
+    SEScreen(
+        modifier = modifier,
+        isRefreshing = state.isLoading,
+        onRefresh = onRefresh,
+        refreshEnabled = !state.isLoadingMore,
+        title = stringResource(R.string.groups_title),
     ) {
-        item {
-            SEText(
-                text = stringResource(R.string.groups_title),
-                style = SETheme.typography.headlineLarge,
-            )
-        }
-
-        if (state.isLoading) {
-            item {
-                SEProgressIndicator()
-            }
-        }
-
-        if (state.hasError) {
-            item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(
-                        SESpacing.itemGap,
-                    ),
-                ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(SESpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+        ) {
+            item(key = "intro") {
+                Column(verticalArrangement = Arrangement.spacedBy(SESpacing.large)) {
                     SEText(
-                        text = stringResource(
-                            R.string.groups_load_failed,
-                        ),
-                        color = SETheme.colors.error,
+                        stringResource(R.string.groups_description),
+                        style = SETheme.typography.bodyLarge,
+                        color = SETheme.colors.onSurfaceVariant,
                     )
-
                     SEButton(
-                        text = stringResource(R.string.retry),
-                        onClick = onRetry,
-                        enabled = !state.isLoading,
+                        text = stringResource(R.string.create_group),
+                        onClick = onCreateGroup,
+                        elevated = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            state.createdGroup?.let { group ->
+                item(key = "confirmation") {
+                    GroupCreatedCard(group.name, onDismissConfirmation)
+                }
+            }
+            if (state.hasError || state.loadMoreFailed) {
+                item(key = "load-status") {
+                    SEText(
+                        stringResource(R.string.groups_pull_to_refresh),
+                        color = SETheme.colors.onSurfaceVariant,
+                    )
+                }
+            }
+            if (!state.isLoading && !state.hasError && state.groups.isEmpty()) {
+                item(key = "empty") { GroupsEmpty() }
+            }
+            items(state.groups, key = { it.id }) { GroupCard(it) }
+            if (state.canLoadMore && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
+                item(key = "pagination") {
+                    GroupsPagination(
+                        isLoading = state.isLoadingMore,
+                        onLoadMore = onLoadMore,
                     )
                 }
             }
         }
-
-        if (
-            !state.isLoading &&
-            !state.hasError &&
-            state.groups.isEmpty()
-        ) {
-            item {
-                SEText(stringResource(R.string.groups_empty))
-            }
-        }
-
-        items(
-            items = state.groups,
-            key = { group -> group.id },
-        ) { group ->
-            GroupRow(group = group)
-        }
-
     }
 }
 
 @Composable
-private fun GroupRow(
-    group: GroupDTO,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(
-            SESpacing.small,
-        ),
-    ) {
-        SEText(
-            text = group.name,
-            style = SETheme.typography.titleMedium,
-        )
-
-        SEText(
-            text = group.currency,
-            style = SETheme.typography.bodyMedium,
-            color = SETheme.colors.onSurfaceVariant,
-        )
-
-        SEDivider()
+private fun GroupsEmpty() {
+    SECard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(SESpacing.small),
+            verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SEIcon(painterResource(R.drawable.ic_groups), contentDescription = null, tint = SETheme.colors.primary)
+            SEText(stringResource(R.string.groups_empty_title), style = SETheme.typography.titleLarge)
+            SEText(stringResource(R.string.groups_empty), color = SETheme.colors.onSurfaceVariant)
+        }
     }
+}
+
+@Composable
+private fun GroupCard(group: GroupDTO) {
+    SECard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SESpacing.large),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.background(SETheme.colors.primaryContainer, SETheme.shapes.small).padding(SESpacing.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                SEIcon(painterResource(R.drawable.ic_groups), null, tint = SETheme.colors.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
+                SEText(group.name, style = SETheme.typography.titleLarge)
+                SEText(
+                    stringResource(R.string.group_currency_selected, group.currency),
+                    style = SETheme.typography.bodyMedium,
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupCreatedCard(name: String, onDismiss: () -> Unit) {
+    SECard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        SEText(stringResource(R.string.group_created, name), style = SETheme.typography.titleMedium)
+        SEButton(
+            stringResource(R.string.dismiss), onDismiss,
+            style = SEButtonStyle.Text, elevated = false,
+        )
+    }
+}
+
+@Composable
+private fun GroupsPagination(isLoading: Boolean, onLoadMore: () -> Unit) {
+    SEButton(
+        text = stringResource(R.string.load_more_groups),
+        onClick = onLoadMore,
+        loading = isLoading,
+        style = SEButtonStyle.Secondary,
+        elevated = false,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

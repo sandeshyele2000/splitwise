@@ -37,15 +37,41 @@ fun StoryControls(
 
         if (story !in setOf(ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar)) {
             SETextField(options.text, { onChange(options.copy(text = it)) },
-                label = { SEText(stringResource(R.string.content_label)) },
+                labelText = stringResource(R.string.content_label),
                 modifier = Modifier.fillMaxWidth(), singleLine = false)
         }
         if (story in setOf(ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
-                ComponentStory.Select, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar)) {
+                ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.TopBar)) {
             SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.enabled))
         }
+        if (story == ComponentStory.Button || story == ComponentStory.IconButton) {
+            SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
+        }
         when (story) {
+            ComponentStory.Snackbar -> {
+                SECheckbox(options.error, { onChange(options.copy(error = it)) }, label = stringResource(R.string.show_error))
+                SECheckbox(options.showRight, { onChange(options.copy(showRight = it)) }, label = stringResource(R.string.show_snackbar_action))
+                SECheckbox(options.showClose, { onChange(options.copy(showClose = it)) }, label = stringResource(R.string.show_close_button))
+            }
+            ComponentStory.Carousel -> {
+                SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.carousel_swipe))
+                SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.carousel_page_count))
+            }
+            ComponentStory.Tooltip, ComponentStory.Ftuj -> {
+                SECheckbox(options.showLeft, { onChange(options.copy(showLeft = it)) }, label = stringResource(R.string.tooltip_prefer_above))
+                SECheckbox(options.dismissOnOutside, { onChange(options.copy(dismissOnOutside = it)) }, label = stringResource(R.string.dismiss_on_outside))
+                if (story == ComponentStory.Tooltip) {
+                    SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.carousel_page_count))
+                }
+            }
+            ComponentStory.Screen -> {
+                SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.pull_to_refresh))
+                SECheckbox(options.loading, { onChange(options.copy(loading = it)) }, label = stringResource(R.string.refreshing))
+                SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.refresh_enabled))
+                SECheckbox(options.showLeft, { onChange(options.copy(showLeft = it)) }, label = stringResource(R.string.show_left_slot))
+            }
             ComponentStory.Button -> {
+                SECheckbox(options.shine, { onChange(options.copy(shine = it)) }, label = stringResource(R.string.button_shine))
                 SESelect(stringResource(R.string.variant), SEButtonStyle.entries, options.style,
                     { onChange(options.copy(style = it)) }, { style ->
                         stringResource(when (style) {
@@ -65,7 +91,7 @@ fun StoryControls(
                 SESelect(stringResource(R.string.alignment), TextAlignment.entries, options.alignment,
                     { onChange(options.copy(alignment = it)) }, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
             }
-            ComponentStory.Checkbox -> {
+            ComponentStory.Checkbox, ComponentStory.Switch -> {
                 SECheckbox(options.checked, { onChange(options.copy(checked = it)) }, label = stringResource(R.string.checked))
                 SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.show_label))
             }
@@ -74,7 +100,21 @@ fun StoryControls(
                 SECheckbox(options.readOnly, { onChange(options.copy(readOnly = it)) }, label = stringResource(R.string.read_only))
             }
             ComponentStory.Card -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.interactive))
-            ComponentStory.TopBar -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.interactive))
+            ComponentStory.TopBar -> {
+                SECheckbox(options.showLeft, { onChange(options.copy(showLeft = it)) }, label = stringResource(R.string.show_left_slot))
+                SECheckbox(options.showRight, { onChange(options.copy(showRight = it)) }, label = stringResource(R.string.show_right_slot))
+                SECheckbox(options.customCenter, { onChange(options.copy(customCenter = it)) }, label = stringResource(R.string.custom_center_slot))
+            }
+            ComponentStory.BottomBar -> {
+                SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.show_label))
+                SECheckbox(options.extraTab, { onChange(options.copy(extraTab = it, selection = 0)) }, label = stringResource(R.string.extra_tab))
+                SECheckbox(options.disableLastTab, { onChange(options.copy(disableLastTab = it)) }, label = stringResource(R.string.disable_last_tab))
+            }
+            ComponentStory.Modal -> {
+                SECheckbox(options.dismissOnBack, { onChange(options.copy(dismissOnBack = it)) }, label = stringResource(R.string.dismiss_on_back))
+                SECheckbox(options.dismissOnOutside, { onChange(options.copy(dismissOnOutside = it)) }, label = stringResource(R.string.dismiss_on_outside))
+                SECheckbox(options.showClose, { onChange(options.copy(showClose = it)) }, label = stringResource(R.string.show_close_button))
+            }
             else -> Unit
         }
     }

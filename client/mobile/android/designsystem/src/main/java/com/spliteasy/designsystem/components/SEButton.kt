@@ -36,6 +36,8 @@ fun SEButton(
     loading: Boolean = false,
     style: SEButtonStyle = SEButtonStyle.Primary,
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.VirtualKey,
+    elevated: Boolean = true,
+    shine: Boolean = false,
 ) {
     val colors = SETheme.colors
     val feedback = rememberSEHapticFeedback()
@@ -78,7 +80,8 @@ fun SEButton(
         edge = edge,
         border = border,
         shape = SETheme.shapes.medium,
-        depth = if (isText) SESpacing.none else SEDimensions.buttonDepth,
+        shine = shine && !isText,
+        depth = if (isText || !elevated) SESpacing.none else SEDimensions.buttonDepth,
         modifier = modifier.semantics {
             if (loading) {
                 stateDescription = loadingLabel

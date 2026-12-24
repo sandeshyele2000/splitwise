@@ -142,7 +142,7 @@ func TestIDsAndPagination(t *testing.T) {
 }
 
 func TestAuthenticationRequired(t *testing.T) {
-	for _, path := range []string{"/api/me", "/api/users", "/api/groups", "/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
+	for _, path := range []string{"/api/transactions", "/api/me", "/api/users", "/api/groups", "/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
 		request(t, &API{}, "", "GET", path, "", 401)
 	}
 	request(t, &API{}, "", "GET", "/api/missing", "", 404)

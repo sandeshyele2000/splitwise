@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -27,7 +29,8 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
     when (story) {
         ComponentStory.Button -> SEButton(
             options.text, onActivate, enabled = options.enabled, loading = options.loading,
-            style = options.style, modifier = Modifier.fillMaxWidth(),
+            style = options.style, modifier = Modifier.fillMaxWidth(), elevated = options.elevated,
+            shine = options.shine,
             hapticFeedback = when (options.haptic) {
                 HapticChoice.Tap -> HapticFeedbackType.VirtualKey
                 HapticChoice.None -> null
@@ -53,10 +56,14 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             options.checked, { onChange(options.copy(checked = it)); onActivate() },
             label = options.text.takeIf { options.showLabel }, enabled = options.enabled,
         )
+        ComponentStory.Switch -> SESwitch(
+            options.checked, { onChange(options.copy(checked = it)); onActivate() },
+            label = options.text.takeIf { options.showLabel }, enabled = options.enabled,
+        )
         ComponentStory.TextField -> SETextField(
             options.text, { onChange(options.copy(text = it)) }, enabled = options.enabled,
             readOnly = options.readOnly, isError = options.error,
-            label = { SEText(stringResource(R.string.name_label)) },
+            labelText = stringResource(R.string.name_label),
             supportingText = { if (options.error) SEText(stringResource(R.string.field_error)) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -74,10 +81,24 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             SEText(stringResource(R.string.card_body), color = SETheme.colors.onSurfaceVariant)
         }
         ComponentStory.BottomSheet -> SheetPreview(options, onActivate)
+        ComponentStory.Modal -> ModalPreview(options, onActivate)
         ComponentStory.BottomBar -> ExampleBottomBar(options, onChange, onActivate)
-        ComponentStory.TopBar -> SETopBar(options.text, onBack = if (options.interactive) onActivate else null)
+        ComponentStory.TopBar -> SETopBar(
+            left = {
+                if (options.showLeft) SEIconButton(primaryIcon, stringResource(R.string.left_action), onActivate, enabled = options.enabled)
+            },
+            center = {
+                if (options.customCenter) SETextField(options.text, { onChange(options.copy(text = it)) },
+                    labelText = stringResource(R.string.search_components), enabled = options.enabled)
+                else SEText(options.text, style = SETheme.typography.titleMedium, maxLines = 2)
+            },
+            right = {
+                if (options.showRight) SEButton(stringResource(R.string.sheet_done), onActivate,
+                    style = SEButtonStyle.Text, enabled = options.enabled)
+            },
+        )
         ComponentStory.Icon -> SEIcon(primaryIcon, options.text)
-        ComponentStory.IconButton -> SEIconButton(primaryIcon, options.text, onActivate, enabled = options.enabled)
+        ComponentStory.IconButton -> SEIconButton(primaryIcon, options.text, onActivate, enabled = options.enabled, elevated = options.elevated)
         ComponentStory.Progress -> SEProgressIndicator()
         ComponentStory.Divider -> SEDivider(modifier = Modifier.fillMaxWidth())
         ComponentStory.Scaffold -> Box(Modifier.fillMaxWidth().height(StorybookTokens.viewportHeight)) {
@@ -89,18 +110,41 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
                 }
             }
         }
+        ComponentStory.Snackbar -> SnackBarPreview(options, onActivate)
+        ComponentStory.Carousel -> CarouselPreview(options, onActivate)
+        ComponentStory.Tooltip -> TooltipPreview(options, onActivate)
+        ComponentStory.Ftuj -> FtujPreview(options, onActivate)
+        ComponentStory.Screen -> Box(Modifier.fillMaxWidth().height(StorybookTokens.viewportHeight)) {
+            SEScreen(
+                title = options.text,
+                onBack = if (options.showLeft) onActivate else null,
+                isRefreshing = options.loading,
+                refreshEnabled = options.enabled,
+                onRefresh = if (options.interactive) onActivate else null,
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(5) {
+                        SEText(stringResource(R.string.screen_scroll_hint), Modifier.padding(SESpacing.large))
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun ExampleBottomBar(options: StoryOptions, onChange: (StoryOptions) -> Unit, onActivate: () -> Unit) {
     SEBottomBar(
-        items = listOf(
-            SENavigationItem(0, stringResource(R.string.components), painterResource(R.drawable.ic_groups)),
-            SENavigationItem(1, stringResource(R.string.foundations), painterResource(R.drawable.ic_account)),
-        ),
+        items = buildList {
+            add(SENavigationItem(0, stringResource(R.string.components), painterResource(R.drawable.ic_groups)))
+            add(SENavigationItem(1, stringResource(R.string.foundations), painterResource(R.drawable.ic_account),
+                enabled = !options.disableLastTab || options.extraTab))
+            if (options.extraTab) add(SENavigationItem(2, stringResource(R.string.more_tab), painterResource(R.drawable.ic_groups),
+                enabled = !options.disableLastTab))
+        },
         selected = options.selection,
         enabled = options.enabled,
+        showLabels = options.showLabel,
         onSelect = { onChange(options.copy(selection = it)); onActivate() },
     )
 }
@@ -113,8 +157,29 @@ private fun SheetPreview(options: StoryOptions, onActivate: () -> Unit) {
     if (open) {
         SEBottomSheet(options.text, onDismissRequest = { open = false }) { dismiss ->
             SEText(stringResource(R.string.sheet_body))
-            SETextField(note, { note = it }, label = { SEText(stringResource(R.string.sheet_note)) }, modifier = Modifier.fillMaxWidth())
+            SETextField(note, { note = it }, labelText = stringResource(R.string.sheet_note), modifier = Modifier.fillMaxWidth())
             SEButton(stringResource(R.string.sheet_done), dismiss, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun ModalPreview(options: StoryOptions, onActivate: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SEButton(stringResource(R.string.open_modal), { open = true }, modifier = Modifier.fillMaxWidth())
+    if (open) {
+        SEModal(
+            title = options.text,
+            onDismissRequest = { open = false },
+            dismissOnBackPress = options.dismissOnBack,
+            dismissOnClickOutside = options.dismissOnOutside,
+            showCloseButton = options.showClose,
+            actions = {
+                SEButton(stringResource(R.string.cancel_modal), { open = false }, style = SEButtonStyle.Text)
+                SEButton(stringResource(R.string.confirm_modal), { onActivate(); open = false })
+            },
+        ) {
+            SEText(stringResource(R.string.modal_body))
         }
     }
 }

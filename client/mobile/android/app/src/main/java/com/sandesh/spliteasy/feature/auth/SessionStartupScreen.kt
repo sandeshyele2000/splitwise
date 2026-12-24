@@ -1,53 +1,47 @@
 package com.sandesh.spliteasy.feature.auth
 
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SESpacing
-
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
+import com.spliteasy.designsystem.components.SEScreen
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.theme.SESpacing
 
 @Composable
 fun SessionStartupScreen(
     hasError: Boolean,
-    onRetry: () -> Unit,
+    isRestoring: Boolean,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(SESpacing.screenPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(
-            space = SESpacing.itemGap,
-            alignment = Alignment.CenterVertically,
-        ),
+    SEScreen(
+        title = stringResource(R.string.app_name),
+        modifier = modifier,
+        onRefresh = onRefresh,
+        isRefreshing = isRestoring,
     ) {
-        SEText(
-            text = stringResource(
-                if (hasError) {
-                    R.string.session_restore_failed
-                } else {
-                    R.string.session_restoring
-                },
-            ),
-        )
-
-        if (hasError) {
-            SEButton(
-                text = stringResource(R.string.retry),
-                onClick = onRetry,
-            )
-        } else {
-            SEProgressIndicator()
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight).padding(SESpacing.screenPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                SEText(
+                    stringResource(if (hasError) R.string.session_restore_failed else R.string.session_restoring),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

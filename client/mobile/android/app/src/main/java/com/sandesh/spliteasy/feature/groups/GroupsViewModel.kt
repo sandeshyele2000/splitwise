@@ -6,70 +6,116 @@ import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import javax.inject.Inject
-
 
 data class GroupsUiState(
     val groups: List<GroupDTO> = emptyList(),
     val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val hasError: Boolean = false,
+    val loadMoreFailed: Boolean = false,
+    val canLoadMore: Boolean = false,
+    val createdGroup: GroupDTO? = null,
 )
 
 @HiltViewModel
 class GroupsViewModel @Inject constructor(
     private val groupsRepository: GroupsRepository,
-): ViewModel() {
-
+) : ViewModel() {
     private val _uiState = MutableStateFlow(GroupsUiState())
-
     val uiState = _uiState.asStateFlow()
+
+    private var request: Job? = null
+    private var loadedGroups = emptyList<GroupDTO>()
+    // The API pages oldest first. Keep new groups visible without changing server offsets.
+    private val recentGroups = linkedMapOf<Long, GroupDTO>()
+    private var nextOffset = 0
 
     init {
         loadGroups()
     }
 
-    fun loadGroups() {
-        if(_uiState.value.isLoading) return
-
+    fun onGroupCreated(group: GroupDTO) {
+        recentGroups[group.id] = group
         _uiState.update {
-            it.copy(
-                isLoading = true,
-                hasError = false,
-            )
+            it.copy(groups = visibleGroups(), createdGroup = group)
         }
+        loadGroups()
+    }
 
-        viewModelScope.launch {
+    fun dismissConfirmation() {
+        _uiState.update { it.copy(createdGroup = null) }
+    }
 
+    fun loadGroups() {
+        request?.cancel()
+        _uiState.update {
+            it.copy(isLoading = true, isLoadingMore = false, hasError = false, loadMoreFailed = false)
+        }
+        request = viewModelScope.launch {
             try {
-                val groups = groupsRepository.getGroups(PAGE_SIZE, FIRST_PAGE_OFFSET)
-
+                val page = groupsRepository.getGroups(PAGE_SIZE, 0)
+                // Refresh recently created rows too, including membership/deletion changes.
+                val recent = recentGroups.keys.toList()
+                    .mapNotNull { id ->
+                        try {
+                            page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
+                        } catch (error: HttpException) {
+                            if (error.code() == 403 || error.code() == 404) null else throw error
+                        }
+                    }
+                currentCoroutineContext().ensureActive()
+                loadedGroups = page
+                nextOffset = page.size
+                recentGroups.clear()
+                recent.forEach { recentGroups[it.id] = it }
                 _uiState.update {
-                    it.copy(groups = groups)
+                    it.copy(groups = visibleGroups(), isLoading = false, canLoadMore = page.size == PAGE_SIZE)
                 }
-
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(hasError = true)
-                }
-            } finally {
-                _uiState.update {
-                    it.copy(isLoading = false)
-                }
+                currentCoroutineContext().ensureActive()
+                _uiState.update { it.copy(isLoading = false, hasError = true) }
             }
-
         }
-
     }
+
+    fun loadMore() {
+        val state = _uiState.value
+        if (state.isLoading || state.isLoadingMore || !state.canLoadMore) return
+        _uiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
+        request = viewModelScope.launch {
+            try {
+                val page = groupsRepository.getGroups(PAGE_SIZE, nextOffset)
+                currentCoroutineContext().ensureActive()
+                nextOffset += page.size
+                loadedGroups = (loadedGroups + page).distinctBy { it.id }
+                page.forEach { if (it.id in recentGroups) recentGroups[it.id] = it }
+                _uiState.update {
+                    it.copy(groups = visibleGroups(), isLoadingMore = false, canLoadMore = page.size == PAGE_SIZE)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) }
+            }
+        }
+    }
+
+    private fun visibleGroups(): List<GroupDTO> =
+        (recentGroups.values.reversed() + loadedGroups).distinctBy { it.id }
 
     private companion object {
         const val PAGE_SIZE = 20
-        const val FIRST_PAGE_OFFSET = 0
     }
-
 }

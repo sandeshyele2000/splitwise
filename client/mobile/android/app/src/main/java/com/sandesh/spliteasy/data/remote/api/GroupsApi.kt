@@ -6,8 +6,11 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Query
+import retrofit2.http.Path
 
 interface GroupsApi {
+    @GET("api/groups/{id}")
+    suspend fun getGroup(@Path("id") id: Long): GroupDTO
 
 
     @POST("api/groups")

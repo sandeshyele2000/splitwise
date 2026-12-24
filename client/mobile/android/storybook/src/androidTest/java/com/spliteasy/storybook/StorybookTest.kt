@@ -20,7 +20,7 @@ class StorybookTest {
 
     @Test
     fun searchPreviewAndControlsPersistThroughRotation() {
-        compose.onNodeWithText("Search components").performTextInput("SEButton")
+        compose.onNodeWithContentDescription("Search components").performTextInput("SEButton")
         compose.onNode(hasText("SEButton") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         compose.onNodeWithText("Controls").performClick()
         compose.onNodeWithText("Loading").performScrollTo().performClick()
@@ -32,10 +32,20 @@ class StorybookTest {
 
     @Test
     fun interactionInPreviewUpdatesControlSheet() {
-        compose.onNodeWithText("Search components").performTextInput("SECheckbox")
+        compose.onNodeWithContentDescription("Search components").performTextInput("SECheckbox")
         compose.onNode(hasText("SECheckbox") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         compose.onNodeWithText("Make something delightful.").performClick().assertIsOn()
         compose.onNodeWithText("Controls").performClick()
         compose.onNodeWithText("Checked").performScrollTo().assertIsOn()
+    }
+    @Test
+    fun selectInControlsOpensItsOwnSheetAndReturnsToControls() {
+        compose.onNodeWithContentDescription("Search components").performTextInput("SEButton")
+        compose.onNode(hasText("SEButton") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
+        compose.onNodeWithText("Controls").performClick()
+        compose.onNodeWithContentDescription("Variant").performScrollTo().performClick()
+        compose.onNodeWithText("Secondary").performClick()
+        compose.onNodeWithText("Secondary", substring = true).assertExists()
+        compose.onNodeWithText("Loading").performScrollTo().assertExists()
     }
 }

@@ -74,8 +74,8 @@ func TestMigrations(t *testing.T) {
 				}
 			}
 			var count int64
-			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 7 {
-				t.Fatalf("expected seven recorded migrations, got %d: %v", count, err)
+			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 8 {
+				t.Fatalf("expected eight recorded migrations, got %d: %v", count, err)
 			}
 			if scenario == "upgrade" {
 				var backfill struct{ ExpenseDate, Category string }

@@ -19,6 +19,7 @@ func (api *API) routes() http.Handler {
 	api.registerAnalyticsRoutes(mux)
 	api.registerBudgetRoutes(mux)
 	api.registerSettlementRoutes(mux)
+	mux.HandleFunc("GET /api/transactions", api.authenticated(api.listTransactionsHandler))
 
 	mux.HandleFunc("/", func(res http.ResponseWriter, req *http.Request) {
 		httputil.WriteError(res, http.StatusNotFound, "Endpoint not found")

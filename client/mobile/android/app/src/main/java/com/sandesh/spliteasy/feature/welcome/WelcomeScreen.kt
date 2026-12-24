@@ -6,9 +6,11 @@ import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,37 +25,40 @@ fun WelcomeScreen(
     onGetStarted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(SESpacing.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(
-            space = SESpacing.sectionGap,
-            alignment = Alignment.CenterVertically,
-        ),
-    ) {
-        SEText(
-            text = stringResource(R.string.app_name),
-            style = SETheme.typography.titleMedium,
-            color = SETheme.colors.primary,
-        )
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(SESpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(
+                space = SESpacing.sectionGap,
+                alignment = Alignment.CenterVertically,
+            ),
+        ) {
+            SEText(
+                text = stringResource(R.string.app_name),
+                style = SETheme.typography.titleMedium,
+                color = SETheme.colors.primary,
+            )
 
-        SEText(
-            text = stringResource(R.string.welcome_title),
-            style = SETheme.typography.headlineLarge,
-        )
+            SEText(
+                text = stringResource(R.string.welcome_title),
+                style = SETheme.typography.headlineLarge,
+            )
 
-        SEText(
-            text = stringResource(R.string.welcome_description),
-            style = SETheme.typography.bodyLarge,
-            color = SETheme.colors.onSurfaceVariant,
-        )
+            SEText(
+                text = stringResource(R.string.welcome_description),
+                style = SETheme.typography.bodyLarge,
+                color = SETheme.colors.onSurfaceVariant,
+            )
 
-        SEButton(
-            text = stringResource(R.string.get_started),
-            onClick = onGetStarted,
-            modifier = Modifier.fillMaxWidth(),
-        )
+            SEButton(
+                text = stringResource(R.string.get_started),
+                onClick = onGetStarted,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

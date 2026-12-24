@@ -120,7 +120,7 @@ private fun ComponentCatalog(onSelect: (ComponentStory) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             item {
-                SETextField(query, { query = it }, label = { SEText(stringResource(R.string.search_components)) },
+                SETextField(query, { query = it }, labelText = stringResource(R.string.search_components),
                     modifier = Modifier.fillMaxWidth())
             }
             item { SEText(pluralStringResource(R.plurals.component_count, stories.size, stories.size), color = SETheme.colors.onSurfaceVariant) }

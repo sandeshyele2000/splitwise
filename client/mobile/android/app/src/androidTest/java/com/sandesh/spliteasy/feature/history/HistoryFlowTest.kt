@@ -1,0 +1,224 @@
+package com.sandesh.spliteasy.feature.history
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sandesh.spliteasy.data.remote.api.TransactionsApi
+import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionPageDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionPersonDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionType
+import com.sandesh.spliteasy.data.repository.TransactionsRepository
+import com.spliteasy.designsystem.components.SEScaffold
+import com.spliteasy.designsystem.theme.SETheme
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+
+class HistoryFlowTest {
+    @get:Rule val compose = createComposeRule()
+    private val store = ViewModelStore()
+    private lateinit var api: FakeTransactionsApi
+    private lateinit var repository: TransactionsRepository
+    private var vmCount = 0
+
+    @Before
+    fun setUp() {
+        api = FakeTransactionsApi()
+        repository = TransactionsRepository(api)
+    }
+
+    @After
+    fun tearDown() {
+        compose.runOnIdle { store.clear() }
+    }
+
+    @Test
+    fun overlappingExpenseAndSettlementIdsBothRemainVisible() {
+        val items = listOf(expense(1), settlement(1))
+        api.respond = { page(items) }
+        val vm = viewModel()
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(items, vm.uiState.value.transactions)
+        assertEquals(7L, vm.uiState.value.userId)
+        assertEquals(HistoryRequest(20, null, null), api.requests.single())
+    }
+
+    @Test
+    fun paginationDeduplicatesByTypeAndIdAndPreventsConcurrentRequests() {
+        val pending = CompletableDeferred<TransactionPageDTO>()
+        api.respond = { if (it.cursor == null) page(listOf(expense(1)), "page-two") else pending.await() }
+        val vm = viewModel()
+        compose.runOnIdle { vm.loadMore(); vm.loadMore() }
+        assertEquals(2, api.requests.size)
+        compose.runOnIdle { pending.complete(page(listOf(expense(1), settlement(1)))) }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoadingMore }
+        assertEquals(listOf(expense(1), settlement(1)), vm.uiState.value.transactions)
+        assertNull(vm.uiState.value.nextCursor)
+        compose.runOnIdle { vm.loadMore() }
+        assertEquals(2, api.requests.size)
+    }
+
+    @Test
+    fun paginationFailureRetainsRowsAndRetriesSameCursor() {
+        var fail = true
+        api.respond = {
+            if (it.cursor == null) page(listOf(expense(1)), "next")
+            else if (fail) throw IOException("Offline")
+            else page(listOf(expense(2)))
+        }
+        val vm = viewModel()
+        compose.runOnIdle { vm.loadMore() }
+        compose.waitUntil(5_000) { vm.uiState.value.loadMoreFailed }
+        assertEquals(listOf(expense(1)), vm.uiState.value.transactions)
+        fail = false
+        compose.runOnIdle { vm.loadMore() }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoadingMore }
+        assertEquals(listOf(null, "next", "next"), api.requests.map { it.cursor })
+        assertEquals(2, vm.uiState.value.transactions.size)
+    }
+
+    @Test
+    fun filterChangeCancelsOldResponseAndPersistsSelection() {
+        val pending = CompletableDeferred<TransactionPageDTO>()
+        api.respond = { if (it.type == null) pending.await() else page(listOf(settlement(1))) }
+        val saved = SavedStateHandle()
+        val vm = viewModel(saved, awaitLoaded = false)
+        compose.runOnIdle {
+            vm.onFilterChange(HistoryFilter.Settlements)
+            pending.complete(page(listOf(expense(1))))
+        }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(HistoryFilter.Settlements, vm.uiState.value.filter)
+        assertEquals(listOf(settlement(1)), vm.uiState.value.transactions)
+        val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        assertEquals(HistoryFilter.Settlements, restored.uiState.value.filter)
+        assertEquals("settlement", api.requests.last().type)
+    }
+
+    @Test
+    fun refreshFailureKeepsContentThenRetryReplacesIt() {
+        api.respond = { page(listOf(expense(1))) }
+        val vm = viewModel()
+        api.respond = { throw IOException("Offline") }
+        compose.runOnIdle { vm.refresh() }
+        compose.waitUntil(5_000) { vm.uiState.value.hasError }
+        assertEquals(listOf(expense(1)), vm.uiState.value.transactions)
+        api.respond = { page(listOf(expense(2))) }
+        compose.runOnIdle { vm.refresh() }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(listOf(expense(2)), vm.uiState.value.transactions)
+        assertFalse(vm.uiState.value.hasError)
+    }
+
+    @Test
+    fun emptyScreenFiltersThroughViewModelAndRefreshes() {
+        val vm = viewModel()
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            SETheme {
+                SEScaffold { padding ->
+                    HistoryScreen(state, vm::onFilterChange, vm::refresh, vm::loadMore, Modifier.padding(padding))
+                }
+            }
+        }
+        compose.onNodeWithText("No transactions yet").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show").performClick()
+        compose.onNodeWithText("Expenses").performClick()
+        compose.onNodeWithText("No matching transactions").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        compose.waitUntil { api.requests.size == 3 }
+        assertEquals(listOf(null, "expense", "expense"), api.requests.map { it.type })
+    }
+
+    @Test
+    fun cardsDistinguishExpenseTotalShareAndPaymentDirection() {
+        compose.setContent {
+            SETheme {
+                SEScaffold { padding ->
+                    HistoryScreen(
+                        HistoryUiState(userId = 7, transactions = listOf(expense(1), settlement(1))),
+                        {}, {}, {}, Modifier.padding(padding),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Lunch").assertIsDisplayed()
+        compose.onNodeWithText("Expense total").assertIsDisplayed()
+        compose.onNodeWithText("Your share: $61.72").assertIsDisplayed()
+        compose.onNodeWithText("You paid Alex").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("$15.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun incomingSettlementNamesTheSenderAndRefreshIsDisabledWhileLoading() {
+        val incoming = settlement(2).copy(payer = TransactionPersonDTO(8, "Alex"), payee = TransactionPersonDTO(7, "Viewer"))
+        compose.setContent {
+            SETheme {
+                SEScaffold { padding ->
+                    HistoryScreen(
+                        HistoryUiState(userId = 7, transactions = listOf(incoming), isLoading = true),
+                        {}, {}, {}, Modifier.padding(padding),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
+        compose.onNodeWithText("Alex paid you").assertIsDisplayed()
+    }
+
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle(), awaitLoaded: Boolean = true): HistoryViewModel {
+        lateinit var vm: HistoryViewModel
+        compose.runOnIdle {
+            vm = HistoryViewModel(repository, saved)
+            store.put("history-${vmCount++}", vm)
+        }
+        if (awaitLoaded) compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        return vm
+    }
+
+    private fun expense(id: Long) = TransactionDTO(
+        id, TransactionType.Expense, 1, "Weekend", "USD", 12345,
+        TransactionPersonDTO(7, "Viewer"), "2026-12-23T10:00:00Z", "Lunch", 6172,
+    )
+
+    private fun settlement(id: Long) = TransactionDTO(
+        id, TransactionType.Settlement, 1, "Weekend", "USD", 1500,
+        TransactionPersonDTO(7, "Viewer"), "2026-12-23T10:00:00Z",
+        payee = TransactionPersonDTO(8, "Alex"),
+    )
+
+    private fun page(items: List<TransactionDTO> = emptyList(), next: String? = null) = TransactionPageDTO(7, items, next)
+
+    private data class HistoryRequest(val limit: Int, val cursor: String?, val type: String?)
+
+    private class FakeTransactionsApi : TransactionsApi {
+        val requests = mutableListOf<HistoryRequest>()
+        var respond: suspend (HistoryRequest) -> TransactionPageDTO = { TransactionPageDTO(7, emptyList(), null) }
+        override suspend fun getTransactions(limit: Int, cursor: String?, type: String?): TransactionPageDTO {
+            val request = HistoryRequest(limit, cursor, type)
+            requests += request
+            return respond(request)
+        }
+    }
+}

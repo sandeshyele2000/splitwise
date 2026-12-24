@@ -21,3 +21,13 @@ Preview options, current component and display preferences survive activity recr
 The bottom-sheet story opens a real sheet separately from the controls sheet, including a field to test the IME. Icons, navigation bars, progress and scaffold also have individual stories.
 
 Files are deliberately explicit: `Story.kt` holds the small options model and saver; `StorybookScreen.kt` owns catalog/preview navigation; `StoryPreview.kt` renders library components; `StoryControls.kt` edits options. There is no reflection, schema engine, ViewModel or additional navigation framework.
+
+Additional stories include `SEModal` with Back/outside/close-button controls; `SETopBar` with optional left/right content and an editable center field; and `SEBottomBar` with icon-only mode, a third tab, disabled items and selected-state changes.
+
+Button and icon-button stories include a **Raised edge and depth animation** toggle to compare elevated and flat/ripple interaction with the same enabled/loading/haptics settings. The Button story also includes **Shine on press**. Hold the button to see the full left-to-right sweep.
+
+`SEScreen` has a scrollable preview with optional Back and pull-to-refresh. Controls toggle refresh support, refreshing state and refresh enablement; callbacks increment the activation counter without fetching data.
+
+`SESwitch` previews checked, unchecked and disabled states with an optional label. `SESelect` opens a scrollable choice sheet, including when used inside Storybook controls.
+
+Snackbar, carousel, tooltip and first-use guide previews have controls for their available actions, gestures and placement. Open the guide preview to see the pointer attach to the example activity card.

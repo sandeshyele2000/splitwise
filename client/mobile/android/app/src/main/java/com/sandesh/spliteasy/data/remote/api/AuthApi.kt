@@ -13,6 +13,9 @@ interface AuthApi {
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
 
+    @GET("api/me")
+    suspend fun me(@Header("Authorization") authorization: String): UserDTO
+
     @POST("api/auth/logout")
     suspend fun logout(@Header("Authorization") authorization: String)
 

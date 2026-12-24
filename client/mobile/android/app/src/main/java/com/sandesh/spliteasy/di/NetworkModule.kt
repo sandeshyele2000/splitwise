@@ -1,15 +1,18 @@
 package com.sandesh.spliteasy.di
 
 import com.sandesh.spliteasy.BuildConfig
+import com.sandesh.spliteasy.data.remote.SessionInterceptor
 import com.sandesh.spliteasy.data.remote.api.AuthApi
 import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.repository.AuthRepository
+import com.sandesh.spliteasy.data.remote.api.TransactionsApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -52,26 +55,15 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         authRepository: Provider<AuthRepository>,
-    ): OkHttpClient {
-        return OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val token = authRepository.get().session.value?.token
-
-                val authenticatedRequest =
-                    if (token != null && request.header("Authorization") == null) {
-                        request.newBuilder()
-                            .header("Authorization", "Bearer $token")
-                            .build()
-                    } else {
-                        request
-                    }
-
-                chain.proceed(authenticatedRequest)
-            }
-            .build()
-    }
-
+    ): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(
+            SessionInterceptor(
+                apiBaseUrl = BuildConfig.API_BASE_URL.toHttpUrl(),
+                currentToken = { authRepository.get().session.value?.token },
+                invalidateSession = { token, notify -> authRepository.get().invalidateSession(token, notify) },
+            ),
+        )
+        .build()
 
     @Provides
     @Singleton
@@ -79,4 +71,9 @@ object NetworkModule {
         return retrofit
             .create(GroupsApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideTransactionsApi(retrofit: Retrofit): TransactionsApi =
+        retrofit.create(TransactionsApi::class.java)
 }

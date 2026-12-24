@@ -87,7 +87,7 @@ The contract covers all API routes, payloads, response schemas, bearer authentic
 
 ## API usage
 
-Requests use JSON with `Content-Type: application/json`. Most errors return `{"error":"message"}`. List endpoints support `limit` (1–100, default 20) and `offset` (default 0).
+Requests use JSON with `Content-Type: application/json`. Most errors return `{"error":"message"}`. Group-scoped list endpoints support `limit` (1–100, default 20) and `offset` (default 0). Personal transaction history uses `limit` and `cursor` instead, as described below.
 
 ### Authentication
 
@@ -123,6 +123,7 @@ Health checks, registration, and login are public. All other routes require auth
 | POST | `/api/auth/register` | Register a user |
 | POST | `/api/auth/login` | Create a session |
 | POST | `/api/auth/logout` | Revoke the current session |
+| GET | `/api/transactions` | Personal expense/settlement history with type filter and cursor pagination |
 | GET | `/api/me` | Current user profile |
 | GET | `/api/users` | List user profiles |
 | GET | `/api/users/{id}` | Read a user profile |
@@ -274,3 +275,9 @@ internal/httputil/           JSON request and response helpers
 internal/user/               User models
 scripts/                     Container publishing utilities
 ```
+
+### Personal transaction history
+
+`GET /api/transactions?limit=20&type=expense` lists expenses the signed-in user paid or shares, and `type=settlement` lists settlements they sent/received. Omit `type` for both. Every row also requires current group membership; no user ID parameter can change the viewer. The response is `{ "userId": 1, "items": [...], "nextCursor": "..." }`; send `cursor=nextCursor` with the same filter for the next page. A null cursor marks the end. `limit` is 1–100 (default 20); offset is not supported.
+
+Rows are ordered by creation timestamp descending, then type descending and ID descending. Use `(type, id)` as the UI identity. Newer inserts do not shift an existing cursor. Refresh to see new records. This is a list of current transactions: edits update the row, deleted expenses/undone settlements disappear, and it is not an immutable audit log. Amounts are integer minor units in each group's currency. Expense `amount` is the full expense total and `yourShare` is the viewer's share (zero for a payer outside the split); settlement `amount` is the payment amount, with `payer` and `payee` identifying direction. Never sum different currencies.

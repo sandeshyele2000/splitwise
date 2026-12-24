@@ -2,6 +2,8 @@
 
 Read PLAN.md before working on SplitEasy. It contains the agreed architecture, ordered implementation checklist, current progress and verification requirements. Keep it updated as work proceeds. Preserve unrelated user changes and work on backend readiness before Android implementation.
 
+Keep the code simple and easy to understand. Prefer direct data flow, clear names and the smallest change that solves the problem. Split larger components and composables into small, focused functions or composables for readability and maintainability.
+
 ## Architecture
 
 Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local storage. Keep Hilt for constructor injection and network providers. Do not introduce a domain layer, repository interfaces/binding modules, use-case wrappers or duplicate DTO/domain models without a concrete need and user agreement. Current authentication uses one `data/repository/AuthRepository` returning the existing `LoginResponse`.
@@ -40,6 +42,10 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - Keep the library independent of :app and :storybook, feature DTOs, Hilt, Retrofit, and navigation. It owns Figtree/font licensing and configurable, system-respecting haptics.
 - `:storybook` is a separate launcher app with a searchable component catalog, interactive previews, and a controls bottom sheet. Add a story and relevant controls when adding a reusable component.
 - Preserve cancellation, keyboard/assistive activation, disabled/loading behavior, touch targets and the fast-tap visual press guarantee. Verify interaction changes with the design-system emulator tests.
-- Keep global HTTP 401 refactoring deferred until requested again; this design-system task does not authorize authentication changes.
+- Handle HTTP 401 for the current bearer session in the shared network interceptor. Keep login failures in the sign-in flow and ignore late responses from an older session.
 
 - Theme colors and token values must support runtime overrides through SETheme; local defaults remain functional without a backend. Future /api/ui fetching/DTO mapping belongs in the app, never in :designsystem. Keep touch-target validation and use the active theme inside drawing/animation callbacks.
+
+- SEBottomSheet uses square corners (RectangleShape); do not apply rounded card/modal shapes to the sheet container.
+
+- Use SEScreen for feature screen chrome, insets and optional pull-to-refresh. Keep refresh out of the top bar and use flat styling for routine actions and selected bottom tabs. It never owns fetching or triggers refresh on entry/resume. Keep loaded Groups state in its navigation-entry ViewModel across tab visits. Returning from Create Group refreshes only if a valid create request was actually sent (including uncertain failures), never for opening/canceling or local validation alone. Explicit user refresh remains available.

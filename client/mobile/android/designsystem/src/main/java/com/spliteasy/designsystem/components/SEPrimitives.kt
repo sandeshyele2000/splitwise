@@ -11,10 +11,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.rememberSEHapticFeedback
+import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SEOpacity
 import com.spliteasy.designsystem.theme.SEDimensions
 import com.spliteasy.designsystem.theme.SETheme
@@ -36,6 +38,7 @@ fun SEIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    elevated: Boolean = true,
 ) {
     val feedback = rememberSEHapticFeedback()
     SEPressable(
@@ -50,7 +53,7 @@ fun SEIconButton(
         edge = SETheme.colors.outlineVariant,
         border = SETheme.colors.outlineVariant,
         shape = SETheme.shapes.small,
-        depth = SEDimensions.cardDepth,
+        depth = if (elevated) SEDimensions.cardDepth else SESpacing.none,
         modifier = modifier.defaultMinSize(
             minWidth = SEDimensions.touchTarget,
             minHeight = SEDimensions.touchTarget,
@@ -74,12 +77,29 @@ fun SEDivider(modifier: Modifier = Modifier) {
 fun SEProgressIndicator(
     modifier: Modifier = Modifier,
     color: Color = SETheme.colors.primary,
+    progress: (() -> Float)? = null,
 ) {
-    CircularProgressIndicator(
-        modifier = modifier.size(SEDimensions.progress),
-        color = color,
-        strokeWidth = SEDimensions.progressStroke,
-    )
+    val size = modifier.size(SEDimensions.progress)
+    val strokeWidth = SEDimensions.progressStroke
+    val trackColor = color.copy(alpha = SETheme.appearance.progressTrackAlpha)
+    if (progress == null) {
+        CircularProgressIndicator(
+            modifier = size,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = trackColor,
+            strokeCap = StrokeCap.Round,
+        )
+    } else {
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = size,
+            color = color,
+            strokeWidth = strokeWidth,
+            trackColor = trackColor,
+            strokeCap = StrokeCap.Round,
+        )
+    }
 }
 
 @Composable

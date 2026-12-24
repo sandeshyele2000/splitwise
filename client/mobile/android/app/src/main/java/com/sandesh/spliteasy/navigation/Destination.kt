@@ -16,3 +16,9 @@ data object Groups: NavKey
 
 @Serializable
 data object Account : NavKey
+
+@Serializable
+data object CreateGroup : NavKey
+
+@Serializable
+data object History : NavKey

@@ -11,21 +11,26 @@
     <string name="password_error">Enter your password</string>
     <string name="signing_in">Signing in…</string>
     <string name="sign_in_failed">Couldn’t sign in. Check your details and connection, then try again.</string>
-    <string name="sign_in_success">Signed in as %1$s</string>
     <string name="session_restoring">Restoring your session…</string>
-    <string name="session_restore_failed">Couldn’t restore your session. Try again.</string>
-    <string name="retry">Retry</string>
-    <string name="sign_out">Sign out</string>
+    <string name="session_restore_failed">Couldn’t restore your session. Pull down to refresh.</string>
+    <string name="sign_out">Log out</string>
     <string name="signing_out">Signing out…</string>
     <string name="sign_out_failed">Couldn’t sign out. Check your connection and try again.</string>
     <string name="groups_title">Groups</string>
+    <string name="groups_description">A place for every trip, home, and shared plan.</string>
+    <string name="groups_empty_title">Better together</string>
+    <string name="load_more_groups">Load more groups</string>
+    <string name="group_created">%1$s is ready!</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="back_to_groups">Back to groups</string>
     <string name="groups_empty">No groups yet. Create one to start sharing expenses.</string>
-    <string name="groups_load_failed">Couldn’t load your groups. Try again.</string>
     <string name="session_expired">Your session has expired. Please sign in again.</string>
 
     <string name="create_group">Create group</string>
+    <string name="create_group_description">Give your shared expenses a home. You’ll be the group owner.</string>
     <string name="creating_group">Creating…</string>
     <string name="group_name">Group name</string>
+    <string name="group_name_placeholder">e.g. Weekend getaway</string>
     <string name="group_name_error">Enter a group name of 1–100 characters.</string>
     <string name="group_currency_selected">Currency: %1$s</string>
     <string name="group_currency_hint">Currency cannot change after the group is created.</string>
@@ -34,4 +39,28 @@
 
     <string name="account_title">Account</string>
     <string name="group_currency_label">Currency</string>
+
+    <string name="history_title">History</string>
+    <string name="history_description">Your expenses and settlements across your groups, newest first.</string>
+    <string name="history_show">Show</string>
+    <string name="history_all">All transactions</string>
+    <string name="history_expenses">Expenses</string>
+    <string name="history_settlements">Settlements</string>
+    <string name="history_expense">Expense</string>
+    <string name="history_settlement">Settlement</string>
+    <string name="history_expense_total">Expense total</string>
+    <string name="history_you_paid">You paid</string>
+    <string name="history_paid_by">Paid by %1$s</string>
+    <string name="history_your_share">Your share: %1$s</string>
+    <string name="history_payment_sent">You paid %1$s</string>
+    <string name="history_payment_received">%1$s paid you</string>
+    <string name="history_added_at">Added %1$s</string>
+    <string name="history_empty_title">No transactions yet</string>
+    <string name="history_filtered_empty_title">No matching transactions</string>
+    <string name="history_empty">Expenses you pay or share, and settlements you send or receive, will appear here.</string>
+    <string name="history_load_more">Load more transactions</string>
+    <string name="profile_member_since">Member since %1$s</string>
+    <string name="profile_refresh_failed">Couldn’t update your profile. Pull down to refresh.</string>
+    <string name="groups_pull_to_refresh">Couldn’t load groups. Pull down to refresh.</string>
+    <string name="history_pull_to_refresh">Couldn’t load transactions. Pull down to refresh.</string>
 </resources>
