@@ -4,6 +4,10 @@
 
 Read this file before implementing SplitEasy features. Update the checklist, verification evidence, and next step after each milestone. Check the working tree first and preserve unrelated user changes. Make the smallest effective change and preserve existing API compatibility.
 
+## Product objective
+
+Build a native expense-sharing app that makes organizing shared finances feel rewarding. The core journey is group creation, expense entry, accurate splits and balances, settlement, and a readable history. An original mascot and optional progression should celebrate organization and collaboration. Financial information stays clear and authoritative, and expense entry stays fast.
+
 ## Current project
 
 - Android: `client/mobile/android`, package `com.sandesh.spliteasy`; Kotlin, Compose, Material 3 starter exists. Authentication/navigation and the online Groups/Create Group flow are implemented; see dated verification below.
@@ -72,16 +76,74 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 
 ## Product scope and contract constraints
 
-- Current bottom navigation: Groups, History, Account. Friends, a broader activity feed, and Add expense remain future work after their contracts and core flows are ready.
+- Current bottom navigation: Home, Groups, History, Account. The target is Home, Groups, a prominent central Add Expense action, Rewards, and Profile. Add the destinations as their flows become usable, and preserve tab state and Back behavior. Keep personal History reachable from Home when it moves out of the bottom bar. Friends and any broader activity feed still depend on backend contracts.
 - Core journey: sign in -> create group -> add members -> add expense -> view balances -> record settlement.
 - MVP: equal/exact splits, one supported currency per group, manual settlement recording, offline reads and drafts, explicit sync status.
 - Store money as integer minor units (`Long`) plus currency; never floating point. Match backend rounding and supported amount bounds, including JPY precision.
 - Backend currently supports percentage splits too; expose them after core flows work.
 - Match Expense-Version conflict handling, membership checks, and restrictions on editing expenses after settlements.
 - Verify endpoint support before implementing Friends, invitations, or Activity: dedicated endpoints are not assumed to exist.
-- Later: percentage splits, receipts, recurring expenses, conversion, payment integrations, analytics and budgets UI.
+- Later financial scope: percentage and shares, receipts, recurring expenses, conversion, payment integrations, expanded analytics and budgets UI. Verify shares, notes and receipt storage contracts before exposing those controls.
 
-## Build checklist (ordered)
+## Current screen and API audit
+
+“Integrated” means a reachable Android screen calls the existing repository/API for its current scope. Backend-only features still need Android navigation, screens and data wiring.
+
+| Area | Current Android coverage | Backend coverage and gap |
+| --- | --- | --- |
+| Welcome, Sign In, session restore and logout | Integrated. Welcome and startup are local surfaces. Sign In, session expiry and logout are wired. | Login, logout, and registration are integrated. Registration returns to Sign In with the email prefilled. |
+| Home | Integrated for recent expense and settlement counts and Groups/History shortcuts. The counts cover up to 20 transactions. | Uses personal transaction history. Active-group summaries, a personal outstanding-balance overview, and notifications are not part of the current Home integration. |
+| Groups and Create Group | Integrated for listing, refresh, pagination, and creation with name and currency. | Cards open Group Details. Settings and member management use the existing backend routes, including a registered-user directory. |
+| Expense entry, list and details | Home and Groups expose Add Expense through a FAB and open a group picker. Group Details opens the editor with the group preselected. Groups include expense listing, detail and permitted edit/delete actions. | Group expense CRUD supports equal, exact and percentage splits, plus date and category. Create supports idempotency. Edits and deletes require `Expense-Version`. Shares, separate notes and receipt upload need a contract. |
+| Balances and Settle Up | Group Details shows balances, suggested payments and settlement history. Eligible users can confirm an external payment and undo the latest settlement. | Per-group balances, suggested payments and settlement create/list/undo exist. Home does not aggregate a user's outstanding balances across groups. Keep future totals separate by currency. |
+| Personal History and group activity | Personal History is integrated with filters, refresh and cursor pagination. There is no group Activity tab. | Personal transaction history is available. A dedicated group activity feed is not part of the current API. |
+| Account/Profile | Integrated for name, email, member-since, refresh and logout. The avatar is a local placeholder. | Uses `GET /api/me`. Avatar storage, profile editing and customization are outside the current integration. |
+| Analytics and budgets | Group Details shows a 30-day spending summary and group budgets. Owners can create, edit and delete budgets. Advanced charts and CSV export have no Android UI. | Group analytics, balance history, settlement summaries, budgets and CSV export are supported by the backend. |
+| Friends, invitations, notifications and offline sync | No integrated Android flows. | The user directory and direct group member addition exist. Friends/invitations and notifications have no dedicated routes. Durable offline writes require app persistence and operation-specific retry guarantees. |
+| XP, streaks, achievements, quests, Rewards and challenges | Deferred. No Android flows. | No gamification routes or persistence. Keep the future server-backed design below. |
+| Remote UI configuration | Local theme defaults and overrides are in use. | Neither a `/api/ui` route nor Android fetching/mapping exists. |
+
+The online ledger is the delivery focus. Follow with Home’s cross-group financial summaries and expanded analytics. Keep durable offline writes and gamification outside this slice.
+
+Audit verification: Android debug build, unit tests and lint passed. Five targeted emulator tests passed for group creation, history filtering/refresh, profile, and session expiry. Backend integration and migration tests passed against disposable PostgreSQL.
+
+## Product roadmap
+
+Keep the existing Kotlin/Compose, Navigation 3, Hilt/MVVM, Retrofit, Go REST API, PostgreSQL and bearer-session architecture. The roadmap builds on the current theme and Figtree typography. Keep visual rewards to accessories, outfits, badges and celebration animations in this scope.
+
+### Phase 1. Complete the online ledger and Home
+
+- [ ] Extend Home's real recent-transaction counts into a dashboard with a greeting, an original coin-inspired mascot placeholder, active groups, and the viewer's outstanding balances. Show group imagery, member avatars/count, spending, the viewer's balance and an activity indicator when supported by authoritative data. Keep currencies separate and clearly label amounts owed and receivable. Add a notification entry point once notification behavior and contracts exist.
+- [ ] Build Group Details with member management, imagery, settings, total spending and settlements, individual balances, settlement suggestions and Settle Up. Add Expenses and Activity views using the available contracts and add Progress when group challenges ship. Expense rows show the title, amount, payer, participants, date and the viewer's share.
+- [ ] Build fast Add Expense from a group and the central action. Cover title, amount, group/currency, payer, participants, supported split method and date. Validate as the user types, preview each share, confirm before submission and use the existing idempotency contract. Ship equal/exact first, then expose percentage and add shares when supported. Add optional notes and receipt images once their contracts are ready.
+- [ ] Complete expense detail, edits, deletion and settlement against the existing group-scoped endpoints. Reconcile group totals, balances and history after successful mutations. Keep ambiguous failures and version conflicts actionable. Use the same flow online before adding durable offline writes.
+
+### Deferred. Server-backed progression and Rewards
+
+Revisit after the online ledger journey, balance reconciliation and settlement flow pass end-to-end verification. Keep these as planning items until that milestone.
+
+- [ ] Add a Go progression module backed by PostgreSQL, separate from ledger calculations. Start with persisted user progression and an XP event log keyed by user and validated source event. Make event recording and awards idempotent, including concurrent delivery and retries. Define how corrections and deletion affect eligibility before shipping.
+- [ ] Configure XP awards and level thresholds on the server. Start with candidate XP values of 20 for adding a legitimate expense, 10 for a review or confirmation, 30 for settlement, 50 for a weekly quest and 100 for a group challenge. Reward only verified events and enable each award after its source flow exists. Plan ten levels with names, badges, thresholds and optional cosmetic unlocks.
+- [ ] Add streaks based on qualifying organization activity. Define the server's timezone rules and how timezone changes affect day boundaries. Show current and longest streaks, active days, a weekly calendar and milestones at 3, 7, 14, 30 and 100 days. Evaluate optional protection separately. Keep participation optional and avoid pressure to spend or penalties for taking a break.
+- [ ] Add achievement definitions and per-user progress/unlocks for expense tracking, group organization, settlement, streaks, collaboration and special events. Start with milestones such as First Expense, First Settlement and completed ledger reviews. Build Rewards with current level, XP, a collection of locked and unlocked achievements, and owned or available cosmetics with unlock requirements.
+- [ ] Extend Profile with level/title, XP, streak, achievement count and group activity. Add cosmetic avatar customization such as hats, glasses and outfits. Keep reward eligibility independent of spending amounts, paid upgrades and access to financial features.
+- [ ] Surface streak, level progress and an optional quest on Home when their data is available. Add one daily or weekly quest at a time, with an explicit progress target, time window and reward. Favor organization and review.
+
+### Deferred. Cooperative challenges and mascot motion
+
+- [ ] Add optional group challenges for activities such as reviewing a trip ledger, verifying shared bills or finishing a monthly ledger. Persist opt-in membership, progress and awards. Show individual eligibility and shared progress in Group Details. Avoid spending-based leaderboards.
+- [ ] Design an original coin-inspired mascot. Start with a vector placeholder and add Rive once assets are ready. Plan idle and greeting states, confirmed expense and settlement celebrations, streak milestones, level-ups, empty states, inactive-group encouragement and error feedback paired with clear text.
+- [ ] Use Compose for native navigation, card entrance, counters and progress animations. Keep confirmed expense/settlement and achievement celebrations brief and non-blocking. Respect reduced motion, keep gestures and expense entry responsive, and verify on a mid-range Android device. Adopt an additional animation dependency only if the existing tools cannot meet the need.
+
+### Progression API and component boundaries
+
+- Existing financial routes include `POST /api/groups/{id}/expenses`, `POST /api/groups/{id}/settlements`, group balances/analytics, and `GET /api/transactions`. Keep the published contracts and server-authoritative amounts.
+- Proposed reads under `/api/gamification`: `/me`, `/progression`, `/achievements`, `/quests` and `/rewards`. Proposed actions: `POST /api/gamification/quests/{questId}/claim`, `GET /api/groups/{id}/challenges` and `POST /api/groups/{id}/challenges/{challengeId}/join`. Confirm membership, eligibility, idempotency and response shapes in OpenAPI before Android integration. Clients submit actions, and the server derives XP and unlocks from validated events.
+- Extend the standalone design system and Storybook with focused reusable progress indicators, streak calendars, achievement and quest cards, reward cards and celebration feedback when they have consumers. Keep mascot assets, feature presentation, backend logic and local state separate. Previews can use sample fixtures, and production balances and progression require connected data.
+
+## Engineering checklist
+
+Use the roadmap above to sequence delivery. Complete and verify the online ledger journey before enabling durable offline writes. Apply the verification and release checklist to every phase.
 
 ### 1. Backend expense retry readiness — completed
 
@@ -145,7 +207,7 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 - [ ] Compose UI test for the core expense-to-settlement journey.
 - [ ] Verify offline/reconnect, process death, concurrent edits, logout/account switching and release configuration.
 - [ ] Run Android unit tests, lint and debug build; connected tests with an emulator when available.
-- [ ] Configure Android CI and release signing through external secrets; produce a reviewable build.
+- [ ] Configure Android CI and release signing through external secrets. Produce a reviewable build with setup instructions, documented backend integration points and isolated sample fixtures.
 
 ## Progress and verification
 
@@ -230,3 +292,19 @@ Each feature keeps Screen, ViewModel, UiState, and feature-specific components t
 
 - Button shine now follows the press state. Each press sweeps two sharp, slanted stripes with a gap between them from left to right. Release or cancellation ends the sweep. Storybook exposes this as “Shine on press.”
 - Tooltip body and pointer now share one filled, outlined shape. The pointer joins the border without a visible line across its base in either placement.
+- Navigation 3 now uses horizontal slides for forward, Back, and predictive Back transitions. Forward and Back reverse direction, with mirroring in right-to-left layouts. The shared motion token defaults to 260 ms.
+
+## Home and carousel pagination
+
+- Home is the first signed-in tab. It counts the user's expenses and settlements in the newest transaction page (up to 20 items) and links to Groups and History. The three data tabs retain their ViewModels within the signed-in session. Future analytics can extend this screen with explicitly scoped metrics.
+- Carousel pagination uses dots and an active dash, with a page announcement for accessibility. Swipe is enabled by default alongside the explicit navigation buttons.
+- Reviewed `/api/ui`: there is no backend route, Android fetch, or response mapping. Local `SETheme` defaults and runtime overrides are in use.
+- App and Storybook debug builds, app unit tests, and seven guidance emulator tests passed. An emulator smoke test verified Home and its Groups and History shortcuts.
+
+
+## Online group ledger and FAB
+
+- Added `SEFab` with direct and multi-action configurations and a Storybook example. Home and Groups offer Add Group and Add Expense. From Group Details, Add Expense goes straight to the form for that group.
+- Added registration, group settings and member directory, expense list/detail and editing, balances and manual settlement recording, 30-day group analytics and budget management. Expense creation supports equal, exact or percentage splits, category and date. Changes use server versions where required, and retrying an unconfirmed expense reuses the original request and idempotency key.
+- Android and Storybook debug builds, app unit tests, lint, and three targeted emulator tests passed. The live Retrofit test against disposable PostgreSQL verified registration, group members, idempotent expense creation, expense update/delete, group analytics, versioned budget writes, balances, settlement recording and undo.
+- Still outside the connected online ledger: release-grade offline sync, receipt media, invitations/notifications, full analytics charting/CSV UI, and deferred server-backed progression.

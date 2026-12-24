@@ -44,6 +44,14 @@ class HistoryViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
     private var request: Job? = null
 
+    private var seenLedgerRevision: Int? = null
+
+    fun refreshIfLedgerChanged(revision: Int) {
+        val previous = seenLedgerRevision
+        seenLedgerRevision = revision
+        if (previous != null && previous != revision) refresh()
+    }
+
     init {
         refresh()
     }

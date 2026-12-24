@@ -65,9 +65,13 @@ data class SEMotionTokens(
     val selectionMillis: Int = 120,
     val easing: Easing = FastOutSlowInEasing,
     val buttonShineMillis: Int = 650,
+    val navigationSlideMillis: Int = 260,
 ) {
     init {
-        require(minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 && buttonShineMillis >= 0)
+        require(
+            minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 &&
+                buttonShineMillis >= 0 && navigationSlideMillis >= 0,
+        )
     }
 }
 

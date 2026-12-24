@@ -11,12 +11,12 @@ internal class SessionInterceptor(
     private val currentToken: () -> String?,
     private val invalidateSession: suspend (token: String, notify: Boolean) -> Unit,
 ) : Interceptor {
-    private val loginUrl = apiBaseUrl.resolve("api/auth/login")
+    private val publicAuthUrls = setOf(apiBaseUrl.resolve("api/auth/login"), apiBaseUrl.resolve("api/auth/register"))
     private val logoutUrl = apiBaseUrl.resolve("api/auth/logout")
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!isApiOrigin(request.url) || request.url == loginUrl) return chain.proceed(request)
+        if (!isApiOrigin(request.url) || request.url in publicAuthUrls) return chain.proceed(request)
         val token = currentToken() ?: return chain.proceed(request)
 
         val bearer = "Bearer $token"

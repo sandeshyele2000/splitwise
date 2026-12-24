@@ -40,6 +40,8 @@ fun GroupsScreen(
     onLoadMore: () -> Unit,
     onDismissConfirmation: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGroup: ((Long) -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.createdGroup?.id) {
@@ -51,11 +53,15 @@ fun GroupsScreen(
         onRefresh = onRefresh,
         refreshEnabled = !state.isLoadingMore,
         title = stringResource(R.string.groups_title),
+        floatingActionButton = { floatingActionButton?.invoke() },
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(SESpacing.screenPadding),
+            contentPadding = PaddingValues(
+                start = SESpacing.screenPadding, top = SESpacing.screenPadding, end = SESpacing.screenPadding,
+                bottom = if (floatingActionButton == null) SESpacing.screenPadding else SESpacing.huge * 3,
+            ),
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             item(key = "intro") {
@@ -89,7 +95,9 @@ fun GroupsScreen(
             if (!state.isLoading && !state.hasError && state.groups.isEmpty()) {
                 item(key = "empty") { GroupsEmpty() }
             }
-            items(state.groups, key = { it.id }) { GroupCard(it) }
+            items(state.groups, key = { it.id }) { group ->
+                GroupCard(group, onOpenGroup?.let { open -> { open(group.id) } })
+            }
             if (state.canLoadMore && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
                 item(key = "pagination") {
                     GroupsPagination(
@@ -118,8 +126,8 @@ private fun GroupsEmpty() {
 }
 
 @Composable
-private fun GroupCard(group: GroupDTO) {
-    SECard(Modifier.fillMaxWidth()) {
+private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
+    SECard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(SESpacing.large),

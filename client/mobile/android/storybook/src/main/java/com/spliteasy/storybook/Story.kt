@@ -6,6 +6,7 @@ import com.spliteasy.designsystem.components.SEButtonStyle
 
 enum class ComponentStory(val title: String, val description: Int) {
     Button("SEButton", R.string.story_button),
+    Fab("SEFab", R.string.story_fab),
     Text("SEText", R.string.story_text),
     Checkbox("SECheckbox", R.string.story_checkbox),
     TextField("SETextField", R.string.story_field),

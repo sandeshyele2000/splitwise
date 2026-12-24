@@ -1,15 +1,28 @@
 package com.sandesh.spliteasy.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -25,6 +38,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.account.AccountScreen
+import com.sandesh.spliteasy.feature.auth.RegisterScreen
+import com.sandesh.spliteasy.feature.auth.RegisterViewModel
 import com.sandesh.spliteasy.feature.auth.SessionStartupScreen
 import com.sandesh.spliteasy.feature.auth.SignInScreen
 import com.sandesh.spliteasy.feature.auth.SignInViewModel
@@ -34,14 +49,23 @@ import com.sandesh.spliteasy.feature.groups.GroupsScreen
 import com.sandesh.spliteasy.feature.groups.GroupsViewModel
 import com.sandesh.spliteasy.feature.history.HistoryScreen
 import com.sandesh.spliteasy.feature.history.HistoryViewModel
+import com.sandesh.spliteasy.feature.home.HomeScreen
+import com.sandesh.spliteasy.feature.home.HomeViewModel
+import com.sandesh.spliteasy.feature.ledger.ExpenseEditorScreen
+import com.sandesh.spliteasy.feature.ledger.ExpenseEditorViewModel
+import com.sandesh.spliteasy.feature.ledger.GroupLedgerScreen
+import com.sandesh.spliteasy.feature.ledger.GroupLedgerViewModel
 import com.sandesh.spliteasy.feature.welcome.WelcomeScreen
 import com.spliteasy.designsystem.components.SEBottomBar
+import com.spliteasy.designsystem.components.SEFab
+import com.spliteasy.designsystem.components.SEFabAction
 import com.spliteasy.designsystem.components.SENavigationItem
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.components.SESnackbarDuration
 import com.spliteasy.designsystem.components.SESnackbarHost
 import com.spliteasy.designsystem.components.SESnackbarTone
 import com.spliteasy.designsystem.components.rememberSESnackbarState
+import com.spliteasy.designsystem.theme.SEMotion
 
 @Composable
 fun AppNavigation(
@@ -72,12 +96,16 @@ fun AppNavigation(
     }
 
     val isSignedIn = state.signedInName != null
+    val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    val motion = SEMotion
+    val slideAnimation = tween<IntOffset>(motion.navigationSlideMillis, easing = motion.easing)
 
     key(isSignedIn, state.user?.id) {
-        val historyOwner = if (isSignedIn) rememberViewModelStoreOwner() else null
-        val historyStateHolder = rememberSaveableStateHolder()
+        val sessionOwner = if (isSignedIn) rememberViewModelStoreOwner() else null
+        val tabStateHolder = rememberSaveableStateHolder()
+        var ledgerRevision by rememberSaveable { mutableIntStateOf(0) }
         val backStack = rememberNavBackStack(
-            if (isSignedIn) Groups else Welcome,
+            if (isSignedIn) Home else Welcome,
         )
         val current = backStack.lastOrNull()
 
@@ -87,7 +115,7 @@ fun AppNavigation(
             bottomBar = {
                 if (
                     isSignedIn &&
-                    (current == Groups || current == History || current == Account)
+                    (current == Home || current == Groups || current == History || current == Account)
                 ) {
                     AppBottomBar(
                         selected = current,
@@ -99,6 +127,9 @@ fun AppNavigation(
         ) { innerPadding ->
             NavDisplay(
                 backStack = backStack,
+                transitionSpec = { screenSlide(slideDirection, slideAnimation) },
+                popTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
+                predictivePopTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
                 onBack = {
                     if (backStack.size > 1) {
                         backStack.removeLastOrNull()
@@ -106,7 +137,8 @@ fun AppNavigation(
                 },
                 modifier = Modifier
                     .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                    .consumeWindowInsets(innerPadding)
+                    .clipToBounds(),
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
@@ -124,25 +156,132 @@ fun AppNavigation(
                     }
 
                     entry<Signin> {
-                        SignInScreen(viewModel = signInViewModel, onBack = { backStack.removeLastOrNull() })
+                        SignInScreen(
+                            viewModel = signInViewModel,
+                            onBack = { backStack.removeLastOrNull() },
+                            onRegister = { if (backStack.lastOrNull() == Signin) backStack.add(Register) },
+                        )
+                    }
+
+                    entry<Register> {
+                        val viewModel: RegisterViewModel = hiltViewModel()
+                        val registration by viewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(registration.email) {
+                            registration.email?.let { email ->
+                                signInViewModel.onEmailChange(email)
+                                signInViewModel.onPasswordChange("")
+                                if (backStack.lastOrNull() == Register) backStack.removeLastOrNull()
+                            }
+                        }
+                        RegisterScreen(registration, viewModel::register) {
+                            if (backStack.lastOrNull() == Register) backStack.removeLastOrNull()
+                        }
+                    }
+
+                    entry<Home> {
+                        val viewModel: HomeViewModel = hiltViewModel(checkNotNull(sessionOwner))
+                        val homeState by viewModel.uiState.collectAsStateWithLifecycle()
+                        LaunchedEffect(ledgerRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision) }
+                        HomeScreen(
+                            name = state.signedInName.orEmpty(),
+                            state = homeState,
+                            onRefresh = viewModel::refresh,
+                            onGroups = { selectTab(backStack, Groups) },
+                            onHistory = { selectTab(backStack, History) },
+                            floatingActionButton = {
+                                LedgerActionFab(
+                                    onGroup = {
+                                        if (backStack.lastOrNull() == Home) {
+                                            selectTab(backStack, Groups)
+                                            backStack.add(CreateGroup)
+                                        }
+                                    },
+                                    onExpense = { if (backStack.lastOrNull() == Home) backStack.add(ExpenseEditor()) },
+                                )
+                            },
+                        )
                     }
 
                     entry<Groups> {
-                        val groupsViewModel: GroupsViewModel = hiltViewModel()
+                        val groupsViewModel: GroupsViewModel = hiltViewModel(checkNotNull(sessionOwner))
                         val groupsState by groupsViewModel.uiState.collectAsStateWithLifecycle()
                         ResultEffect<GroupCreationResult> { result ->
                             val group = result.group
                             if (group != null) groupsViewModel.onGroupCreated(group)
                             else groupsViewModel.loadGroups()
                         }
-                        GroupsScreen(
-                            state = groupsState,
-                            onRefresh = groupsViewModel::loadGroups,
-                            onLoadMore = groupsViewModel::loadMore,
-                            onDismissConfirmation = groupsViewModel::dismissConfirmation,
-                            onCreateGroup = {
-                                if (backStack.lastOrNull() == Groups) backStack.add(CreateGroup)
+                        ResultEffect<GroupsChanged> { groupsViewModel.loadGroups() }
+                        tabStateHolder.SaveableStateProvider("groups") {
+                            GroupsScreen(
+                                state = groupsState,
+                                onRefresh = groupsViewModel::loadGroups,
+                                onLoadMore = groupsViewModel::loadMore,
+                                onDismissConfirmation = groupsViewModel::dismissConfirmation,
+                                onOpenGroup = { if (backStack.lastOrNull() == Groups) backStack.add(GroupDetails(it)) },
+                                floatingActionButton = {
+                                    LedgerActionFab(
+                                        onGroup = { if (backStack.lastOrNull() == Groups) backStack.add(CreateGroup) },
+                                        onExpense = { if (backStack.lastOrNull() == Groups) backStack.add(ExpenseEditor()) },
+                                    )
+                                },
+                                onCreateGroup = {
+                                    if (backStack.lastOrNull() == Groups) backStack.add(CreateGroup)
+                                },
+                            )
+                        }
+                    }
+
+                    entry<GroupDetails> { destination ->
+                        val viewModel: GroupLedgerViewModel = hiltViewModel()
+                        val ledger by viewModel.state.collectAsStateWithLifecycle()
+                        val results = LocalResultEventBus.current
+                        LaunchedEffect(destination.groupId) { viewModel.refresh(destination.groupId) }
+                        ResultEffect<ExpenseSaved> { viewModel.refresh(destination.groupId) }
+                        var sentRevision by rememberSaveable { mutableIntStateOf(0) }
+                        LaunchedEffect(ledger.revision, ledger.deleted) {
+                            if (ledger.revision > sentRevision) {
+                                sentRevision = ledger.revision
+                                ledgerRevision++
+                                results.sendResult(result = GroupsChanged)
+                            }
+                            if (ledger.deleted && backStack.lastOrNull() == destination) backStack.removeLastOrNull()
+                        }
+                        GroupLedgerScreen(
+                            id = destination.groupId,
+                            viewer = state.user?.id ?: 0,
+                            state = ledger,
+                            viewModel = viewModel,
+                            onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
+                            onAddExpense = {
+                                if (backStack.lastOrNull() == destination) backStack.add(ExpenseEditor(destination.groupId))
                             },
+                            onEditExpense = {
+                                if (backStack.lastOrNull() == destination) backStack.add(ExpenseEditor(destination.groupId, it))
+                            },
+                        )
+                    }
+
+                    entry<ExpenseEditor> { destination ->
+                        val viewModel: ExpenseEditorViewModel = hiltViewModel()
+                        val editor by viewModel.state.collectAsStateWithLifecycle()
+                        val results = LocalResultEventBus.current
+                        LaunchedEffect(destination) { viewModel.load(destination.groupId, destination.expenseId) }
+                        LaunchedEffect(editor.done) {
+                            if (editor.done && backStack.lastOrNull() == destination) {
+                                ledgerRevision++
+                                results.sendResult(result = ExpenseSaved)
+                                backStack.removeLastOrNull()
+                            }
+                        }
+                        ExpenseEditorScreen(
+                            state = editor,
+                            editing = destination.expenseId != null,
+                            viewerId = state.user?.id ?: 0,
+                            onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
+                            onGroup = viewModel::selectGroup,
+                            onLoadMore = { viewModel.loadGroups() },
+                            onReload = { viewModel.load(destination.groupId, destination.expenseId) },
+                            onSave = viewModel::save,
                         )
                     }
 
@@ -177,9 +316,10 @@ fun AppNavigation(
                     }
 
                     entry<History> {
-                        val viewModel: HistoryViewModel = hiltViewModel(checkNotNull(historyOwner))
+                        val viewModel: HistoryViewModel = hiltViewModel(checkNotNull(sessionOwner))
                         val historyState by viewModel.uiState.collectAsStateWithLifecycle()
-                        historyStateHolder.SaveableStateProvider("history") {
+                        LaunchedEffect(ledgerRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision) }
+                        tabStateHolder.SaveableStateProvider("history") {
                             HistoryScreen(
                                 state = historyState,
                                 onFilterChange = viewModel::onFilterChange,
@@ -209,6 +349,24 @@ fun AppNavigation(
     }
 }
 
+private fun screenSlide(direction: Int, animation: FiniteAnimationSpec<IntOffset>): ContentTransform =
+    slideInHorizontally(animationSpec = animation) { width -> direction * width } togetherWith
+        slideOutHorizontally(animationSpec = animation) { width -> -direction * width }
+
+private data object ExpenseSaved
+private data object GroupsChanged
+
+@Composable
+private fun LedgerActionFab(onGroup: () -> Unit, onExpense: () -> Unit) {
+    SEFab(
+        label = stringResource(R.string.ledger_add_action),
+        actions = listOf(
+            SEFabAction(stringResource(R.string.create_group), onGroup),
+            SEFabAction(stringResource(R.string.add_expense), onExpense),
+        ),
+    )
+}
+
 private data class GroupCreationResult(val group: GroupDTO?)
 
 internal fun selectTab(backStack: MutableList<NavKey>, destination: NavKey) {
@@ -229,6 +387,7 @@ private fun AppBottomBar(
 ) {
     SEBottomBar(
         items = listOf(
+            SENavigationItem<NavKey>(Home, stringResource(R.string.home_title), painterResource(R.drawable.ic_home)),
             SENavigationItem<NavKey>(Groups, stringResource(R.string.groups_title), painterResource(R.drawable.ic_groups)),
             SENavigationItem<NavKey>(History, stringResource(R.string.history_title), painterResource(R.drawable.ic_history)),
             SENavigationItem<NavKey>(Account, stringResource(R.string.account_title), painterResource(R.drawable.ic_account)),

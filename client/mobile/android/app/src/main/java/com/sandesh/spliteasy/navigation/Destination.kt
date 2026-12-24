@@ -22,3 +22,15 @@ data object CreateGroup : NavKey
 
 @Serializable
 data object History : NavKey
+
+@Serializable
+data object Home : NavKey
+
+@Serializable
+data class GroupDetails(val groupId: Long) : NavKey
+
+@Serializable
+data class ExpenseEditor(val groupId: Long? = null, val expenseId: Long? = null) : NavKey
+
+@Serializable
+data object Register : NavKey

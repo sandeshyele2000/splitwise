@@ -1,6 +1,7 @@
 package com.sandesh.spliteasy.feature.auth
 
 import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.components.SEScreen
@@ -30,6 +31,7 @@ fun SignInScreen(
     modifier: Modifier = Modifier,
     viewModel: SignInViewModel,
     onBack: (() -> Unit)? = null,
+    onRegister: (() -> Unit)? = null,
 ) {
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,6 +101,13 @@ fun SignInScreen(
                 enabled = state.signedInName == null,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (onRegister != null) {
+                SEButton(
+                    stringResource(R.string.register_title), onRegister,
+                    enabled = !state.isLoading, style = SEButtonStyle.Text,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

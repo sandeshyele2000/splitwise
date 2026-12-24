@@ -26,6 +26,7 @@ fun SEScreen(
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
+    floatingActionButton: @Composable () -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     val refreshState = rememberPullToRefreshState()
@@ -35,6 +36,7 @@ fun SEScreen(
             if (topBar != null) topBar() else SETopBar(title, onBack = onBack, actions = actions)
         },
         bottomBar = bottomBar,
+        floatingActionButton = floatingActionButton,
     ) { padding ->
         val refreshModifier = if (onRefresh == null) Modifier else Modifier.pullToRefresh(
             isRefreshing = isRefreshing,

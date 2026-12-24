@@ -2,6 +2,7 @@ package com.sandesh.spliteasy.data.repository
 
 import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
+import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
@@ -31,6 +32,8 @@ class AuthRepository @Inject constructor(
     val session = _session.asStateFlow()
     private val expired = Channel<Unit>(Channel.CONFLATED)
     val sessionExpired = expired.receiveAsFlow()
+
+    suspend fun register(request: RegisterRequest): UserDTO = authApi.register(request)
 
     suspend fun login(email: String, password: String): LoginResponse {
         val response = authApi.login(LoginRequest(email.trim(), password))

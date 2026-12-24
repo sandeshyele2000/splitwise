@@ -27,6 +27,13 @@ import com.spliteasy.designsystem.theme.SETheme
 fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryOptions) -> Unit, onActivate: () -> Unit) {
     val primaryIcon = painterResource(R.drawable.ic_groups)
     when (story) {
+        ComponentStory.Fab -> SEFab(
+            label = options.text,
+            actions = listOf(
+                SEFabAction(stringResource(R.string.fab_new_group), onActivate),
+                SEFabAction(stringResource(R.string.fab_new_expense), onActivate),
+            ),
+        )
         ComponentStory.Button -> SEButton(
             options.text, onActivate, enabled = options.enabled, loading = options.loading,
             style = options.style, modifier = Modifier.fillMaxWidth(), elevated = options.elevated,

@@ -22,3 +22,7 @@ data class UserDTO(
     val email: String,
     val createdAt: String
 )
+
+
+@Serializable
+data class RegisterRequest(val name: String, val email: String, val password: String)

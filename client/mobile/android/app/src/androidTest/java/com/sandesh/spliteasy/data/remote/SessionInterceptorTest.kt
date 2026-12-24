@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
+import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
@@ -48,6 +49,8 @@ class SessionInterceptorTest {
         }
         store = SessionStore(isolated, Json)
         auth = AuthRepository(object : AuthApi {
+            override suspend fun register(request: RegisterRequest) = error("Not called")
+
             override suspend fun login(request: LoginRequest) = LoginResponse(
                 nextToken, "2099-01-01T00:00:00Z", UserDTO(1, "Test User", request.email, "2026-01-01T00:00:00Z"),
             )

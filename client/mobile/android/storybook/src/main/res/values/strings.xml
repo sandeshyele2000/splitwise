@@ -108,7 +108,7 @@
     <string name="show_snackbar_action">Show action</string>
     <string name="snackbar_action">Undo</string>
     <string name="carousel_swipe">Enable swiping</string>
-    <string name="carousel_page_count">Show page count</string>
+    <string name="carousel_page_count">Show page indicators</string>
     <string name="tooltip_prefer_above">Prefer above the anchor</string>
     <string name="show_tooltip">Show tooltip</string>
     <string name="show_guide">Show guide</string>
@@ -117,4 +117,7 @@
     <string name="guide_start_title">Find your activity</string>
     <string name="guide_next_title">See the details</string>
     <string name="guide_next_body">Open a transaction to see who paid and how the expense was split.</string>
+    <string name="story_fab">Floating button that opens a sheet of configured actions.</string>
+    <string name="fab_new_group">New group</string>
+    <string name="fab_new_expense">Add expense</string>
 </resources>

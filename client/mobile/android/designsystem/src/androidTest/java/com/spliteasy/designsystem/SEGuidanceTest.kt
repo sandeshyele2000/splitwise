@@ -2,6 +2,7 @@ package com.spliteasy.designsystem
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,12 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -71,7 +77,7 @@ class SEGuidanceTest {
                 }
             }
         }
-        compose.onNodeWithText("1 of 2").assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 of 2")).assertIsDisplayed()
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Second page").assertIsDisplayed()
         compose.onNodeWithText("Previous").performClick()
@@ -79,6 +85,20 @@ class SEGuidanceTest {
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { assertEquals(1, finished) }
+    }
+
+    @Test
+    fun swipeAdvancesThePageAndUpdatesTheIndicators() {
+        compose.setContent {
+            SETheme {
+                SECarousel(listOf("First page", "Second page")) {
+                    Box(Modifier.height(120.dp)) { SEText(it) }
+                }
+            }
+        }
+        compose.onNode(hasScrollAction()).performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Second page").assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 of 2")).assertIsDisplayed()
     }
 
     @Test

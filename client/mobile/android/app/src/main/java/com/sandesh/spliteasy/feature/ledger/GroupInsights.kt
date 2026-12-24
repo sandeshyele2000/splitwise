@@ -1,0 +1,138 @@
+package com.sandesh.spliteasy.feature.ledger
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.core.money.formatMoney
+import com.sandesh.spliteasy.data.remote.dto.BudgetDTO
+import com.sandesh.spliteasy.data.remote.dto.BudgetRequest
+import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.theme.SETheme
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.Currency
+
+internal enum class LedgerCategory(val value: String, val label: Int) {
+    All("all", R.string.ledger_cat_all),
+    Food("food", R.string.ledger_cat_food),
+    Transport("transport", R.string.ledger_cat_transport),
+    Accommodation("accommodation", R.string.ledger_cat_accommodation),
+    Groceries("groceries", R.string.ledger_cat_groceries),
+    Utilities("utilities", R.string.ledger_cat_utilities),
+    Entertainment("entertainment", R.string.ledger_cat_entertainment),
+    Shopping("shopping", R.string.ledger_cat_shopping),
+    Other("other", R.string.ledger_cat_other),
+}
+
+@Composable
+internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val analytics = state.analytics
+    if (analytics == null) {
+        LedgerButton(R.string.ledger_show_analytics, onLoad, !state.busy)
+        return
+    }
+    SECard(Modifier.fillMaxWidth()) {
+        SEText(stringResource(R.string.ledger_analytics_range, analytics.from, analytics.to))
+        SEText(stringResource(R.string.ledger_total_spent, formatMoney(analytics.totalSpent.toBigDecimal(), group.currency, locale)))
+        SEText(stringResource(R.string.ledger_your_spending, formatMoney(analytics.personalSpending.totalSpent.toBigDecimal(), group.currency, locale)))
+        SEText(stringResource(R.string.ledger_expense_count, analytics.expenseCount))
+    }
+    analytics.spendingByCategory.forEach { category ->
+        SEText(stringResource(R.string.ledger_member_amount, categoryLabel(category.category),
+            formatMoney(category.amount.toBigDecimal(), group.currency, locale)))
+    }
+    LedgerButton(R.string.ledger_show_analytics, onLoad, !state.busy)
+}
+
+@Composable
+internal fun GroupBudgets(group: GroupDTO, viewer: Long, state: GroupLedgerState, viewModel: GroupLedgerViewModel) {
+    val locale = LocalConfiguration.current.locales[0]
+    val owner = viewer == group.ownerId
+    var editorId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val budgets = state.budgets
+    if (budgets == null) {
+        LedgerButton(R.string.ledger_show_budgets, { viewModel.loadBudgets(group.id, reset = true) }, !state.busy)
+        return
+    }
+    if (owner) LedgerButton(R.string.ledger_add_budget, { editorId = 0L }, !state.busy)
+    if (budgets.isEmpty()) SEText(stringResource(R.string.ledger_no_budgets))
+    budgets.forEach { budget ->
+        SECard(Modifier.fillMaxWidth()) {
+            SEText(categoryLabel(budget.category), style = SETheme.typography.titleMedium)
+            SEText(stringResource(R.string.ledger_analytics_range, budget.from, budget.to))
+            SEText(stringResource(R.string.ledger_budget_progress,
+                formatMoney(budget.spent.toBigDecimal(), group.currency, locale),
+                formatMoney(budget.amount.toBigDecimal(), group.currency, locale),
+                formatMoney(budget.remaining.toBigDecimal(), group.currency, locale)))
+            if (owner) {
+                LedgerButton(R.string.ledger_edit_budget, { editorId = budget.id }, !state.busy)
+                LedgerButton(R.string.ledger_delete_budget, { deleteId = budget.id }, !state.busy)
+            }
+        }
+    }
+    if (state.moreBudgets) LedgerButton(R.string.ledger_load_more, { viewModel.loadBudgets(group.id, reset = false) }, !state.busy)
+
+    editorId?.let { id ->
+        val budget = budgets.firstOrNull { it.id == id }
+        if (id == 0L || budget != null) BudgetEditor(group, budget, onDismiss = { editorId = null }) { payload ->
+            editorId = null
+            viewModel.saveBudget(group.id, budget, payload)
+        }
+    }
+    budgets.firstOrNull { it.id == deleteId }?.let { budget ->
+        SEModal(
+            title = stringResource(R.string.ledger_delete_budget),
+            onDismissRequest = { deleteId = null },
+            actions = { LedgerButton(R.string.ledger_confirm, { deleteId = null; viewModel.deleteBudget(group.id, budget) }) },
+        ) { SEText(categoryLabel(budget.category)) }
+    }
+}
+
+@Composable
+private fun BudgetEditor(group: GroupDTO, budget: BudgetDTO?, onDismiss: () -> Unit, onSave: (BudgetRequest) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val today = LocalDate.now()
+    var category by rememberSaveable { mutableStateOf(LedgerCategory.entries.firstOrNull { it.value == budget?.category } ?: LedgerCategory.All) }
+    var from by rememberSaveable { mutableStateOf(budget?.from ?: today.toString()) }
+    var to by rememberSaveable { mutableStateOf(budget?.to ?: today.plusMonths(1).toString()) }
+    var input by rememberSaveable { mutableStateOf(budget?.amount?.let {
+        BigDecimal(it).movePointLeft(Currency.getInstance(group.currency).defaultFractionDigits).toPlainString()
+    }.orEmpty()) }
+    val amount = parseMinorUnits(input, group.currency, locale)?.takeIf { it > 0 }
+    val validDates = runCatching {
+        val start = LocalDate.parse(from)
+        val end = LocalDate.parse(to)
+        start.year in 1..9999 && end.year in 1..9999 && end > start && end <= start.plusDays(366)
+    }.getOrDefault(false)
+    SEModal(
+        title = stringResource(if (budget == null) R.string.ledger_add_budget else R.string.ledger_edit_budget),
+        onDismissRequest = onDismiss,
+        actions = {
+            LedgerButton(R.string.ledger_confirm, { amount?.let { onSave(BudgetRequest(category.value, from, to, it)) } },
+                amount != null && validDates)
+        },
+    ) {
+        SESelect(stringResource(R.string.ledger_category), LedgerCategory.entries, category,
+            { category = it }, { stringResource(it.label) })
+        LedgerField(R.string.ledger_date_from, from, { from = it }, true)
+        LedgerField(R.string.ledger_date_to, to, { to = it }, true)
+        SETextField(input, { input = it }, Modifier.fillMaxWidth(), labelText = stringResource(R.string.expense_amount),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    }
+}
+
+@Composable
+private fun categoryLabel(value: String): String =
+    stringResource((LedgerCategory.entries.firstOrNull { it.value == value } ?: LedgerCategory.Other).label)
