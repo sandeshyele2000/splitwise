@@ -1595,7 +1595,7 @@
         ],
         "operationId": "createBudget",
         "summary": "Create a group or category budget",
-        "description": "Owner only. Category defaults to all (whole group). Range is 1\u2013366 days. Exact duplicates of group/category/from/to return 409; different and overlapping ranges may coexist. Progress uses current expenses and the budget's own range, excluding settlements.",
+        "description": "Owner only. Category defaults to all (whole group). Range is 1–366 days. Exact duplicates of group/category/from/to return 409; different and overlapping ranges may coexist. Progress uses current expenses and the budget's own range, excluding settlements.",
         "responses": {
           "201": {
             "description": "Successful response",
@@ -1927,6 +1927,79 @@
           }
         }
       }
+    },
+    "/api/me/analytics": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get personal cross-group analytics",
+        "description": "Only the authenticated user and current memberships. From inclusive, to exclusive, at most 366 days. Date range applies to allocated-share category/calendar totals. All-time shares and outstanding balances include all dates. Currencies remain separate; owed and receivable sum group balances separately.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalAnalytics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "400": {
+            "description": "Invalid date range"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "operationId": "getPersonalAnalytics"
+      }
+    },
+    "/api/gamification/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get first-action milestones",
+        "description": "Server-backed milestone XP: first recorded expense 20, first recorded settlement 30. Levels begin at 0, 20 and 50 XP. Each milestone awards once, independent of amount or repeat count. Deleting or undoing all qualifying sources revokes that milestone. Existing ledger history is backfilled. No streaks.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneProgression"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "operationId": "getMyMilestones"
+      }
     }
   },
   "components": {
@@ -2031,7 +2104,7 @@
             "format": "password",
             "minLength": 1,
             "maxLength": 128,
-            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
+            "description": "Must contain 12–128 UTF-8 bytes, which may differ from the character count.",
             "writeOnly": true
           }
         },
@@ -2056,7 +2129,7 @@
             "format": "password",
             "minLength": 1,
             "maxLength": 128,
-            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
+            "description": "Must contain 12–128 UTF-8 bytes, which may differ from the character count.",
             "writeOnly": true
           }
         },
@@ -2269,7 +2342,7 @@
               {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
               }
             ],
             "description": "POST defaults to the current UTC date. PUT preserves the existing date when omitted. Explicit nulls and empty strings are rejected."
@@ -2361,7 +2434,7 @@
           "expenseDate": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "category": {
             "$ref": "#/components/schemas/Category"
@@ -2553,12 +2626,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "amount": {
             "type": "string",
@@ -2609,12 +2682,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "categories": {
             "type": "array",
@@ -2656,12 +2729,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "previousTotal": {
             "type": "string",
@@ -2809,12 +2882,12 @@
               "from": {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
               },
               "to": {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
               },
               "interval": {
                 "type": "string",
@@ -2866,12 +2939,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "amount": {
             "type": "integer",
@@ -2918,12 +2991,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "amount": {
             "type": "string",
@@ -3024,12 +3097,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "settlementCount": {
             "type": "integer",
@@ -3091,12 +3164,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "available": {
             "type": "boolean"
@@ -3128,12 +3201,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
           },
           "interval": {
             "type": "string",
@@ -3344,6 +3417,176 @@
             "description": "Opaque cursor; null when there are no more rows."
           }
         }
+      },
+      "PersonalDay": {
+        "type": "object",
+        "required": [
+          "day",
+          "amount",
+          "expenseCount"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          },
+          "expenseCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "PersonalCategory": {
+        "type": "object",
+        "required": [
+          "category",
+          "amount"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          }
+        }
+      },
+      "CurrencyAnalytics": {
+        "type": "object",
+        "required": [
+          "currency",
+          "groups",
+          "totalSpent",
+          "periodSpent",
+          "receivable",
+          "owed",
+          "spendingByCategory",
+          "spendingByDay"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "integer"
+          },
+          "totalSpent": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          },
+          "periodSpent": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          },
+          "receivable": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          },
+          "owed": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Exact amount in currency minor units."
+          },
+          "spendingByCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalCategory"
+            }
+          },
+          "spendingByDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalDay"
+            }
+          }
+        }
+      },
+      "PersonalAnalytics": {
+        "type": "object",
+        "required": [
+          "userId",
+          "from",
+          "to",
+          "currencies"
+        ],
+        "properties": {
+          "userId": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyAnalytics"
+            }
+          }
+        }
+      },
+      "MilestoneAchievement": {
+        "type": "object",
+        "required": [
+          "id",
+          "xp",
+          "unlocked"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "first_expense",
+              "first_settlement"
+            ]
+          },
+          "xp": {
+            "type": "integer"
+          },
+          "unlocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MilestoneProgression": {
+        "type": "object",
+        "required": [
+          "xp",
+          "level",
+          "nextLevelXp",
+          "achievements"
+        ],
+        "properties": {
+          "xp": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "nextLevelXp": {
+            "type": "integer",
+            "nullable": true
+          },
+          "achievements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MilestoneAchievement"
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -3375,10 +3618,10 @@
         "schema": {
           "type": "string",
           "format": "date",
-          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          "description": "Calendar date YYYY-MM-DD, years 0001–9999."
         },
         "example": "2026-12-01",
-        "description": "Inclusive date. The range must contain 1\u2013366 calendar days."
+        "description": "Inclusive date. The range must contain 1–366 calendar days."
       },
       "To": {
         "name": "to",
@@ -3387,7 +3630,7 @@
         "schema": {
           "type": "string",
           "format": "date",
-          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
+          "description": "Calendar date YYYY-MM-DD, years 0001–9999."
         },
         "example": "2026-12-09",
         "description": "Exclusive date, after from. Balance history cannot extend beyond tomorrow's UTC date."

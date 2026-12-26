@@ -19,6 +19,8 @@ func (api *API) routes() http.Handler {
 	api.registerAnalyticsRoutes(mux)
 	api.registerBudgetRoutes(mux)
 	api.registerSettlementRoutes(mux)
+	mux.HandleFunc("GET /api/gamification/me", api.authenticated(api.progressionHandler))
+	mux.HandleFunc("GET /api/me/analytics", api.authenticated(api.personalAnalyticsHandler))
 	mux.HandleFunc("GET /api/transactions", api.authenticated(api.listTransactionsHandler))
 
 	mux.HandleFunc("/", func(res http.ResponseWriter, req *http.Request) {

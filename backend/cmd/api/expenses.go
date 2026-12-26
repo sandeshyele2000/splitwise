@@ -12,6 +12,7 @@ import (
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
 	"split-wise/internal/httputil"
+	"split-wise/internal/progression"
 
 	"gorm.io/gorm"
 )
@@ -127,6 +128,9 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		deltas := make(map[uint]int64)
 		expenseDeltas(deltas, record, 1)
 		if err := appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_created", deltas); err != nil {
+			return nil, err
+		}
+		if err := progression.Grant(tx, record.CreatedBy, record.ID, "expense"); err != nil {
 			return nil, err
 		}
 		if key != "" {
@@ -251,6 +255,9 @@ func (api *API) deleteExpenseHandler(res http.ResponseWriter, req *http.Request)
 			return nil, err
 		}
 		if err := canEditExpense(tx, req, g, record); err != nil {
+			return nil, err
+		}
+		if err := progression.Revoke(tx, record.ID, "expense"); err != nil {
 			return nil, err
 		}
 		if err := tx.Delete(record).Error; err != nil {
