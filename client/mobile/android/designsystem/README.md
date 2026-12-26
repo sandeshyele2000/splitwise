@@ -16,11 +16,15 @@ The library uses Material 3 internally. Consumers use `SETheme`, `SESpacing`, `S
 
 ## Components
 
-- `SEButton`: primary, secondary, danger and text; enabled, disabled and loading; optional activation haptic.
+- `SEButton`: primary, secondary, danger and text styles, with `SEButtonColor.Primary`, `Secondary`, or `Tertiary` theme colors. Supports enabled, disabled and loading states and optional activation haptics. Raised buttons use a 6 dp depth by default.
 - `SEText` and `SETextField`: theme typography and accessible text entry.
+- `SEDatePickerDialog`: a themed calendar with configurable year range and UTC-midnight date values.
 - `SESelect`: a scrollable single-choice bottom sheet with the current selection highlighted.
 - `SECheckbox` and `SESwitch`: accessible toggles with optional labels.
-- `SECard`, `SEIcon`, `SEIconButton`, `SEDivider`, `SEProgressIndicator`.
+- `SECard`: flat surfaces with optional click handling and focus feedback.
+- `SETabs`: scrollable horizontal tabs with caller-owned selection and disabled states.
+- `SEBarChart`: labeled horizontal bars with fractions from zero to one and caller-formatted values.
+- `SEIcon`, `SEIconButton`, `SEDivider`, `SEProgressIndicator`.
 - `SETopBar`, `SEBottomBar`, `SEScaffold`: reusable layout; navigation keys and callbacks belong to the host.
 - `SEBottomSheet`: native modal focus, scrim, Back and drag handling. Its content receives an animated `dismiss` callback.
 
@@ -95,9 +99,25 @@ SEModal(
 
 `SETopBar(left = { ... }, center = { ... }, right = { ... })` accepts arbitrary composable content. The center is screen-centered, with symmetric space reserved for the larger side, so unequal side actions cannot overlap it. Side slots are width-constrained and mirrored in RTL. The original title/onBack/actions overload remains supported.
 
-`SEBottomBar` uses raised, outlined selection pills, fixed hit targets, tab semantics and selection haptics. Set `showLabels = false` for icons with accessible names, or `enabled = false` on an individual `SENavigationItem`. Selecting the current tab does not fire another selection event. All styling follows the active theme tokens.
+`SEBottomBar` uses filled selection pills, fixed hit targets, tab semantics and selection haptics. Set `showLabels = false` for icons with accessible names, or `enabled = false` on an individual `SENavigationItem`. Selecting the current tab does not fire another selection event. All styling follows the active theme tokens.
 
 Set `elevated = false` on `SEButton` or `SEIconButton` for a flat face with standard bounded ripple feedback instead of a raised edge/depth translation. The default is `true` for source compatibility. Click handling, disabled/loading semantics and haptics are independent of elevation. Text-style buttons stay flat.
+
+## Horizontal tabs
+
+`SETabs` scrolls horizontally when its items exceed the available width. Supply unique keys and a selected key present in the list. The host owns selection and the content displayed below the tabs. Empty lists render no tabs.
+
+```kotlin
+SETabs(
+    items = listOf(
+        SETabItem("expenses", "Expenses"),
+        SETabItem("balances", "Balances"),
+        SETabItem("settlements", "Settlements"),
+    ),
+    selected = selectedTab,
+    onSelect = { selectedTab = it },
+)
+```
 
 ## Shared screen
 
@@ -136,3 +156,45 @@ SEFTUJ(
     TargetView()
 }
 ```
+
+## Button colors and action sheets
+
+Button appearance follows the action's role. Keep one dominant action in each screen or dialog.
+
+| Use | Treatment | Examples |
+| --- | --- | --- |
+| Commit or continuation | Raised, filled primary | Sign in, Create group, Review expense, Save |
+| Peer navigation choices | Raised, blue outlined | Create group and Add expense in the FAB sheet |
+| Compact inline commit | Flat, filled primary | Add the selected member inside a result card |
+| Prominent navigation | Blue filled, flat inside a screen or raised as a FAB | View groups, View history, Add |
+| Supporting picker | Flat, neutral outlined | Choose a date |
+| Routine action | Flat, neutral text | Cancel, Dismiss, Edit, Manage members, Load more |
+| Destructive action | Red text to open confirmation, raised red fill to confirm | Delete, Remove, Undo settlement, Discard draft |
+
+`SEButtonStyle.Primary` is filled, `Secondary` is outlined, and `Text` is transparent. `elevated` controls raised depth for filled and outlined buttons. Text buttons stay flat. The default filled color is the theme primary, while default text and outlined labels use neutral `onSurface`. `Primary` labels render uppercase using the active locale; secondary, text and danger variants preserve their supplied casing.
+
+`SEButtonColor.Danger` gives a text or outlined action an explicit destructive foreground. `SEButtonStyle.Danger` provides the final filled destructive action. Use `SEButtonColor.Secondary` for prominent navigation and exploration. Explicit accent colors also tint outlined borders and lower edges. Tertiary highlights remain available for feature-specific uses. Routine controls retain neutral labels. Green primary fills identify commit and continuation actions.
+
+`SEFab` presents multiple actions as equally weighted blue outlined navigation choices in two columns. An odd final action retains one column's width. Long lists scroll within the sheet. A single action runs directly.
+
+## Returning to the top
+
+Pass `scrollToTop = rememberSEScrollToTopAction(scrollState)` to `SEScreen`. The helper supports `ScrollState` and `LazyListState`, shows the compact top-bar action after scrolling, and animates back to the beginning. With a custom `topBar` slot, the host can use the returned action in its own controls.
+
+## Illustrations
+
+`SEIllustration(painter, contentDescription)` displays artwork without tinting or cropping. Its default size uses `SETheme.dimensions.illustration`; `illustrationCompact` and `illustrationHero` support greeting cards and welcome layouts. All three dimensions support theme overrides. The painter remains owned by the consumer, keeping app mascot resources outside the library. Use a null description for decorative artwork beside explanatory text. Storybook provides size, description and light/dark controls.
+
+`animateEntrance = true` adds a short fade using the shared motion duration and Compose's system animation-duration support. It does not loop or block interactions. This is native Compose animation; a Rive asset/runtime is not included.
+
+## Calendar
+
+`SECalendar` is a controlled, collapsible month/week calendar. Consumers supply the selected date, expansion state and callbacks. Previous/next controls move by month or week; toggling modes preserves selection and triggers no fetching. `minDate` and `maxDate` disable out-of-range dates and navigation. Optional `activeDays` support recorded-activity highlighting without owning any data source.
+
+The grid follows the locale's first weekday and announces full dates and selection. It keeps minimum touch-target widths and scrolls horizontally on narrow surfaces. Height transitions use shared motion tokens and system animation duration. A centered, borderless up/down chevron matches the side navigation icons and rotates with expansion. No extra gap is added between the date grid and its toggle. A single compact selection highlight slides between fixed date targets, with animated foreground colors. The visible highlight defaults to 36 dp with the theme’s extra-small corners, while each date retains its minimum 48 dp touch area. Override `calendarSelection` and `calendarSelectionMillis` through theme tokens to adjust its size and motion. `SEMonthCalendar` remains available as the reusable month-only grid. Storybook previews both modes, with light/dark and font-scale controls.
+
+`SEButton.contentPadding` supports compact contents such as calendar dates while retaining the shared minimum button height. Its default remains unchanged.
+
+## Floating actions
+
+`SEFab` uses a raised blue plus icon with an accessible label. Multiple actions still open the labeled two-column sheet. `SEScreen` places an elevated, borderless Scroll to top icon above the FAB, including with a custom top bar. Screens with floating actions reserve `floatingActionsInset` at the end of their content.

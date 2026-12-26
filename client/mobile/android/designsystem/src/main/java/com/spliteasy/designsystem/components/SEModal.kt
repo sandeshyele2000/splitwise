@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.spliteasy.designsystem.R
@@ -57,7 +58,13 @@ fun SEModal(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SESpacing.medium)) {
                 SEText(title, modifier = Modifier.weight(1f), style = SETheme.typography.headlineSmall)
                 if (showCloseButton) SEIconButton(
-                    painterResource(R.drawable.se_ic_close), stringResource(R.string.se_close), onDismissRequest,
+                    painter = painterResource(R.drawable.se_ic_close),
+                    contentDescription = stringResource(R.string.se_close),
+                    onClick = onDismissRequest,
+                    elevated = false,
+                    outlined = false,
+                    size = 36.dp,
+                    iconSize = 20.dp,
                 )
             }
             Column(

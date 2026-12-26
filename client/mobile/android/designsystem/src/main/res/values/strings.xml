@@ -6,4 +6,15 @@
     <string name="se_carousel_previous">Previous</string>
     <string name="se_carousel_next">Next</string>
     <string name="se_carousel_done">Done</string>
+    <string name="se_confirm">Confirm</string>
+    <string name="se_cancel">Cancel</string>
+    <string name="se_scroll_to_top">Scroll to top</string>
+    <string name="se_calendar_activity">%1$s, recorded expenses</string>
+    <string name="se_calendar_date">%1$s</string>
+    <string name="se_calendar_previous_month">Previous month</string>
+    <string name="se_calendar_next_month">Next month</string>
+    <string name="se_calendar_previous_week">Previous week</string>
+    <string name="se_calendar_next_week">Next week</string>
+    <string name="se_calendar_week_view">Week view</string>
+    <string name="se_calendar_month_view">Month view</string>
 </resources>

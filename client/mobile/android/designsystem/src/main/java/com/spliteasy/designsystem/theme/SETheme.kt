@@ -22,20 +22,20 @@ data class SEFeedbackColors(
 )
 
 private val LightFeedback = SEFeedbackColors(
-    success = Color(0xFF246A3B),
-    successContainer = Color(0xFFDCF3DF),
-    onSuccessContainer = Color(0xFF12371E),
-    warning = Color(0xFF795900),
-    warningContainer = Color(0xFFFFEDB4),
-    onWarningContainer = Color(0xFF352600),
+    success = Color(0xFF3C7800),
+    successContainer = Color(0xFFD7FFB8),
+    onSuccessContainer = Color(0xFF173800),
+    warning = Color(0xFF785900),
+    warningContainer = Color(0xFFFFF5CC),
+    onWarningContainer = Color(0xFF493600),
 )
 private val DarkFeedback = SEFeedbackColors(
-    success = Color(0xFF9DDBAA),
-    successContainer = Color(0xFF1E4F2B),
-    onSuccessContainer = Color(0xFFD3F4D9),
-    warning = Color(0xFFEBC65C),
-    warningContainer = Color(0xFF554100),
-    onWarningContainer = Color(0xFFFFEDB4),
+    success = Color(0xFF89E219),
+    successContainer = Color(0xFF284A19),
+    onSuccessContainer = Color(0xFFD7FFB8),
+    warning = Color(0xFFFFC800),
+    warningContainer = Color(0xFF4D401C),
+    onWarningContainer = Color(0xFFFFF5CC),
 )
 
 private val LocalFeedbackColors = staticCompositionLocalOf { LightFeedback }

@@ -7,7 +7,7 @@ android {
     namespace = "com.spliteasy.designsystem"
     compileSdk { version = release(37) }
     defaultConfig {
-        minSdk = 23
+        minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

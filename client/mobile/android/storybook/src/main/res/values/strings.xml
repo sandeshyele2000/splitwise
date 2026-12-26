@@ -73,6 +73,9 @@
     <string name="story_bottom_bar">Tab selection and selection feedback.</string>
     <string name="story_top_bar">Title, Back action and icon button.</string>
     <string name="story_icon">An icon using the active theme.</string>
+    <string name="story_illustration">Untinted artwork with theme sizes. Check light/dark surfaces and decorative accessibility.</string>
+    <string name="illustration_size">Illustration size</string>
+    <string name="illustration_description">Announce image description</string>
     <string name="story_icon_button">Accessible icon-only action with tactile feedback.</string>
     <string name="story_progress">Indeterminate progress in the active theme.</string>
     <string name="story_divider">Shared separator color.</string>
@@ -120,4 +123,17 @@
     <string name="story_fab">Floating button that opens a sheet of configured actions.</string>
     <string name="fab_new_group">New group</string>
     <string name="fab_new_expense">Add expense</string>
+    <string name="story_tabs">Horizontal tabs with a selection indicator, scrolling, and disabled states.</string>
+    <string name="button_color">Button color</string>
+    <string name="color_primary">Brand default</string>
+    <string name="color_secondary">Supporting accent</string>
+    <string name="color_tertiary">Highlight accent</string>
+    <string name="story_bar_chart">Labeled horizontal bars with formatted values and proportional lengths.</string>
+    <string name="chart_food">Food</string>
+    <string name="chart_transport">Transport</string>
+    <string name="chart_other">Other</string>
+    <string name="color_danger">Destructive</string>
+    <string name="story_calendar">Collapsible month/week calendar with locale-aware dates, navigation and selection.</string>
+    <string name="illustration_motion">Entrance animation</string>
+    <string name="calendar_month_mode">Expanded month view</string>
 </resources>

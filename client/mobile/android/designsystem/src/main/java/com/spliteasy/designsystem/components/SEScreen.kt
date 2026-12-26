@@ -2,6 +2,8 @@ package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +14,10 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.spliteasy.designsystem.theme.SESpacing
+import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.theme.SETheme
 
 /** Screen chrome only. Loading remains owned by the host; entry/resume never calls onRefresh. */
@@ -27,6 +33,7 @@ fun SEScreen(
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
     floatingActionButton: @Composable () -> Unit = {},
+    scrollToTop: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val refreshState = rememberPullToRefreshState()
@@ -36,7 +43,23 @@ fun SEScreen(
             if (topBar != null) topBar() else SETopBar(title, onBack = onBack, actions = actions)
         },
         bottomBar = bottomBar,
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            ) {
+                if (scrollToTop != null) {
+                    SEIconButton(
+                        painterResource(R.drawable.se_ic_arrow_up),
+                        stringResource(R.string.se_scroll_to_top),
+                        scrollToTop,
+                        elevated = true,
+                        outlined = false,
+                    )
+                }
+                floatingActionButton()
+            }
+        },
     ) { padding ->
         val refreshModifier = if (onRefresh == null) Modifier else Modifier.pullToRefresh(
             isRefreshing = isRefreshing,

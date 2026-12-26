@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.spliteasy.designsystem.R
@@ -80,14 +81,20 @@ fun SETopBar(
         modifier = modifier,
         left = {
             if (onBack != null) SEIconButton(
-                painterResource(R.drawable.se_ic_back), stringResource(R.string.se_back), onBack, elevated = false,
+                painter = painterResource(R.drawable.se_ic_back),
+                contentDescription = stringResource(R.string.se_back),
+                onClick = onBack,
+                elevated = false,
+                outlined = false,
+                size = 36.dp,
+                iconSize = 20.dp,
             )
         },
         center = {
             SEText(
                 title,
                 textAlign = TextAlign.Center,
-                style = SETheme.typography.headlineSmall,
+                style = SETheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -1,7 +1,6 @@
 package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,11 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.rememberSEHapticFeedback
-import com.spliteasy.designsystem.theme.SEDimensions
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -36,8 +35,7 @@ fun SECard(
     if (onClick == null) {
         Column(
             modifier = modifier
-                .background(SETheme.colors.surfaceContainerLowest, shape)
-                .border(SEDimensions.border, SETheme.colors.outlineVariant, shape),
+                .background(SETheme.colors.surfaceContainerLowest, shape),
         ) { body() }
     } else {
         SEPressable(
@@ -49,10 +47,10 @@ fun SECard(
             },
             enabled = enabled,
             face = if (enabled) SETheme.colors.surfaceContainerLowest else SETheme.colors.surfaceContainerHighest,
-            edge = SETheme.colors.outlineVariant,
-            border = SETheme.colors.outlineVariant,
+            edge = Color.Transparent,
+            border = Color.Transparent,
             shape = shape,
-            depth = SEDimensions.cardDepth,
+            depth = SESpacing.none,
             modifier = modifier,
             contentAlignment = Alignment.TopStart,
             content = body,

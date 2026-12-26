@@ -32,7 +32,7 @@ data class SESpacingTokens(
 data class SEDimensionTokens(
     val touchTarget: Dp = 48.dp,
     val buttonHeight: Dp = 52.dp,
-    val buttonDepth: Dp = 4.dp,
+    val buttonDepth: Dp = 6.dp,
     val cardDepth: Dp = 2.dp,
     val border: Dp = 2.dp,
     val focusBorder: Dp = 3.dp,
@@ -51,9 +51,16 @@ data class SEDimensionTokens(
     val switchTravel: Dp = 20.dp,
     val tooltipMaxWidth: Dp = 320.dp,
     val tooltipMaxHeight: Dp = 320.dp,
+    val illustrationCompact: Dp = 88.dp,
+    val illustration: Dp = 144.dp,
+    val illustrationHero: Dp = 216.dp,
+    val fab: Dp = 56.dp,
+    val floatingActionsInset: Dp = 144.dp,
+    val calendarSelection: Dp = 36.dp,
 ) {
     init {
-        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(calendarSelection > 0.dp && calendarSelection <= touchTarget) { "Keep the calendar highlight within its touch target" }
         require(touchTarget >= 48.dp && buttonHeight >= touchTarget) { "Keep interactive targets at least 48 dp" }
     }
 }
@@ -66,11 +73,12 @@ data class SEMotionTokens(
     val easing: Easing = FastOutSlowInEasing,
     val buttonShineMillis: Int = 650,
     val navigationSlideMillis: Int = 260,
+    val calendarSelectionMillis: Int = 220,
 ) {
     init {
         require(
             minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 &&
-                buttonShineMillis >= 0 && navigationSlideMillis >= 0,
+                buttonShineMillis >= 0 && navigationSlideMillis >= 0 && calendarSelectionMillis >= 0,
         )
     }
 }

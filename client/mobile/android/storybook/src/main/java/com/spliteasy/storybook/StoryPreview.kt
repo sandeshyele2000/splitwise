@@ -38,6 +38,7 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             options.text, onActivate, enabled = options.enabled, loading = options.loading,
             style = options.style, modifier = Modifier.fillMaxWidth(), elevated = options.elevated,
             shine = options.shine,
+            color = options.buttonColor,
             hapticFeedback = when (options.haptic) {
                 HapticChoice.Tap -> HapticFeedbackType.VirtualKey
                 HapticChoice.None -> null
@@ -89,6 +90,30 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
         }
         ComponentStory.BottomSheet -> SheetPreview(options, onActivate)
         ComponentStory.Modal -> ModalPreview(options, onActivate)
+        ComponentStory.BarChart -> SEBarChart(
+            items = listOf(
+                SEBarChartItem(stringResource(R.string.chart_food), .5f, "50%"),
+                SEBarChartItem(stringResource(R.string.chart_transport), .3f, "30%"),
+                SEBarChartItem(stringResource(R.string.chart_other), .2f, "20%"),
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ComponentStory.Tabs -> {
+            val labels = listOf(
+                stringResource(R.string.components),
+                stringResource(R.string.foundations),
+                stringResource(R.string.more_tab),
+            )
+            SETabs(
+                items = labels.mapIndexed { index, label ->
+                    SETabItem(index, label, enabled = index != 2 || !options.disableLastTab)
+                },
+                selected = options.selection,
+                enabled = options.enabled,
+                onSelect = { onChange(options.copy(selection = it)); onActivate() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         ComponentStory.BottomBar -> ExampleBottomBar(options, onChange, onActivate)
         ComponentStory.TopBar -> SETopBar(
             left = {
@@ -105,6 +130,27 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             },
         )
         ComponentStory.Icon -> SEIcon(primaryIcon, options.text)
+        ComponentStory.Calendar -> {
+            var selected by rememberSaveable { mutableStateOf("2026-12-10") }
+            SECalendar(
+                selectedDate = java.time.LocalDate.parse(selected),
+                onDateSelected = { selected = it.toString(); onActivate() },
+                expanded = options.interactive,
+                onExpandedChange = { onChange(options.copy(interactive = it)) },
+                activeDays = setOf(java.time.LocalDate.of(2026, 12, 10), java.time.LocalDate.of(2026, 12, 15)),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        ComponentStory.Illustration -> SEIllustration(
+            painterResource(R.drawable.sample_illustration),
+            contentDescription = options.text.takeIf { options.showLabel },
+            animateEntrance = options.interactive,
+            size = when (options.selection) {
+                0 -> SETheme.dimensions.illustrationCompact
+                2 -> SETheme.dimensions.illustrationHero
+                else -> SETheme.dimensions.illustration
+            },
+        )
         ComponentStory.IconButton -> SEIconButton(primaryIcon, options.text, onActivate, enabled = options.enabled, elevated = options.elevated)
         ComponentStory.Progress -> SEProgressIndicator()
         ComponentStory.Divider -> SEDivider(modifier = Modifier.fillMaxWidth())

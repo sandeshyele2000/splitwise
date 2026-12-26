@@ -68,7 +68,7 @@ fun <T> SEBottomBar(
                     role = Role.Tab,
                     face = if (isSelected) colors.primaryContainer else Color.Transparent,
                     edge = Color.Transparent,
-                    border = if (isSelected) colors.primary else Color.Transparent,
+                    border = Color.Transparent,
                     shape = SETheme.shapes.medium,
                     depth = SESpacing.none,
                 ) {

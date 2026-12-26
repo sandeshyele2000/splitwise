@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.rememberSEHapticFeedback
 import com.spliteasy.designsystem.theme.SEDimensions
@@ -99,6 +100,9 @@ fun SEBottomSheet(
                     onClick = dismiss,
                     enabled = !dismissing,
                     elevated = false,
+                    outlined = false,
+                    size = 36.dp,
+                    iconSize = 20.dp,
                 )
             }
             content(dismiss)

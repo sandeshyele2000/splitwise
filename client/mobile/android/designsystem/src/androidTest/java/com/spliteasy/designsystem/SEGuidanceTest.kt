@@ -78,12 +78,12 @@ class SEGuidanceTest {
             }
         }
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 of 2")).assertIsDisplayed()
-        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Next", ignoreCase = true).performClick()
         compose.onNodeWithText("Second page").assertIsDisplayed()
-        compose.onNodeWithText("Previous").performClick()
+        compose.onNodeWithText("Previous", ignoreCase = true).performClick()
         compose.onNodeWithText("First page").assertIsDisplayed()
-        compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Next", ignoreCase = true).performClick()
+        compose.onNodeWithText("Done", ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(1, finished) }
     }
 
@@ -119,9 +119,9 @@ class SEGuidanceTest {
             }
         }
         compose.onNodeWithText("Start here").assertIsDisplayed()
-        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Next", ignoreCase = true).performClick()
         compose.onNodeWithText("Second instruction").assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Done", ignoreCase = true).performClick()
         compose.onNodeWithText("Second instruction").assertDoesNotExist()
         compose.onNodeWithText("Target view").assertIsDisplayed()
         compose.runOnIdle { assertEquals(1, finished) }

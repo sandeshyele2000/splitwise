@@ -25,16 +25,16 @@ class StorybookTest {
         compose.onNodeWithText("Controls").performClick()
         compose.onNodeWithText("Loading").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Close").performClick()
-        compose.onNodeWithText("Make something delightful.").assertIsNotEnabled()
+        compose.onNodeWithText("Make something delightful.", ignoreCase = true).assertIsNotEnabled()
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithText("Make something delightful.").assertIsNotEnabled()
+        compose.onNodeWithText("Make something delightful.", ignoreCase = true).assertIsNotEnabled()
     }
 
     @Test
     fun interactionInPreviewUpdatesControlSheet() {
         compose.onNodeWithContentDescription("Search components").performTextInput("SECheckbox")
         compose.onNode(hasText("SECheckbox") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
-        compose.onNodeWithText("Make something delightful.").performClick().assertIsOn()
+        compose.onNodeWithText("Make something delightful.", ignoreCase = true).performClick().assertIsOn()
         compose.onNodeWithText("Controls").performClick()
         compose.onNodeWithText("Checked").performScrollTo().assertIsOn()
     }

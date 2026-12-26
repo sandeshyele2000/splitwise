@@ -3,6 +3,7 @@ package com.spliteasy.storybook
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEButtonColor
 
 enum class ComponentStory(val title: String, val description: Int) {
     Button("SEButton", R.string.story_button),
@@ -16,8 +17,12 @@ enum class ComponentStory(val title: String, val description: Int) {
     BottomSheet("SEBottomSheet", R.string.story_sheet),
     Modal("SEModal", R.string.story_modal),
     BottomBar("SEBottomBar", R.string.story_bottom_bar),
+    Tabs("SETabs", R.string.story_tabs),
+    BarChart("SEBarChart", R.string.story_bar_chart),
     TopBar("SETopBar", R.string.story_top_bar),
     Icon("SEIcon", R.string.story_icon),
+    Illustration("SEIllustration", R.string.story_illustration),
+    Calendar("SECalendar", R.string.story_calendar),
     IconButton("SEIconButton", R.string.story_icon_button),
     Progress("SEProgressIndicator", R.string.story_progress),
     Divider("SEDivider", R.string.story_divider),
@@ -70,6 +75,7 @@ data class StoryOptions(
     val disableLastTab: Boolean = false,
     val elevated: Boolean = true,
     val shine: Boolean = false,
+    val buttonColor: SEButtonColor = SEButtonColor.Primary,
 ) {
     companion object {
         val Saver = listSaver<StoryOptions, Any>(
@@ -78,7 +84,7 @@ data class StoryOptions(
                     it.interactive, it.showLabel, it.style.ordinal, it.textRole.ordinal,
                     it.alignment.ordinal, it.selection, it.haptic.ordinal,
                     it.showLeft, it.showRight, it.customCenter, it.dismissOnBack, it.dismissOnOutside,
-                    it.showClose, it.extraTab, it.disableLastTab, it.elevated, it.shine)
+                    it.showClose, it.extraTab, it.disableLastTab, it.elevated, it.shine, it.buttonColor.ordinal)
             },
             restore = {
                 StoryOptions(it[0] as String, it[1] as Boolean, it[2] as Boolean, it[3] as Boolean,
@@ -89,7 +95,8 @@ data class StoryOptions(
                     (it.getOrNull(15) as? Boolean) ?: false, (it.getOrNull(16) as? Boolean) ?: true,
                     (it.getOrNull(17) as? Boolean) ?: true, (it.getOrNull(18) as? Boolean) ?: true,
                     (it.getOrNull(19) as? Boolean) ?: false, (it.getOrNull(20) as? Boolean) ?: false,
-                    (it.getOrNull(21) as? Boolean) ?: true, (it.getOrNull(22) as? Boolean) ?: false)
+                    (it.getOrNull(21) as? Boolean) ?: true, (it.getOrNull(22) as? Boolean) ?: false,
+                    SEButtonColor.entries[(it.getOrNull(23) as? Int) ?: 0])
             },
         )
     }

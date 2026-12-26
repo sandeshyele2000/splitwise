@@ -57,7 +57,7 @@ class SEChromeTest {
         assertEquals(bar.center.x, center.center.x, 1f)
         compose.onNodeWithText("Left").performClick().assertIsOn()
         compose.onNode(hasSetTextAction()).performTextInput("Search")
-        compose.onNodeWithText("Right").performClick()
+        compose.onNodeWithText("Right", ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(1, actions) }
     }
 
@@ -104,7 +104,7 @@ class SEChromeTest {
             }
         }
         Espresso.pressBack()
-        compose.onNodeWithText("Confirm").performClick()
+        compose.onNodeWithText("Confirm", ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(0, dismissals)
             assertEquals(1, confirmations)

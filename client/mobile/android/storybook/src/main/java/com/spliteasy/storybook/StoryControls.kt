@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SECheckbox
 import com.spliteasy.designsystem.components.SEDivider
 import com.spliteasy.designsystem.components.SESelect
@@ -35,19 +36,35 @@ fun StoryControls(
             onTextScaleChange, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
         SEDivider()
 
-        if (story !in setOf(ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar)) {
+        if (story !in setOf(ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.BarChart, ComponentStory.Calendar)) {
             SETextField(options.text, { onChange(options.copy(text = it)) },
                 labelText = stringResource(R.string.content_label),
                 modifier = Modifier.fillMaxWidth(), singleLine = false)
         }
         if (story in setOf(ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
-                ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.TopBar)) {
+                ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.TopBar)) {
             SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.enabled))
         }
         if (story == ComponentStory.Button || story == ComponentStory.IconButton) {
             SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
         }
         when (story) {
+            ComponentStory.Calendar -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.calendar_month_mode))
+            ComponentStory.Illustration -> {
+                SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.illustration_motion))
+                val sizes = listOf(
+                    stringResource(R.string.option_small),
+                    stringResource(R.string.option_medium),
+                    stringResource(R.string.option_large),
+                )
+                SESelect(
+                    stringResource(R.string.illustration_size), sizes.indices.toList(), options.selection,
+                    { onChange(options.copy(selection = it)) }, { sizes[it] },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) },
+                    label = stringResource(R.string.illustration_description))
+            }
             ComponentStory.Snackbar -> {
                 SECheckbox(options.error, { onChange(options.copy(error = it)) }, label = stringResource(R.string.show_error))
                 SECheckbox(options.showRight, { onChange(options.copy(showRight = it)) }, label = stringResource(R.string.show_snackbar_action))
@@ -71,6 +88,21 @@ fun StoryControls(
                 SECheckbox(options.showLeft, { onChange(options.copy(showLeft = it)) }, label = stringResource(R.string.show_left_slot))
             }
             ComponentStory.Button -> {
+                SESelect(
+                    stringResource(R.string.button_color),
+                    SEButtonColor.entries,
+                    options.buttonColor,
+                    { onChange(options.copy(buttonColor = it)) },
+                    { color ->
+                        stringResource(when (color) {
+                            SEButtonColor.Primary -> R.string.color_primary
+                            SEButtonColor.Secondary -> R.string.color_secondary
+                            SEButtonColor.Tertiary -> R.string.color_tertiary
+                            SEButtonColor.Danger -> R.string.color_danger
+                        })
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 SECheckbox(options.shine, { onChange(options.copy(shine = it)) }, label = stringResource(R.string.button_shine))
                 SESelect(stringResource(R.string.variant), SEButtonStyle.entries, options.style,
                     { onChange(options.copy(style = it)) }, { style ->
@@ -104,6 +136,10 @@ fun StoryControls(
                 SECheckbox(options.showLeft, { onChange(options.copy(showLeft = it)) }, label = stringResource(R.string.show_left_slot))
                 SECheckbox(options.showRight, { onChange(options.copy(showRight = it)) }, label = stringResource(R.string.show_right_slot))
                 SECheckbox(options.customCenter, { onChange(options.copy(customCenter = it)) }, label = stringResource(R.string.custom_center_slot))
+            }
+            ComponentStory.Tabs -> {
+                SECheckbox(options.disableLastTab, { onChange(options.copy(disableLastTab = it)) },
+                    label = stringResource(R.string.disable_last_tab))
             }
             ComponentStory.BottomBar -> {
                 SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.show_label))

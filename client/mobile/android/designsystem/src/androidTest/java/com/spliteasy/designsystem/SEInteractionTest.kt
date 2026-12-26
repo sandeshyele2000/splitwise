@@ -79,14 +79,14 @@ class SEInteractionTest {
             }
         }
         compose.mainClock.advanceTimeByFrame()
-        val button = compose.onNodeWithText("Quick tap")
+        val button = compose.onNodeWithText("Quick tap", ignoreCase = true)
         val resting = button.captureToImage().toPixelMap()
-        val restingTop = compose.onNodeWithText("Quick tap", useUnmergedTree = true)
+        val restingTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
 
-        compose.onNodeWithText("Quick tap").performTouchInput { click() }
+        compose.onNodeWithText("Quick tap", ignoreCase = true).performTouchInput { click() }
         compose.mainClock.advanceTimeBy(32)
-        val pressedTop = compose.onNodeWithText("Quick tap", useUnmergedTree = true)
+        val pressedTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
         val pressed = button.captureToImage().toPixelMap()
         val center = resting.width / 2
@@ -95,7 +95,7 @@ class SEInteractionTest {
         assertTrue(resting[center, resting.height - 2] != pressed[center, pressed.height - 2])
 
         compose.mainClock.advanceTimeBy(300)
-        val releasedTop = compose.onNodeWithText("Quick tap", useUnmergedTree = true)
+        val releasedTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
         assertEquals(restingTop, releasedTop, 0.5f)
         compose.runOnIdle {
@@ -161,7 +161,7 @@ class SEInteractionTest {
                 SETheme { SEButton("Cancel me", { clicks++ }) }
             }
         }
-        compose.onNodeWithText("Cancel me").performTouchInput {
+        compose.onNodeWithText("Cancel me", ignoreCase = true).performTouchInput {
             down(center)
             moveTo(Offset(width + 100f, height + 100f))
             up()
@@ -284,7 +284,7 @@ class SEInteractionTest {
                 }
             }
         }
-        compose.onNodeWithText("Silent").performClick()
+        compose.onNodeWithText("Silent", ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(1, clicks)
             assertTrue(haptics.events.isEmpty())
@@ -304,10 +304,10 @@ class SEInteractionTest {
                 }
             }
         }
-        compose.onNodeWithText("Keyboard")
+        compose.onNodeWithText("Keyboard", ignoreCase = true)
             .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         compose.waitForIdle()
-        compose.onNodeWithText("Keyboard").assertIsFocused().performKeyInput {
+        compose.onNodeWithText("Keyboard", ignoreCase = true).assertIsFocused().performKeyInput {
             keyDown(Key.Enter)
             advanceEventTime(80)
             keyUp(Key.Enter)
@@ -331,7 +331,7 @@ class SEInteractionTest {
                 }
             }
         }
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Done", ignoreCase = true).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Details").assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, dismissals) }
@@ -352,7 +352,7 @@ class SEInteractionTest {
             }
         }
         val button = compose.onNodeWithTag("large").fetchSemanticsNode().boundsInRoot
-        val text = compose.onNodeWithText("A longer action that wraps", useUnmergedTree = true)
+        val text = compose.onNodeWithText("A longer action that wraps", ignoreCase = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         assertTrue(text.top >= button.top)
         assertTrue(text.bottom <= button.bottom)
@@ -386,7 +386,7 @@ class SEInteractionTest {
         }
         compose.mainClock.advanceTimeByFrame()
         val face = if (icon) compose.onNodeWithContentDescription("Flat icon", useUnmergedTree = true)
-            else compose.onNodeWithText("Flat", useUnmergedTree = true)
+            else compose.onNodeWithText("Flat", ignoreCase = true, useUnmergedTree = true)
         val before = face.fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("flat").performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(32)
