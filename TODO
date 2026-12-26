@@ -1,30 +1,18 @@
-Fixes
-- [x] Make the FAB icon-only, preserving its accessible label and action sheet labels.
-- [x] Show an elevated Scroll to top icon button immediately above the FAB.
-- [x] Improve Groups UX with a loaded-results filter, result count, open indicators and clear empty/error states. Keep pagination available when filtering.
-- [x] Decrease the top navigation title size through shared typography.
-- [x] Align the Create Group cancel action with the primary action.
-
-New
-- [x] Generate six mascot illustrations and use them across the app.
-- [x] Add optional, short mascot entrance animation using existing Compose motion support.
+Pending
 - [ ] Integrate Rive. Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.
-- [x] Remove the spending dashboard, calendar, analytics state and analytics fetch from Home. Keep greeting, milestones and recent activity.
-- [x] Add a custom collapsible month/week calendar at the top of Activity (renamed from History), with date-specific activity loading.
-- [x] Move activity type and inclusive date-range controls into a bottom sheet opened by the top-bar filter icon. Ranges bound selectable days; rows show the selected day.
-- [x] Remove the old activity description and the Account top bar.
-- [x] Add phase 1 gamification: first recorded expense (20 XP), first recorded settlement (30 XP), levels at 0/20/50 XP and locked/unlocked achievements. Awards are server-backed, backfilled and revoked when all qualifying records are deleted or undone.
-- [x] Keep streaks outside phase 1, as requested.
-- [x] Display primary button labels in uppercase through SEButton, using the active locale.
 - badge assets for achievements, and use them.
 
 - fix the group details screen UX overall, expense details BSheet and other tab ux.
    instead of list of groups render group cards, 2 column view will support thumbnail later for the group same to be showed in the detail screen and then the tabs.
 
-- Custom Avatar Builder module.
 
 - Offline support for the all the features
   Offline banner [add a banner component and then show it below topbar if present.]
 
 - Invite flow integration instead of global user discovery.
   - QR code and shareable link
+
+- Make it show week view by default in activity screen
+
+- in home screen
+   - show the overall owed to and by you metric in individual group.
