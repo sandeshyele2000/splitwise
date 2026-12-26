@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +29,23 @@ import com.spliteasy.designsystem.theme.SETheme
 fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryOptions) -> Unit, onActivate: () -> Unit) {
     val primaryIcon = painterResource(R.drawable.ic_groups)
     when (story) {
+        ComponentStory.ColorPicker -> {
+            val initial = SETheme.avatarColors.hair.getValue(SEAvatarHairColor.Ink)
+            var colorHex by rememberSaveable { mutableStateOf<String?>(null) }
+            val color = colorHex?.let { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) } ?: initial
+            SEColorPicker(color, {
+                colorHex = String.format(java.util.Locale.ROOT, "#%06X", it.toArgb() and 0xFFFFFF); onActivate()
+            }, Modifier.fillMaxWidth(), options.enabled)
+        }
+        ComponentStory.Avatar -> {
+            val config = SEAvatarConfig(hair = SEAvatarHair.entries[options.selection % SEAvatarHair.entries.size])
+            SEAvatar(config, Modifier.size(SETheme.dimensions.avatarPreview))
+        }
+        ComponentStory.AvatarBuilder -> {
+            var config by rememberSaveable(stateSaver = SEAvatarConfig.Saver) { mutableStateOf(SEAvatarConfig()) }
+            SEAvatarBuilder(config, { config = it; onActivate() },
+                Modifier.fillMaxWidth().height(StorybookTokens.avatarBuilderHeight), enabled = options.enabled)
+        }
         ComponentStory.Fab -> SEFab(
             label = options.text,
             actions = listOf(

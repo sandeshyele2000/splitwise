@@ -22,6 +22,9 @@ enum class ComponentStory(val title: String, val description: Int) {
     TopBar("SETopBar", R.string.story_top_bar),
     Icon("SEIcon", R.string.story_icon),
     Illustration("SEIllustration", R.string.story_illustration),
+    ColorPicker("SEColorPicker", R.string.story_color_picker),
+    Avatar("SEAvatar", R.string.story_avatar),
+    AvatarBuilder("SEAvatarBuilder", R.string.story_avatar_builder),
     Calendar("SECalendar", R.string.story_calendar),
     IconButton("SEIconButton", R.string.story_icon_button),
     Progress("SEProgressIndicator", R.string.story_progress),
@@ -46,6 +49,7 @@ enum class HapticChoice(val label: Int) {
 }
 
 object StorybookTokens {
+    val avatarBuilderHeight = 560.dp
     val previewHeight = 240.dp
     val viewportHeight = 320.dp
     val controlsMaxHeight = 480.dp

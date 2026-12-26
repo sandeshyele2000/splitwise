@@ -36,12 +36,12 @@ fun StoryControls(
             onTextScaleChange, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
         SEDivider()
 
-        if (story !in setOf(ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.BarChart, ComponentStory.Calendar)) {
+        if (story !in setOf(ComponentStory.ColorPicker, ComponentStory.Avatar, ComponentStory.AvatarBuilder, ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.BarChart, ComponentStory.Calendar)) {
             SETextField(options.text, { onChange(options.copy(text = it)) },
                 labelText = stringResource(R.string.content_label),
                 modifier = Modifier.fillMaxWidth(), singleLine = false)
         }
-        if (story in setOf(ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
+        if (story in setOf(ComponentStory.ColorPicker, ComponentStory.AvatarBuilder, ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
                 ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.TopBar)) {
             SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.enabled))
         }
@@ -49,6 +49,9 @@ fun StoryControls(
             SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
         }
         when (story) {
+            ComponentStory.Avatar -> SESelect(stringResource(com.spliteasy.designsystem.R.string.se_avatar_hair),
+                com.spliteasy.designsystem.components.SEAvatarHair.entries, com.spliteasy.designsystem.components.SEAvatarHair.entries[options.selection % com.spliteasy.designsystem.components.SEAvatarHair.entries.size],
+                { onChange(options.copy(selection = it.ordinal)) }, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
             ComponentStory.Calendar -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.calendar_month_mode))
             ComponentStory.Illustration -> {
                 SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.illustration_motion))

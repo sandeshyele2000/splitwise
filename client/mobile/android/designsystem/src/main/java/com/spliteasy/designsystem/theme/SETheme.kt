@@ -56,6 +56,8 @@ object SETheme {
         @Composable get() = MaterialTheme.typography
     val shapes: Shapes
         @Composable get() = MaterialTheme.shapes
+    val avatarColors: SEAvatarColors
+        @Composable get() = LocalAvatarColors.current
     val feedback: SEFeedbackColors
         @Composable get() = LocalFeedbackColors.current
 }
@@ -72,11 +74,13 @@ fun SETheme(
     dimensions: SEDimensionTokens = LocalDimensions.current,
     motion: SEMotionTokens = LocalMotion.current,
     appearance: SEAppearanceTokens = LocalAppearance.current,
+    avatarColors: SEAvatarColors = LocalAvatarColors.current,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalSEHapticsEnabled provides hapticsEnabled,
         LocalSpacing provides spacing,
+        LocalAvatarColors provides avatarColors,
         LocalDimensions provides dimensions,
         LocalMotion provides motion,
         LocalAppearance provides appearance,

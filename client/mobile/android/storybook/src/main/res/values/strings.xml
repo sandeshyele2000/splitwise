@@ -136,4 +136,7 @@
     <string name="story_calendar">Collapsible month/week calendar with locale-aware dates, navigation and selection.</string>
     <string name="illustration_motion">Entrance animation</string>
     <string name="calendar_month_mode">Expanded month view</string>
+    <string name="story_avatar">Original layered profile avatar</string>
+    <string name="story_avatar_builder">Live avatar preview, feature tabs and selectable styles and colors</string>
+    <string name="story_color_picker">Opaque color picker with hue, saturation, brightness and validated hex input</string>
 </resources>

@@ -198,3 +198,49 @@ The grid follows the locale's first weekday and announces full dates and selecti
 ## Floating actions
 
 `SEFab` uses a raised blue plus icon with an accessible label. Multiple actions still open the labeled two-column sheet. `SEScreen` places an elevated, borderless Scroll to top icon above the FAB, including with a custom top bar. Screens with floating actions reserve `floatingActionsInset` at the end of their content.
+
+### Avatar builder
+
+`SEAvatarConfig` holds typed feature/color choices with stable string IDs and a
+Compose `Saver`. `SEAvatar(config)` renders bundled, tintable original vector layers.
+`SEAvatarBuilder(config, onConfigChange, modifier, enabled)` provides a pinned live
+preview, horizontal feature tabs, labeled color options and a scrolling style grid.
+Provide a bounded height (normally the remaining screen height).
+
+```kotlin
+var draft by rememberSaveable(stateSaver = SEAvatarConfig.Saver) {
+    mutableStateOf(SEAvatarConfig())
+}
+SEAvatarBuilder(draft, { draft = it }, Modifier.fillMaxSize())
+```
+
+The host owns Save/Cancel, DTO mapping and persistence. The library has no network,
+app, navigation or storage dependency. Both components have interactive Storybook
+stories; Builder supports the shared enabled, dark-mode and large-text controls.
+Theme dimensions and `SETheme.avatarColors` control sizing and artwork colors.
+Selection has a visible border and accessible selected state, with minimum touch
+targets and keyboard support inherited from `SEPressable`.
+
+See [the source-art catalog](../../../../assets/avatar/README.md) for layer alignment,
+asset locations and extension rules. Artwork colors intentionally stay consistent
+across light/dark themes while the editor uses the active theme's surface colors.
+
+### Expressive avatars and color picker
+
+The catalog now includes six faces, eight eyes, six noses, fourteen hairstyles and
+twelve outfits. Ethnic clothing options are Kurta, Sari, Sherwani, Kimono, Hanbok
+and Agbada; fashion additions include Blazer, Denim Jacket and Athleisure.
+`SEAvatarConfig.nose` defaults to Button for old saved configurations. The optional
+`hairColorHex` overrides the legacy hair-palette choice with opaque `#RRGGBB`.
+The config Saver retains both new fields and restores older ten-field drafts.
+
+`SEColorPicker(color, onColorChange, modifier, enabled)` is an independent controlled
+component using accessible Compose sliders with Android HSV conversion and a validated hex field.
+Partial/invalid hex edits stay local. Hue remains selectable when saturation or
+brightness is zero. The avatar editor opens it in a scrolling color sheet, keeping
+hairstyle options visible in the main grid. Storybook has its own ColorPicker story.
+
+The builder preview is a full-width rectangular stage with the character centered;
+its height adapts to the viewport. Standalone avatars retain their rounded tile,
+with an optional `shape` override for hosts. No network or app dependencies were
+added to the library.

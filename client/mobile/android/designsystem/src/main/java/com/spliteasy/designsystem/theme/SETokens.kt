@@ -57,9 +57,17 @@ data class SEDimensionTokens(
     val fab: Dp = 56.dp,
     val floatingActionsInset: Dp = 144.dp,
     val calendarSelection: Dp = 36.dp,
+    val avatarPreview: Dp = 216.dp,
+    val avatarPreviewMinimum: Dp = 80.dp,
+    val avatarOption: Dp = 104.dp,
+    val avatarThumbnail: Dp = 72.dp,
+    val colorPickerMaxHeight: Dp = 440.dp,
+    val colorSpectrumHeight: Dp = 12.dp,
 ) {
     init {
-        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection, avatarPreview, avatarPreviewMinimum, avatarOption, avatarThumbnail, colorPickerMaxHeight, colorSpectrumHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(colorPickerMaxHeight >= touchTarget)
+        require(avatarPreview >= avatarPreviewMinimum && avatarPreviewMinimum > 0.dp && avatarOption >= touchTarget && avatarThumbnail > 0.dp)
         require(calendarSelection > 0.dp && calendarSelection <= touchTarget) { "Keep the calendar highlight within its touch target" }
         require(touchTarget >= 48.dp && buttonHeight >= touchTarget) { "Keep interactive targets at least 48 dp" }
     }
@@ -89,8 +97,12 @@ data class SEAppearanceTokens(
     val edgeBlend: Float = 0.24f,
     val progressTrackAlpha: Float = 0.18f,
     val buttonShineAlpha: Float = 0.26f,
+    val avatarPreviewHeightFraction: Float = 0.32f,
+    val avatarCornerPercent: Int = 12,
 ) {
     init {
+        require(avatarCornerPercent in 0..50)
+        require(avatarPreviewHeightFraction in 0.1f..0.5f)
         require(disabledContent in 0f..1f && edgeBlend in 0f..1f && progressTrackAlpha in 0f..1f && buttonShineAlpha in 0f..1f)
     }
 }
