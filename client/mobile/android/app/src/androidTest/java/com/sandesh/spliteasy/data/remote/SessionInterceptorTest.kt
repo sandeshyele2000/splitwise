@@ -7,6 +7,12 @@ import com.sandesh.spliteasy.data.remote.api.AuthApi
 import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
+import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
+import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
+import com.spliteasy.designsystem.components.SEAvatarConfig
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +45,8 @@ class SessionInterceptorTest {
     private lateinit var store: SessionStore
     private lateinit var auth: AuthRepository
     private var nextToken = "starting-token"
+    private var saveResult: suspend (String, SaveAvatarRequest) -> UserDTO = { _, _ -> error("Not called") }
+    private var profileResult: suspend () -> UserDTO = { error("Not called") }
 
     @Before
     fun setUp() {
@@ -55,7 +63,8 @@ class SessionInterceptorTest {
                 nextToken, "2099-01-01T00:00:00Z", UserDTO(1, "Test User", request.email, "2026-01-01T00:00:00Z"),
             )
 
-            override suspend fun me(authorization: String): UserDTO = error("Not called")
+            override suspend fun saveAvatar(authorization: String, request: SaveAvatarRequest): UserDTO = saveResult(authorization, request)
+            override suspend fun me(authorization: String): UserDTO = profileResult()
             override suspend fun logout(authorization: String) = Unit
         }, store)
         runBlocking { signIn() }
@@ -152,6 +161,46 @@ class SessionInterceptorTest {
         assertEquals(403, execute(client { 403 }, "api/groups"))
         assertTrue(auth.session.value != null)
         assertNull(withTimeoutOrNull(100) { auth.sessionExpired.first() })
+    }
+
+    @Test
+    fun avatarSavePersistsAndAnOlderRefreshCannotRollItBack() = runBlocking {
+        val original = checkNotNull(auth.session.value).user
+        val slowProfile = CompletableDeferred<UserDTO>()
+        profileResult = { slowProfile.await() }
+        val refresh = async(start = CoroutineStart.UNDISPATCHED) { auth.getProfile() }
+        val avatar = AvatarDTO.fromConfig(SEAvatarConfig())
+        saveResult = { bearer, request ->
+            assertEquals("Bearer starting-token", bearer)
+            assertEquals(0L, request.version)
+            original.copy(avatar = request.avatar, avatarVersion = 1)
+        }
+        auth.saveAvatar(SaveAvatarRequest(avatar, 0))
+        slowProfile.complete(original)
+        assertEquals(1L, refresh.await().avatarVersion)
+        assertEquals(avatar, auth.session.value?.user?.avatar)
+        assertEquals(avatar, store.read()?.user?.avatar)
+        assertEquals(avatar, auth.restoreSession()?.user?.avatar)
+    }
+
+    @Test
+    fun avatarResponseFromPreviousSessionCannotReplaceTheNewSession() = runBlocking {
+        val original = checkNotNull(auth.session.value).user
+        val response = CompletableDeferred<UserDTO>()
+        saveResult = { _, _ -> response.await() }
+        val save = async(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                auth.saveAvatar(SaveAvatarRequest(AvatarDTO.fromConfig(SEAvatarConfig()), 0))
+                false
+            } catch (_: CancellationException) { true }
+        }
+        nextToken = "replacement-token"
+        signIn()
+        response.complete(original.copy(avatar = AvatarDTO.fromConfig(SEAvatarConfig()), avatarVersion = 1))
+        assertTrue(save.await())
+        assertEquals("replacement-token", auth.session.value?.token)
+        assertNull(auth.session.value?.user?.avatar)
+        assertNull(store.read()?.user?.avatar)
     }
 
     private suspend fun signIn() = auth.login("test@example.test", "test-password")

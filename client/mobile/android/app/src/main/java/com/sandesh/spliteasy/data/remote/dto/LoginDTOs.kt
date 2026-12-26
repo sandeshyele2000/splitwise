@@ -20,7 +20,9 @@ data class UserDTO(
     val id: Long,
     val name: String,
     val email: String,
-    val createdAt: String
+    val createdAt: String,
+    val avatar: AvatarDTO? = null,
+    val avatarVersion: Long = 0,
 )
 
 

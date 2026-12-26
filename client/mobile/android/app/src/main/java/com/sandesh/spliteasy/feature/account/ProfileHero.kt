@@ -13,9 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import com.spliteasy.designsystem.theme.SEDimensions
@@ -58,25 +56,5 @@ private fun HeroArtwork(modifier: Modifier) {
         )
         drawCircle(accent, size.height * 0.035f, Offset(size.width * 0.19f, size.height * 0.23f))
         drawCircle(accent, size.height * 0.045f, Offset(size.width * 0.84f, size.height * 0.71f))
-    }
-}
-
-/** The profile's static artwork. The same hero slot can render a Rive avatar. */
-@Composable
-internal fun ProfileAvatarPlaceholder(modifier: Modifier) {
-    val colors = SETheme.colors
-    val foreground = colors.primary
-    Canvas(
-        modifier
-            .background(colors.surfaceContainerLowest)
-            .border(SEDimensions.border, colors.outlineVariant, CircleShape),
-    ) {
-        drawCircle(foreground, size.width * 0.15f, Offset(size.width * 0.5f, size.height * 0.34f))
-        drawRoundRect(
-            color = foreground,
-            topLeft = Offset(size.width * 0.17f, size.height * 0.56f),
-            size = Size(size.width * 0.66f, size.height * 0.56f),
-            cornerRadius = CornerRadius(size.width * 0.25f),
-        )
     }
 }

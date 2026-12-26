@@ -6,6 +6,8 @@ import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
+import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -57,7 +59,26 @@ class AuthRepository @Inject constructor(
 
     suspend fun getProfile(): UserDTO {
         val current = checkNotNull(session.value)
-        return authApi.me("Bearer ${current.token}")
+        return cacheProfile(current.token, authApi.me("Bearer ${current.token}"))
+    }
+
+    suspend fun saveAvatar(request: SaveAvatarRequest): UserDTO {
+        val current = checkNotNull(session.value)
+        return cacheProfile(current.token, authApi.saveAvatar("Bearer ${current.token}", request))
+    }
+
+    private suspend fun cacheProfile(token: String, profile: UserDTO): UserDTO = sessionChanges.withLock {
+        currentCoroutineContext().ensureActive()
+        val current = _session.value?.takeIf { it.token == token && it.user.id == profile.id }
+            ?: throw CancellationException("Session changed")
+        // A slow refresh must never replace a newer saved avatar.
+        val latest = if (profile.avatarVersion < current.user.avatarVersion) current.user else profile
+        withContext(NonCancellable) {
+            val updated = current.copy(user = latest)
+            sessionStore.save(updated)
+            _session.value = updated
+        }
+        latest
     }
 
     suspend fun logout() {

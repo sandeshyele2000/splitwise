@@ -174,13 +174,19 @@ class SignInViewModel @Inject constructor(
     fun refreshProfile() {
         val state = _uiState.value
         if (state.user == null || state.isLoading || state.isRefreshingProfile) return
+        val token = authRepository.session.value?.token ?: return
         requestedProfile = true
         _uiState.update { it.copy(isRefreshingProfile = true, profileRefreshFailed = false) }
 
         profileRequest = viewModelScope.launch {
             try {
                 val profile = authRepository.getProfile()
-                _uiState.update { it.copy(user = profile) }
+                if (authRepository.session.value?.token == token) {
+                    _uiState.update { current ->
+                        if ((current.user?.avatarVersion ?: -1) > profile.avatarVersion) current
+                        else current.copy(user = profile)
+                    }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

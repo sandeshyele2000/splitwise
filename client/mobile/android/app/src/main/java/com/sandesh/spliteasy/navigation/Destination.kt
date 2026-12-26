@@ -34,3 +34,6 @@ data class ExpenseEditor(val groupId: Long? = null, val expenseId: Long? = null)
 
 @Serializable
 data object Register : NavKey
+
+@Serializable
+data object AvatarEditor : NavKey

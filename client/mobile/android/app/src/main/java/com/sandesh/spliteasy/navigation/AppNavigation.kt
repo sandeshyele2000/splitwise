@@ -37,6 +37,8 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import androidx.navigation3.ui.NavDisplay
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.feature.account.AvatarEditorScreen
+import com.sandesh.spliteasy.feature.account.AvatarEditorViewModel
 import com.sandesh.spliteasy.feature.account.AccountScreen
 import com.sandesh.spliteasy.feature.auth.RegisterScreen
 import com.sandesh.spliteasy.feature.auth.RegisterViewModel
@@ -327,6 +329,15 @@ fun AppNavigation(
                         }
                     }
 
+                    entry<AvatarEditor> {
+                        val viewModel: AvatarEditorViewModel = hiltViewModel()
+                        val editorState by viewModel.uiState.collectAsStateWithLifecycle()
+                        state.user?.let { user ->
+                            AvatarEditorScreen(user, editorState, viewModel::save,
+                                onBack = { if (backStack.lastOrNull() == AvatarEditor) backStack.removeLastOrNull() })
+                        }
+                    }
+
                     entry<Account> {
                         state.user?.let { user ->
                             LaunchedEffect(user.id) { signInViewModel.loadProfile() }
@@ -338,6 +349,7 @@ fun AppNavigation(
                                 logoutFailed = state.logoutFailed,
                                 onRefresh = signInViewModel::refreshProfile,
                                 onSignOut = signInViewModel::logout,
+                                onEditAvatar = { backStack.add(AvatarEditor) },
                             )
                         }
                     }

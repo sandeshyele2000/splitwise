@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
+import com.spliteasy.designsystem.components.SEAvatar
+import com.spliteasy.designsystem.components.SEAvatarConfig
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
@@ -40,7 +42,8 @@ fun AccountScreen(
     onRefresh: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
-    avatar: @Composable (Modifier) -> Unit = { ProfileAvatarPlaceholder(it) },
+    onEditAvatar: (() -> Unit)? = null,
+    avatar: @Composable (Modifier) -> Unit = { SEAvatar(user.avatar?.toConfig() ?: SEAvatarConfig(), it, null) },
 ) {
     SEScreen(
         title = stringResource(R.string.account_title),
@@ -68,6 +71,15 @@ fun AccountScreen(
                     verticalArrangement = Arrangement.spacedBy(SESpacing.large),
                 ) {
                     ProfileHero(height = heroHeight, avatar = avatar)
+                    if (onEditAvatar != null) {
+                        SEButton(stringResource(R.string.avatar_edit), onEditAvatar,
+                            style = SEButtonStyle.Text, elevated = false,
+                            enabled = !isSigningOut && !isRefreshing && user.avatar?.supported != false,
+                            modifier = Modifier.fillMaxWidth())
+                    }
+                    if (user.avatar?.supported == false) {
+                        SEText(stringResource(R.string.avatar_update_required), style = SETheme.typography.bodySmall)
+                    }
                     ProfileIdentity(user)
                     SECard(Modifier.fillMaxWidth()) {
                         SEText(

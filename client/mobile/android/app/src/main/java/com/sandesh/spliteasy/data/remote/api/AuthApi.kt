@@ -7,6 +7,8 @@ import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.PUT
+import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
 import retrofit2.http.POST
 
 interface AuthApi {
@@ -16,6 +18,9 @@ interface AuthApi {
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    @PUT("api/me/avatar")
+    suspend fun saveAvatar(@Header("Authorization") authorization: String, @Body request: SaveAvatarRequest): UserDTO
 
     @GET("api/me")
     suspend fun me(@Header("Authorization") authorization: String): UserDTO
