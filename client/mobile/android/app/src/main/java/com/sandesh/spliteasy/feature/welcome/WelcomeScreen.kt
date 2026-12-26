@@ -2,6 +2,7 @@ package com.sandesh.spliteasy.feature.welcome
 
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -18,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 
 @Composable
@@ -36,7 +39,14 @@ fun WelcomeScreen(
                 space = SESpacing.sectionGap,
                 alignment = Alignment.CenterVertically,
             ),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            SEIllustration(
+                painterResource(R.drawable.mascot_welcome),
+                contentDescription = null,
+                size = SETheme.dimensions.illustrationHero,
+                animateEntrance = true,
+            )
             SEText(
                 text = stringResource(R.string.app_name),
                 style = SETheme.typography.titleMedium,
@@ -46,18 +56,21 @@ fun WelcomeScreen(
             SEText(
                 text = stringResource(R.string.welcome_title),
                 style = SETheme.typography.headlineLarge,
+                textAlign = TextAlign.Center,
             )
 
             SEText(
                 text = stringResource(R.string.welcome_description),
                 style = SETheme.typography.bodyLarge,
                 color = SETheme.colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
 
             SEButton(
                 text = stringResource(R.string.get_started),
                 onClick = onGetStarted,
                 modifier = Modifier.fillMaxWidth(),
+                shine = true
             )
         }
     }

@@ -58,7 +58,7 @@ internal fun RegisterScreen(state: RegisterState, onRegister: (RegisterRequest) 
                     !Patterns.EMAIL_ADDRESS.matcher(request.email).matches() ||
                     request.password.encodeToByteArray().size !in 12..128
                 if (!invalid) onRegister(request)
-            }, modifier = Modifier.fillMaxWidth(), loading = state.busy, elevated = false)
+            }, modifier = Modifier.fillMaxWidth(), loading = state.busy)
         }
     }
 }
