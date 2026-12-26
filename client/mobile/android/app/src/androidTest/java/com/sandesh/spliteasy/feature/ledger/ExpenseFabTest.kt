@@ -17,11 +17,37 @@ import com.spliteasy.designsystem.components.SEFab
 import com.spliteasy.designsystem.components.SEFabAction
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class ExpenseFabTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun actionSheetUsesTwoColumnsAndKeepsAnOddFinalActionInOneColumn() {
+        var chosen: String? = null
+        compose.setContent {
+            SETheme {
+                SEFab("Add", listOf(
+                    SEFabAction("New group") { chosen = "group" },
+                    SEFabAction("Add expense") { chosen = "expense" },
+                    SEFabAction("Settle up") { chosen = "settlement" },
+                ))
+            }
+        }
+        compose.onNodeWithContentDescription("Add").performClick()
+        val first = compose.onNodeWithText("New group").fetchSemanticsNode().boundsInRoot
+        val second = compose.onNodeWithText("Add expense").fetchSemanticsNode().boundsInRoot
+        val third = compose.onNodeWithText("Settle up").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.center.y, second.center.y, 1f)
+        assertTrue(first.right <= second.left)
+        assertTrue(third.top > first.bottom)
+        assertEquals(first.width, third.width, 1f)
+        compose.onNodeWithText("Settle up").performClick()
+        compose.runOnIdle { assertEquals("settlement", chosen) }
+        compose.onNodeWithText("New group").assertDoesNotExist()
+    }
 
     @Test
     fun fabOpensExpensePickerThenSubmitsForSelectedGroup() {
@@ -46,13 +72,13 @@ class ExpenseFabTest {
                 }
             }
         }
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithContentDescription("Add").performClick()
         compose.onNodeWithText("Add expense").performClick()
         compose.onNodeWithText("Trip").performClick()
         compose.onNodeWithContentDescription("Description").performTextInput("Lunch")
         compose.onNodeWithContentDescription("Amount").performTextInput("12.50")
-        compose.onNodeWithText("Review expense").performScrollTo().performClick()
-        compose.onNodeWithText("Save expense").performClick()
+        compose.onNodeWithText("Review expense", ignoreCase = true).performClick()
+        compose.onNodeWithText("Save expense", ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(1250L, request?.amount)
             assertEquals("equal", request?.splitType)

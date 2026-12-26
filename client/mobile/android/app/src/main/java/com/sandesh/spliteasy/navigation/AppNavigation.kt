@@ -224,9 +224,6 @@ fun AppNavigation(
                                         onExpense = { if (backStack.lastOrNull() == Groups) backStack.add(ExpenseEditor()) },
                                     )
                                 },
-                                onCreateGroup = {
-                                    if (backStack.lastOrNull() == Groups) backStack.add(CreateGroup)
-                                },
                             )
                         }
                     }
@@ -394,6 +391,7 @@ private fun AppBottomBar(
         ),
         selected = selected,
         enabled = enabled,
+        showLabels = false,
         onSelect = onSelect,
     )
 }

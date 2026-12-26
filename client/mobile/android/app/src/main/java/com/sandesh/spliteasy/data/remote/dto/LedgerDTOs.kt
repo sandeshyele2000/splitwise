@@ -58,7 +58,10 @@ data class SettlementDTO(val id: Long, val fromUserId: Long, val toUserId: Long,
 data class CategorySpendingDTO(val category: String, val amount: String)
 
 @Serializable
-data class PersonalSpendingDTO(val totalSpent: String)
+data class PersonalSpendingDTO(
+    val totalSpent: String,
+    val spendingByCategory: List<CategorySpendingDTO> = emptyList(),
+)
 
 @Serializable
 data class LedgerAnalyticsDTO(

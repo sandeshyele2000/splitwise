@@ -114,7 +114,6 @@ fun CreateGroupScreen(
                     },
                 ),
                 onClick = submit,
-                elevated = false,
                 loading = state.isSaving,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -125,6 +124,8 @@ fun CreateGroupScreen(
                 onClick = onCancel,
                 enabled = enabled,
                 style = SEButtonStyle.Text,
+                elevated = false,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

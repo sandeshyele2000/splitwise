@@ -1,0 +1,60 @@
+package com.sandesh.spliteasy.feature.groups
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.spliteasy.designsystem.components.SEFab
+import com.spliteasy.designsystem.components.SEFabAction
+import com.spliteasy.designsystem.theme.SETheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class GroupsFabTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun filteringKeepsPaginationAvailableForUnloadedMatches() {
+        compose.setContent {
+            SETheme {
+                GroupsScreen(
+                    state = GroupsUiState(groups = listOf(
+                        GroupDTO(1, 1, "Trip", "INR", "2026-12-01T00:00:00Z"),
+                        GroupDTO(2, 1, "House", "USD", "2026-12-01T00:00:00Z"),
+                    ), canLoadMore = true),
+                    onRefresh = {}, onLoadMore = {}, onDismissConfirmation = {},
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Find in loaded groups").performTextInput("unloaded")
+        compose.onNodeWithText("Trip").assertDoesNotExist()
+        compose.onNodeWithText("House").assertDoesNotExist()
+        compose.onNodeWithText("Load more groups").assertExists()
+    }
+
+    @Test
+    fun fabOwnsCreationWithoutADuplicateButton() {
+        var created = 0
+        compose.setContent {
+            SETheme {
+                GroupsScreen(
+                    state = GroupsUiState(),
+                    onRefresh = {}, onLoadMore = {}, onDismissConfirmation = {},
+                    floatingActionButton = {
+                        SEFab("Add", listOf(
+                            SEFabAction("Create group") { created++ },
+                            SEFabAction("Add expense") {},
+                        ))
+                    },
+                )
+            }
+        }
+        compose.onNodeWithText("Create group", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add").performClick()
+        compose.onNodeWithText("Create group", ignoreCase = true).performClick()
+        compose.runOnIdle { assertEquals(1, created) }
+    }
+}

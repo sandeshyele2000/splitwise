@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.ZoneOffset
 import javax.inject.Inject
 
 data class GroupLedgerState(
@@ -36,7 +35,13 @@ data class GroupLedgerState(
     val candidate: UserDTO? = null,
     val directory: List<UserDTO> = emptyList(),
     val moreUsers: Boolean = false,
-)
+) {
+    val showSettledIllustration: Boolean
+        get() = !busy && !failed && balances?.let { balance ->
+            balance.balances.isNotEmpty() && balance.balances.all { it.net == 0L } &&
+                balance.suggestedPayments.isEmpty() && (expenses.isNotEmpty() || settlements.isNotEmpty())
+        } == true
+}
 
 @HiltViewModel
 class GroupLedgerViewModel @Inject constructor(
@@ -67,7 +72,7 @@ class GroupLedgerViewModel @Inject constructor(
     }
 
     private suspend fun readAnalytics(id: Long) {
-        val end = LocalDate.now(ZoneOffset.UTC).plusDays(1)
+        val end = LocalDate.now().plusDays(1)
         val analytics = ledger.analytics(id, end.minusDays(30).toString(), end.toString())
         _state.update { it.copy(analytics = analytics) }
     }

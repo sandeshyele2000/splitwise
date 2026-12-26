@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,6 +26,8 @@ import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.dto.CreateGroupRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
+import com.spliteasy.designsystem.components.SEFab
+import com.spliteasy.designsystem.components.SEFabAction
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.theme.SETheme
 import kotlinx.coroutines.CompletableDeferred
@@ -231,20 +236,31 @@ class GroupsFlowTest {
     }
 
     @Test
-    fun emptyScreenOffersCreateAndRefresh() {
+    fun emptyScreenOffersFabCreationAndRefresh() {
         var creates = 0
         var refreshes = 0
         compose.setContent {
             SETheme {
                 SEScaffold { padding ->
                     GroupsScreen(
-                        GroupsUiState(), { refreshes++ }, { creates++ }, {}, {}, Modifier.padding(padding),
+                        state = GroupsUiState(),
+                        onRefresh = { refreshes++ },
+                        onLoadMore = {},
+                        onDismissConfirmation = {},
+                        modifier = Modifier.padding(padding),
+                        floatingActionButton = {
+                            SEFab("Add", listOf(
+                                SEFabAction("Create group") { creates++ },
+                                SEFabAction("Add expense") {},
+                            ))
+                        },
                     )
                 }
             }
         }
         compose.onNodeWithText("Better together").assertIsDisplayed()
-        compose.onNodeWithText("Create group").performClick()
+        compose.onNodeWithContentDescription("Add").performClick()
+        compose.onNodeWithText("Create group", ignoreCase = true).performClick()
         compose.onNodeWithContentDescription("Refresh groups").assertDoesNotExist()
         compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
         compose.waitUntil { refreshes == 1 }
@@ -267,12 +283,14 @@ class GroupsFlowTest {
                 }
             }
         }
-        compose.onNode(hasText("Create group") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("Create group", ignoreCase = true) and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Enter a group name of 1–100 characters.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Group name").performTextInput("Mountain trip")
         compose.onNodeWithContentDescription("Currency").performScrollTo().performClick()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performScrollToNode(hasText("EUR"))
         compose.onNodeWithText("EUR").performClick()
-        compose.onNode(hasText("Create group") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("Create group", ignoreCase = true) and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil { vm.uiState.value.createdGroup != null }
         assertEquals(CreateGroupRequest("Mountain trip", "EUR"), api.creates.single())
         assertEquals(0, cancels)
