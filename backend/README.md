@@ -299,3 +299,22 @@ Progression events are recorded in the same transaction as ledger writes and key
 Transaction type and normalized date window are bound into the opaque cursor. Changing either requires a fresh first page. Omitting both boundaries retains the existing unbounded transaction-history contract used by Home's recent activity. Authorization and current group-membership checks apply on every page.
 
 The Android Activity screen displays one selected day. Its filter-sheet range is inclusive at both calendar ends and limits selection; choosing another day within the range fetches that day's records only. Home no longer fetches personal spending analytics. The existing personal/group analytics API contracts remain available.
+
+### Profile avatars
+
+Migration `010_user_avatar.sql` adds optional JSONB avatar configuration and an
+independent `avatarVersion` revision to users. Existing profiles need no backfill.
+Authenticated `PUT /api/me/avatar` takes `{ "avatar": { "version": 1, ... }, "version": 0 }`;
+the outer version is the last read `avatarVersion`, and the inner version is the
+artwork schema. The complete enum catalog is in OpenAPI's `Avatar` schema.
+Only the current profile can be updated. Unsupported/missing choices return 400;
+conflicting changes return 409. Identical retries succeed without a revision bump.
+`GET /api/me` and login return the saved config. Clients persist stable choice IDs,
+never resource paths or image bytes. Apply migrations before deploying this API.
+
+Expressive avatars use schema `version: 2`, adding required `nose`, more face/eye/
+hair/outfit choices, and optional `hairColorHex` (`#RRGGBB`, opaque sRGB). The legacy
+`hairColor` ID remains a required fallback. Responses normalize custom hex letters
+to uppercase. V1 remains valid with its original catalog and no new fields; the
+Android client reads both formats and saves V2. This additive JSONB change requires
+no database migration. Older clients treat the newer schema as display-only.

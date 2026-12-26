@@ -2020,6 +2020,56 @@
         },
         "operationId": "getMyMilestones"
       }
+    },
+    "/api/me/avatar": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Save the current user avatar",
+        "description": "Version is the last read avatarVersion. Conflicting edits return 409. Replaying the same avatar succeeds without incrementing the revision.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAvatar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "operationId": "saveMyAvatar"
+      }
     }
   },
   "components": {
@@ -2095,6 +2145,14 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "avatarVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         },
         "required": [
@@ -3605,6 +3663,318 @@
             "items": {
               "$ref": "#/components/schemas/MilestoneAchievement"
             }
+          }
+        }
+      },
+      "Avatar": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AvatarV1"
+          },
+          {
+            "$ref": "#/components/schemas/AvatarV2"
+          }
+        ]
+      },
+      "SaveAvatar": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "avatar",
+          "version"
+        ],
+        "properties": {
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "AvatarV1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "face",
+          "skin",
+          "hair",
+          "hairColor",
+          "eyes",
+          "mouth",
+          "outfit",
+          "outfitColor",
+          "accessory",
+          "background"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "round",
+              "oval",
+              "angular"
+            ]
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "porcelain",
+              "peach",
+              "golden",
+              "tan",
+              "brown",
+              "deep"
+            ]
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "none",
+              "crop",
+              "sweep",
+              "curls",
+              "long",
+              "bun"
+            ]
+          },
+          "hairColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "chestnut",
+              "gold",
+              "silver",
+              "coral"
+            ]
+          },
+          "eyes": {
+            "type": "string",
+            "enum": [
+              "bright",
+              "almond",
+              "happy"
+            ]
+          },
+          "mouth": {
+            "type": "string",
+            "enum": [
+              "smile",
+              "grin",
+              "soft"
+            ]
+          },
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "crew",
+              "hoodie",
+              "collar"
+            ]
+          },
+          "outfitColor": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "pink",
+              "yellow",
+              "violet",
+              "slate"
+            ]
+          },
+          "accessory": {
+            "type": "string",
+            "enum": [
+              "none",
+              "round_glasses",
+              "square_glasses",
+              "hoops"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "sky",
+              "mint",
+              "rose",
+              "sand",
+              "lilac",
+              "cloud"
+            ]
+          }
+        }
+      },
+      "AvatarV2": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "face",
+          "skin",
+          "hair",
+          "hairColor",
+          "eyes",
+          "mouth",
+          "outfit",
+          "outfitColor",
+          "accessory",
+          "background",
+          "nose"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              2
+            ]
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "round",
+              "oval",
+              "angular",
+              "square",
+              "heart",
+              "wide"
+            ]
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "porcelain",
+              "peach",
+              "golden",
+              "tan",
+              "brown",
+              "deep"
+            ]
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "none",
+              "crop",
+              "sweep",
+              "curls",
+              "long",
+              "bun",
+              "pixie",
+              "bob",
+              "braids",
+              "ponytail",
+              "afro",
+              "locs",
+              "mohawk",
+              "wavy"
+            ]
+          },
+          "hairColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "chestnut",
+              "gold",
+              "silver",
+              "coral"
+            ]
+          },
+          "eyes": {
+            "type": "string",
+            "enum": [
+              "bright",
+              "almond",
+              "happy",
+              "wide",
+              "wink",
+              "sleepy",
+              "focused",
+              "sparkle"
+            ]
+          },
+          "mouth": {
+            "type": "string",
+            "enum": [
+              "smile",
+              "grin",
+              "soft"
+            ]
+          },
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "crew",
+              "hoodie",
+              "collar",
+              "kurta",
+              "sari",
+              "sherwani",
+              "kimono",
+              "hanbok",
+              "agbada",
+              "blazer",
+              "denim_jacket",
+              "athleisure"
+            ]
+          },
+          "outfitColor": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "pink",
+              "yellow",
+              "violet",
+              "slate"
+            ]
+          },
+          "accessory": {
+            "type": "string",
+            "enum": [
+              "none",
+              "round_glasses",
+              "square_glasses",
+              "hoops"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "sky",
+              "mint",
+              "rose",
+              "sand",
+              "lilac",
+              "cloud"
+            ]
+          },
+          "nose": {
+            "type": "string",
+            "enum": [
+              "button",
+              "round",
+              "wide",
+              "pointed",
+              "bridge",
+              "small"
+            ]
+          },
+          "hairColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Optional opaque sRGB hair color. When absent, hairColor selects the legacy theme palette. Responses normalize hex letters to uppercase."
           }
         }
       }

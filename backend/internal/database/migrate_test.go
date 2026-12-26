@@ -73,9 +73,13 @@ func TestMigrations(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			entries, err := migrations.ReadDir("migrations")
+			if err != nil {
+				t.Fatal(err)
+			}
 			var count int64
-			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != 8 {
-				t.Fatalf("expected eight recorded migrations, got %d: %v", count, err)
+			if err := tx.Table("schema_migrations").Count(&count).Error; err != nil || count != int64(len(entries)) {
+				t.Fatalf("expected %d recorded migrations, got %d: %v", len(entries), count, err)
 			}
 			if scenario == "upgrade" {
 				var backfill struct{ ExpenseDate, Category string }
