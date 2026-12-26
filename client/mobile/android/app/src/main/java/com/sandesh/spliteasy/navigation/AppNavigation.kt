@@ -47,7 +47,7 @@ import com.sandesh.spliteasy.feature.groups.CreateGroupScreen
 import com.sandesh.spliteasy.feature.groups.CreateGroupViewModel
 import com.sandesh.spliteasy.feature.groups.GroupsScreen
 import com.sandesh.spliteasy.feature.groups.GroupsViewModel
-import com.sandesh.spliteasy.feature.history.HistoryScreen
+import com.sandesh.spliteasy.feature.history.ActivityScreen
 import com.sandesh.spliteasy.feature.history.HistoryViewModel
 import com.sandesh.spliteasy.feature.home.HomeScreen
 import com.sandesh.spliteasy.feature.home.HomeViewModel
@@ -317,9 +317,10 @@ fun AppNavigation(
                         val historyState by viewModel.uiState.collectAsStateWithLifecycle()
                         LaunchedEffect(ledgerRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision) }
                         tabStateHolder.SaveableStateProvider("history") {
-                            HistoryScreen(
+                            ActivityScreen(
                                 state = historyState,
-                                onFilterChange = viewModel::onFilterChange,
+                                onDateSelected = viewModel::onDateSelected,
+                                onApplyFilters = viewModel::applyFilters,
                                 onRefresh = viewModel::refresh,
                                 onLoadMore = viewModel::loadMore,
                             )

@@ -44,6 +44,7 @@ fun AccountScreen(
 ) {
     SEScreen(
         title = stringResource(R.string.account_title),
+        topBar = {},
         modifier = modifier,
         onRefresh = onRefresh,
         isRefreshing = isRefreshing,
@@ -125,7 +126,7 @@ private fun AccountSignOut(isSigningOut: Boolean, logoutFailed: Boolean, onSignO
             text = stringResource(if (isSigningOut) R.string.signing_out else R.string.sign_out),
             onClick = onSignOut,
             loading = isSigningOut,
-            style = SEButtonStyle.Danger,
+            style = SEButtonStyle.Secondary,
             elevated = false,
             modifier = Modifier.fillMaxWidth(),
         )

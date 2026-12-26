@@ -10,5 +10,7 @@ interface TransactionsApi {
         @Query("limit") limit: Int,
         @Query("cursor") cursor: String?,
         @Query("type") type: String?,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
     ): TransactionPageDTO
 }

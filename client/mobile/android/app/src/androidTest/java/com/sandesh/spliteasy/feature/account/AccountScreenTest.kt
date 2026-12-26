@@ -48,6 +48,7 @@ class AccountScreenTest {
             }
         }
 
+        compose.onNodeWithText("Account").assertDoesNotExist()
         val screen = compose.onNodeWithTag("account").fetchSemanticsNode().boundsInRoot
         val avatar = compose.onNodeWithTag("avatar").fetchSemanticsNode().boundsInRoot
         assertTrue(avatar.height > 0f && avatar.height <= screen.height * 0.30f)

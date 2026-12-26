@@ -25,6 +25,7 @@ class LedgerRepository @Inject constructor(private val api: LedgerApi) {
         return LedgerMember(id, name)
     }
 
+    suspend fun progression() = api.progression()
     suspend fun users(offset: Int) = api.users(offset)
     suspend fun lookup(id: Long) = api.user(id)
     suspend fun addMember(group: Long, user: Long) = api.addMember(group, MemberRequest(user))

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.time.LocalDate
+import java.time.ZoneId
 
 enum class HistoryFilter(val apiValue: String?) {
     All(null), Expenses("expense"), Settlements("settlement"),
@@ -22,6 +24,10 @@ enum class HistoryFilter(val apiValue: String?) {
 
 data class HistoryUiState(
     val filter: HistoryFilter = HistoryFilter.All,
+    val selectedDate: LocalDate = LocalDate.now(),
+    val rangeStart: LocalDate? = null,
+    val rangeEnd: LocalDate? = null,
+    val zoneId: String = ZoneId.systemDefault().id,
     val userId: Long? = null,
     val transactions: List<TransactionDTO> = emptyList(),
     val isLoading: Boolean = false,
@@ -39,7 +45,10 @@ class HistoryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         HistoryUiState(filter = HistoryFilter.entries.firstOrNull {
             it.name == savedStateHandle.get<String>(FILTER)
-        } ?: HistoryFilter.All),
+        } ?: HistoryFilter.All,
+            selectedDate = savedDate(DATE) ?: LocalDate.now(),
+            rangeStart = savedDate(RANGE_START), rangeEnd = savedDate(RANGE_END),
+        ),
     )
     val uiState = _uiState.asStateFlow()
     private var request: Job? = null
@@ -56,10 +65,35 @@ class HistoryViewModel @Inject constructor(
         refresh()
     }
 
-    fun onFilterChange(filter: HistoryFilter) {
-        if (filter == _uiState.value.filter) return
+    private fun savedDate(key: String): LocalDate? =
+        savedStateHandle.get<String>(key)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun onDateSelected(date: LocalDate) {
+        val current = _uiState.value
+        if (date == current.selectedDate || current.rangeStart?.let { date.isBefore(it) } == true ||
+            current.rangeEnd?.let { date.isAfter(it) } == true) return
+        savedStateHandle[DATE] = date.toString()
+        _uiState.value = HistoryUiState(filter = current.filter, selectedDate = date,
+            rangeStart = current.rangeStart, rangeEnd = current.rangeEnd)
+        refresh()
+    }
+
+    fun onFilterChange(filter: HistoryFilter) = applyFilters(filter, _uiState.value.rangeStart, _uiState.value.rangeEnd)
+
+    fun applyFilters(filter: HistoryFilter, start: LocalDate?, end: LocalDate?) {
+        require((start == null) == (end == null) && (start == null || !end!!.isBefore(start)))
+        val current = _uiState.value
+        if (current.filter == filter && current.rangeStart == start && current.rangeEnd == end) return
+        val date = when {
+            start != null && current.selectedDate.isBefore(start) -> start
+            end != null && current.selectedDate.isAfter(end) -> end
+            else -> current.selectedDate
+        }
         savedStateHandle[FILTER] = filter.name
-        _uiState.value = HistoryUiState(filter = filter)
+        savedStateHandle[DATE] = date.toString()
+        savedStateHandle[RANGE_START] = start?.toString()
+        savedStateHandle[RANGE_END] = end?.toString()
+        _uiState.value = HistoryUiState(filter = filter, selectedDate = date, rangeStart = start, rangeEnd = end)
         refresh()
     }
 
@@ -68,6 +102,7 @@ class HistoryViewModel @Inject constructor(
     fun loadMore() = loadPage(append = true)
 
     private fun loadPage(append: Boolean) {
+        if (!append) _uiState.update { it.copy(zoneId = ZoneId.systemDefault().id) }
         val current = _uiState.value
         if (append && (current.isLoading || current.isLoadingMore || current.hasError || current.nextCursor == null)) return
         if (!append) request?.cancel()
@@ -79,10 +114,13 @@ class HistoryViewModel @Inject constructor(
         }
         request = viewModelScope.launch {
             try {
+                val (from, to) = activityDayBounds(current.selectedDate, ZoneId.of(current.zoneId))
                 val page = repository.getTransactions(
                     limit = PAGE_SIZE,
                     cursor = if (append) current.nextCursor else null,
                     type = current.filter.apiValue,
+                    from = from,
+                    to = to,
                 )
                 currentCoroutineContext().ensureActive()
                 _uiState.update {
@@ -110,5 +148,8 @@ class HistoryViewModel @Inject constructor(
     private companion object {
         const val PAGE_SIZE = 20
         const val FILTER = "history_filter"
+        const val DATE = "activity_date"
+        const val RANGE_START = "activity_range_start"
+        const val RANGE_END = "activity_range_end"
     }
 }

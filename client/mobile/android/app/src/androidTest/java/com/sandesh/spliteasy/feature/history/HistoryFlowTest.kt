@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -12,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,7 +64,9 @@ class HistoryFlowTest {
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(items, vm.uiState.value.transactions)
         assertEquals(7L, vm.uiState.value.userId)
-        assertEquals(HistoryRequest(20, null, null), api.requests.single())
+        assertEquals(20, api.requests.single().limit)
+        assertNull(api.requests.single().cursor)
+        assertEquals(activityDayBounds(vm.uiState.value.selectedDate, java.time.ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.single().from)
     }
 
     @Test
@@ -131,22 +137,87 @@ class HistoryFlowTest {
     }
 
     @Test
+    fun selectingAnotherDayCancelsOldRowsAndPersistsDate() {
+        val pending = CompletableDeferred<TransactionPageDTO>()
+        val day = java.time.LocalDate.of(2026, 12, 23)
+        val initialFrom = activityDayBounds(day, java.time.ZoneId.systemDefault()).first
+        api.respond = { if (it.from == initialFrom) pending.await() else page(listOf(settlement(2))) }
+        val saved = SavedStateHandle(mapOf("activity_date" to day.toString()))
+        val vm = viewModel(saved, awaitLoaded = false)
+        compose.runOnIdle {
+            vm.onDateSelected(day.plusDays(1))
+            pending.complete(page(listOf(expense(1))))
+        }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(day.plusDays(1), vm.uiState.value.selectedDate)
+        assertEquals(listOf(settlement(2)), vm.uiState.value.transactions)
+        assertNull(api.requests.last().cursor)
+        assertEquals(day.plusDays(1).toString(), saved.get<String>("activity_date"))
+    }
+
+    @Test
+    fun rangeClampsSelectionAndRestoresWithoutRequestingTheWholeRange() {
+        val day = java.time.LocalDate.of(2026, 12, 23)
+        val saved = SavedStateHandle(mapOf("activity_date" to day.toString()))
+        val vm = viewModel(saved)
+        val start = day.minusDays(10)
+        val end = day.minusDays(5)
+        compose.runOnIdle { vm.applyFilters(HistoryFilter.Expenses, start, end) }
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(end, vm.uiState.value.selectedDate)
+        assertEquals(activityDayBounds(end, java.time.ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.last().from)
+        val requests = api.requests.size
+        compose.runOnIdle { vm.onDateSelected(end.plusDays(1)) }
+        assertEquals(requests, api.requests.size)
+        val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        assertEquals(start, restored.uiState.value.rangeStart)
+        assertEquals(end, restored.uiState.value.rangeEnd)
+        assertEquals(end, restored.uiState.value.selectedDate)
+        assertEquals("expense", api.requests.last().type)
+    }
+
+    @Test
+    fun calendarModeIsLocalAndWeekNavigationLoadsOnlyTheNewDay() {
+        val date = java.time.LocalDate.of(2026, 12, 23)
+        api.respond = { page(listOf(expense(1).copy(description = it.from!!))) }
+        val vm = viewModel(SavedStateHandle(mapOf("activity_date" to date.toString())))
+        compose.setContent {
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            SETheme { ActivityScreen(state, vm::onDateSelected, vm::applyFilters, vm::refresh, vm::loadMore) }
+        }
+        compose.onNodeWithContentDescription("Week view").performScrollTo().performClick()
+        assertEquals(1, api.requests.size)
+        compose.onNodeWithContentDescription("Next week").performClick()
+        compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
+        assertEquals(date.plusWeeks(1), vm.uiState.value.selectedDate)
+        val expected = activityDayBounds(date.plusWeeks(1), java.time.ZoneId.of(vm.uiState.value.zoneId)).first
+        compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+        assertEquals(2, api.requests.size)
+    }
+
+    @Test
     fun emptyScreenFiltersThroughViewModelAndRefreshes() {
         val vm = viewModel()
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
             SETheme {
                 SEScaffold { padding ->
-                    HistoryScreen(state, vm::onFilterChange, vm::refresh, vm::loadMore, Modifier.padding(padding))
+                    ActivityScreen(state, vm::onDateSelected, vm::applyFilters, vm::refresh, vm::loadMore, Modifier.padding(padding))
                 }
             }
         }
-        compose.onNodeWithText("No transactions yet").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Show").performClick()
+        compose.onNodeWithText("No activity on this day").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Activity type").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Filter activity").performClick()
+        compose.onNodeWithText("Start date · Choose date").assertExists()
+        compose.onNodeWithText("End date · Choose date").assertExists()
+        compose.onNodeWithContentDescription("Activity type").performClick()
         compose.onNodeWithText("Expenses").performClick()
-        compose.onNodeWithText("No matching transactions").assertIsDisplayed()
+        compose.onNodeWithText("APPLY FILTERS").performScrollTo().performClick()
+        compose.onNodeWithText("No activity on this day").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
-        compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        compose.onNodeWithContentDescription("Week view").performScrollTo()
+        compose.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeDown() }
         compose.waitUntil { api.requests.size == 3 }
         assertEquals(listOf(null, "expense", "expense"), api.requests.map { it.type })
     }
@@ -156,17 +227,19 @@ class HistoryFlowTest {
         compose.setContent {
             SETheme {
                 SEScaffold { padding ->
-                    HistoryScreen(
+                    ActivityScreen(
                         HistoryUiState(userId = 7, transactions = listOf(expense(1), settlement(1))),
-                        {}, {}, {}, Modifier.padding(padding),
+                        {}, { _, _, _ -> }, {}, {}, Modifier.padding(padding),
                     )
                 }
             }
         }
-        compose.onNodeWithText("Lunch").assertIsDisplayed()
+        compose.onNodeWithText("Lunch").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Expense total").assertIsDisplayed()
         compose.onNodeWithText("Your share: $61.72").assertIsDisplayed()
-        compose.onNodeWithText("You paid Alex").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(hasText("You paid Alex"))
+        compose.onNodeWithText("You paid Alex").assertIsDisplayed()
         compose.onNodeWithText("$15.00").assertIsDisplayed()
     }
 
@@ -176,15 +249,15 @@ class HistoryFlowTest {
         compose.setContent {
             SETheme {
                 SEScaffold { padding ->
-                    HistoryScreen(
+                    ActivityScreen(
                         HistoryUiState(userId = 7, transactions = listOf(incoming), isLoading = true),
-                        {}, {}, {}, Modifier.padding(padding),
+                        {}, { _, _, _ -> }, {}, {}, Modifier.padding(padding),
                     )
                 }
             }
         }
         compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
-        compose.onNodeWithText("Alex paid you").assertIsDisplayed()
+        compose.onNodeWithText("Alex paid you").performScrollTo().assertIsDisplayed()
     }
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle(), awaitLoaded: Boolean = true): HistoryViewModel {
@@ -210,13 +283,13 @@ class HistoryFlowTest {
 
     private fun page(items: List<TransactionDTO> = emptyList(), next: String? = null) = TransactionPageDTO(7, items, next)
 
-    private data class HistoryRequest(val limit: Int, val cursor: String?, val type: String?)
+    private data class HistoryRequest(val limit: Int, val cursor: String?, val type: String?, val from: String?, val to: String?)
 
     private class FakeTransactionsApi : TransactionsApi {
         val requests = mutableListOf<HistoryRequest>()
         var respond: suspend (HistoryRequest) -> TransactionPageDTO = { TransactionPageDTO(7, emptyList(), null) }
-        override suspend fun getTransactions(limit: Int, cursor: String?, type: String?): TransactionPageDTO {
-            val request = HistoryRequest(limit, cursor, type)
+        override suspend fun getTransactions(limit: Int, cursor: String?, type: String?, from: String?, to: String?): TransactionPageDTO {
+            val request = HistoryRequest(limit, cursor, type, from, to)
             requests += request
             return respond(request)
         }

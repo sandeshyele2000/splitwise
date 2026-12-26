@@ -12,6 +12,9 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface LedgerApi {
+    @GET("api/gamification/me")
+    suspend fun progression(): ProgressionDTO
+
     @GET("api/groups/{group}/members")
     suspend fun members(@Path("group") group: Long, @Query("limit") limit: Int): List<MemberDTO>
 
