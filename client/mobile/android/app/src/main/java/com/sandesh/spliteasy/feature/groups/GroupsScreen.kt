@@ -77,15 +77,7 @@ fun GroupsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
-            item(key = "intro") {
-                Column(verticalArrangement = Arrangement.spacedBy(SESpacing.large)) {
-                    SEText(
-                        stringResource(R.string.groups_description),
-                        style = SETheme.typography.bodyMedium,
-                        color = SETheme.colors.onSurfaceVariant,
-                    )
-                }
-            }
+
             if (state.groups.isNotEmpty()) {
                 item(key = "filter") {
                     SETextField(query, { query = it; listState.requestScrollToItem(0) }, labelText = stringResource(R.string.groups_filter_label),
