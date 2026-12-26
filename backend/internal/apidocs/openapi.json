@@ -1877,7 +1877,7 @@
         ],
         "operationId": "listTransactions",
         "summary": "List your transaction history",
-        "description": "Current expenses you paid or have a share in, and settlements you sent or received, limited to groups you currently belong to. Newest createdAt first, then type descending and ID descending. This is a current-record list: edits update rows; deleted expenses and undone settlements disappear. It is not an immutable activity/audit log. Amount is the expense total or settlement amount in the group currency, in integer minor units. yourShare is present for expenses (zero if the payer is not a participant); payee is present for settlements. No cross-currency aggregation. Cursor pagination remains stable when newer records are inserted; edits/deletions may change subsequent results. Refresh to see new records. A cursor is not an authorization token; access is checked on every page. Reuse it only with the same type filter. Offset is not supported.",
+        "description": "Current expenses you paid or have a share in, and settlements you sent or received, limited to groups you currently belong to. Newest createdAt first, then type descending and ID descending. This is a current-record list: edits update rows; deleted expenses and undone settlements disappear. It is not an immutable activity/audit log. Amount is the expense total or settlement amount in the group currency, in integer minor units. yourShare is present for expenses (zero if the payer is not a participant); payee is present for settlements. No cross-currency aggregation. Cursor pagination remains stable when newer records are inserted; edits/deletions may change subsequent results. Refresh to see new records. A cursor is not an authorization token; access is checked on every page. Reuse it only with the same type filter. Offset is not supported. Optional paired from/to timestamps filter before pagination. Cursors are bound to both the transaction type and normalized date window; changing either requires a fresh first page. Omitting both timestamps preserves the unbounded history contract.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Limit"
@@ -1903,6 +1903,26 @@
               "minLength": 1,
               "maxLength": 512
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive lower boundary for activity creation timestamps. Supply both from and to as RFC3339 instants. Clients can send local-day boundaries converted to UTC; daylight-saving days need not be 24 hours."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Exclusive upper boundary for activity creation timestamps. Supply both from and to as RFC3339 instants. Clients can send local-day boundaries converted to UTC; daylight-saving days need not be 24 hours."
           }
         ],
         "responses": {

@@ -290,3 +290,12 @@ Apply migration `009_progression.sql` with the existing `go run ./cmd/migrate` c
 - `GET /api/gamification/me` returns phase 1 XP, level, next threshold and two achievements. First recorded expense awards 20 XP once; first recorded settlement awards 30 XP once. Levels begin at 0, 20 and 50 XP, with level 3 the phase 1 maximum. Awards do not depend on spending amount or repeated entry count. They belong to the recorder (`createdBy`). Existing records qualify through migration backfill.
 
 Progression events are recorded in the same transaction as ledger writes and keyed by source kind/ID. Idempotency receipt replay cannot add XP or resurrect deleted-source awards. Deleting/undoing a source revokes its event; a milestone stays unlocked while another qualifying source exists. Reads derive progression from active persisted events, so concurrent awards do not race on a mutable XP counter. No client award endpoint, streaks, quests or spending leaderboard is included.
+
+
+## Activity date windows
+
+`GET /api/transactions` accepts optional paired `from` and `to` RFC3339 timestamps. The lower boundary is inclusive and the upper boundary exclusive. Filtering uses the activity's `createdAt` timestamp before pagination. Clients convert the selected local calendar day into two UTC instants; do not assume every day is 24 hours.
+
+Transaction type and normalized date window are bound into the opaque cursor. Changing either requires a fresh first page. Omitting both boundaries retains the existing unbounded transaction-history contract used by Home's recent activity. Authorization and current group-membership checks apply on every page.
+
+The Android Activity screen displays one selected day. Its filter-sheet range is inclusive at both calendar ends and limits selection; choosing another day within the range fetches that day's records only. Home no longer fetches personal spending analytics. The existing personal/group analytics API contracts remain available.

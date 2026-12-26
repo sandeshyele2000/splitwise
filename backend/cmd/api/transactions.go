@@ -43,12 +43,36 @@ type transactionCursor struct {
 	Type      string    `json:"type"`
 	ID        uint64    `json:"id"`
 	Filter    string    `json:"filter"`
+	From      string    `json:"from,omitempty"`
+	To        string    `json:"to,omitempty"`
+}
+
+// Date boundaries are instants so clients can represent local days, including DST.
+// Existing callers can omit both to retain unbounded transaction history.
+func transactionRange(req *http.Request) (string, string, error) {
+	q := req.URL.Query()
+	if !q.Has("from") && !q.Has("to") {
+		return "", "", nil
+	}
+	if len(q["from"]) != 1 || len(q["to"]) != 1 {
+		return "", "", fmt.Errorf("provide from and to exactly once")
+	}
+	from, e1 := time.Parse(time.RFC3339Nano, q.Get("from"))
+	to, e2 := time.Parse(time.RFC3339Nano, q.Get("to"))
+	if e1 != nil || e2 != nil || from.UTC().Year() < 1 || to.UTC().Year() > 9999 || !to.After(from) {
+		return "", "", fmt.Errorf("from and to must be RFC3339 timestamps with to after from")
+	}
+	return from.UTC().Format(time.RFC3339Nano), to.UTC().Format(time.RFC3339Nano), nil
 }
 
 func transactionQuery(req *http.Request) (int, string, *transactionCursor, error) {
 	limit, _, err := pagination(req)
 	if err != nil {
 		return 0, "", nil, err
+	}
+	from, to, rangeErr := transactionRange(req)
+	if rangeErr != nil {
+		return 0, "", nil, rangeErr
 	}
 	query := req.URL.Query()
 	filter := query.Get("type")
@@ -68,7 +92,7 @@ func transactionQuery(req *http.Request) (int, string, *transactionCursor, error
 	data, err := base64.RawURLEncoding.DecodeString(encoded)
 	var cursor transactionCursor
 	if err != nil || json.Unmarshal(data, &cursor) != nil || cursor.CreatedAt.IsZero() || cursor.CreatedAt.Year() < 1 ||
-		cursor.ID == 0 || cursor.ID > 1<<63-1 || cursor.Filter != filter ||
+		cursor.ID == 0 || cursor.ID > 1<<63-1 || cursor.Filter != filter || cursor.From != from || cursor.To != to ||
 		(cursor.Type != "expense" && cursor.Type != "settlement") ||
 		(filter != "" && cursor.Type != filter) {
 		return 0, "", nil, fmt.Errorf("invalid transaction cursor")
@@ -108,6 +132,11 @@ func (api *API) listTransactionsHandler(res http.ResponseWriter, req *http.Reque
 )
 SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 	args := []any{sql.Named("user_id", userID), sql.Named("filter", filter), sql.Named("limit", limit+1)}
+	from, to, _ := transactionRange(req)
+	if from != "" {
+		query += ` AND created_at >= @from AND created_at < @to`
+		args = append(args, sql.Named("from", from), sql.Named("to", to))
+	}
 	if cursor != nil {
 		query += ` AND (created_at, type, id) < (@at, @kind, @id)`
 		args = append(args, sql.Named("at", cursor.CreatedAt), sql.Named("kind", cursor.Type), sql.Named("id", cursor.ID))
@@ -129,7 +158,7 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 	result := transactionPage{UserID: userID, Items: make([]transaction, 0, min(limit, len(rows)))}
 	if len(rows) > limit {
 		last := rows[limit-1]
-		data, err := json.Marshal(transactionCursor{last.CreatedAt, last.Type, uint64(last.ID), filter})
+		data, err := json.Marshal(transactionCursor{CreatedAt: last.CreatedAt, Type: last.Type, ID: uint64(last.ID), Filter: filter, From: from, To: to})
 		if err != nil {
 			writeAPIError(res, err)
 			return
