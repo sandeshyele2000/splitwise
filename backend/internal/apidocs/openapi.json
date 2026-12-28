@@ -295,87 +295,6 @@
         }
       }
     },
-    "/api/users": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "operationId": "listUsers",
-        "summary": "List user profiles",
-        "description": "Authenticated profile directory, ordered by ID ascending. Password hashes are never returned.",
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/User"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          }
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Limit"
-          },
-          {
-            "$ref": "#/components/parameters/Offset"
-          }
-        ]
-      }
-    },
-    "/api/users/{id}": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "operationId": "getUser",
-        "summary": "Get a user profile",
-        "description": "Get a user profile.",
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          }
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/id"
-          }
-        ]
-      }
-    },
     "/api/groups": {
       "post": {
         "tags": [
@@ -694,7 +613,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Member"
+                    "$ref": "#/components/schemas/MemberProfile"
                   }
                 }
               }
@@ -4320,6 +4239,43 @@
             ]
           }
         }
+      },
+      "MemberProfile": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "avatarVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "groupId",
+          "userId",
+          "joinedAt",
+          "name",
+          "avatarVersion"
+        ]
       }
     },
     "parameters": {
@@ -4415,7 +4371,7 @@
           "minimum": 1
         },
         "example": 1,
-        "description": "Group ID (user ID for /api/users/{id})."
+        "description": "Group ID."
       },
       "userID": {
         "name": "userID",

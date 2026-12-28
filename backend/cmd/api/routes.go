@@ -43,8 +43,6 @@ func (api *API) registerAuthRoutes(mux *http.ServeMux) {
 func (api *API) registerUserRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/me/avatar", api.authenticated(api.saveAvatarHandler))
 	mux.HandleFunc("GET /api/me", api.authenticated(api.meHandler))
-	mux.HandleFunc("GET /api/users", api.authenticated(api.getAllUsersHandler))
-	mux.HandleFunc("GET /api/users/{id}", api.authenticated(api.getUserByIDHandler))
 }
 
 func (api *API) registerGroupRoutes(mux *http.ServeMux) {

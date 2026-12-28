@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"split-wise/internal/avatar"
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
 	"split-wise/internal/httputil"
@@ -98,6 +99,14 @@ func (api *API) updateGroupHandler(res http.ResponseWriter, req *http.Request) {
 	})
 }
 
+// Member identities are scoped to the authorized group, without exposing email.
+type groupMemberProfile struct {
+	group.GroupMember
+	Name          string         `json:"name"`
+	Avatar        *avatar.Config `json:"avatar,omitempty"`
+	AvatarVersion int64          `json:"avatarVersion"`
+}
+
 func (api *API) getGroupMembersHandler(res http.ResponseWriter, req *http.Request) {
 	limit, offset, err := pagination(req)
 	if err != nil {
@@ -106,8 +115,17 @@ func (api *API) getGroupMembersHandler(res http.ResponseWriter, req *http.Reques
 	}
 	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
 		records := make([]group.GroupMember, 0)
-		err := tx.Where("group_id = ?", g.ID).Order("user_id ASC").Limit(limit).Offset(offset).Find(&records).Error
-		return records, err
+		err := tx.Preload("User", func(query *gorm.DB) *gorm.DB {
+			return query.Select("id", "name", "avatar", "avatar_version")
+		}).Where("group_id = ?", g.ID).Order("user_id ASC").Limit(limit).Offset(offset).Find(&records).Error
+		if err != nil {
+			return nil, err
+		}
+		profiles := make([]groupMemberProfile, 0, len(records))
+		for _, record := range records {
+			profiles = append(profiles, groupMemberProfile{GroupMember: record, Name: record.User.Name, Avatar: record.User.Avatar, AvatarVersion: record.User.AvatarVersion})
+		}
+		return profiles, nil
 	})
 }
 

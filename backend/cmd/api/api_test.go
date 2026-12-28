@@ -142,7 +142,7 @@ func TestIDsAndPagination(t *testing.T) {
 }
 
 func TestAuthenticationRequired(t *testing.T) {
-	for _, path := range []string{"/api/transactions", "/api/me", "/api/users", "/api/groups", "/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
+	for _, path := range []string{"/api/transactions", "/api/me", "/api/groups", "/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
 		request(t, &API{}, "", "GET", path, "", 401)
 	}
 	request(t, &API{}, "", "GET", "/api/missing", "", 404)
@@ -461,20 +461,11 @@ func TestExpenseRollback(t *testing.T) {
 	}
 }
 
-func TestProfileDirectoryPagination(t *testing.T) {
+func TestGlobalUserDiscoveryRemoved(t *testing.T) {
 	api := testAPI(t)
-	first, token := fixtureUser(t, api, "First")
-	for i := range 21 {
-		fixtureUser(t, api, fmt.Sprintf("User%d", i))
+	_, token := fixtureUser(t, api, "Member")
+	for _, path := range []string{"/api/users", "/api/users?offset=20", "/api/users/1"} {
+		request(t, api, token, "GET", path, "", 404)
+		request(t, api, "", "GET", path, "", 404)
 	}
-	res := request(t, api, token, "GET", "/api/users", "", 200)
-	people := decode[[]user.User](t, res)
-	if len(people) != 20 || people[0].ID != first.ID || strings.Contains(res.Body.String(), "password") {
-		t.Fatal("invalid default profile page")
-	}
-	people = decode[[]user.User](t, request(t, api, token, "GET", "/api/users?limit=2&offset=20", "", 200))
-	if len(people) != 2 || people[0].ID >= people[1].ID {
-		t.Fatal("invalid profile pagination")
-	}
-	request(t, api, token, "GET", "/api/users/999999", "", 404)
 }

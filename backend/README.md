@@ -125,8 +125,6 @@ Health checks, registration, and login are public. All other routes require auth
 | POST | `/api/auth/logout` | Revoke the current session |
 | GET | `/api/transactions` | Personal expense/settlement history with type filter and cursor pagination |
 | GET | `/api/me` | Current user profile |
-| GET | `/api/users` | List user profiles |
-| GET | `/api/users/{id}` | Read a user profile |
 | POST, GET | `/api/groups` | Create or list groups |
 | GET, PATCH, DELETE | `/api/groups/{id}` | Read, rename, or delete a group |
 | POST, GET | `/api/groups/{id}/members` | Add or list members |
@@ -340,3 +338,12 @@ V4's accessory catalog also includes `sunglasses`. V1–V3 retain their original
 accessory IDs. Sunglasses use the existing avatar revision/idempotency contract
 and JSONB storage; no migration or new field is required. Older Android clients
 that do not know the accessory ID treat that configuration as display-only.
+
+### Group member identities
+
+`GET /api/groups/{id}/members` returns `name`, optional `avatar`, and
+`avatarVersion` alongside membership IDs/join date, after checking membership.
+Profiles are preloaded through GORM in a batch; emails and password data are not
+included. The global user directory and arbitrary user-profile lookup routes
+(`GET /api/users`, `GET /api/users/{id}`) have been removed. Registration and
+member-add/remove endpoints retain their contracts; invitations remain future work.

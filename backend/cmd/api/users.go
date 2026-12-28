@@ -21,44 +21,6 @@ type createUserRequest struct {
 	Email    string `json:"email"`
 }
 
-func (api *API) getUserByIDHandler(res http.ResponseWriter, req *http.Request) {
-	id, err := parseID(req.PathValue("id"))
-	if err != nil {
-		httputil.WriteError(res, http.StatusBadRequest, "Invalid user ID")
-		return
-	}
-
-	var record user.User
-	if err := api.db.WithContext(req.Context()).First(&record, "id = ?", id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			httputil.WriteError(res, http.StatusNotFound, "User not found")
-			return
-		}
-		log.Printf("Failed to fetch user: %v", err)
-		httputil.WriteError(res, http.StatusInternalServerError, "Failed to fetch user")
-		return
-	}
-
-	httputil.WriteJSON(res, http.StatusOK, record)
-}
-
-func (api *API) getAllUsersHandler(res http.ResponseWriter, req *http.Request) {
-	limit, offset, err := pagination(req)
-	if err != nil {
-		httputil.WriteError(res, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	users := make([]user.User, 0)
-	if err := api.db.WithContext(req.Context()).Order("id ASC").Limit(limit).Offset(offset).Find(&users).Error; err != nil {
-		log.Printf("Failed to fetch users: %v", err)
-		httputil.WriteError(res, http.StatusInternalServerError, "Failed to fetch users")
-		return
-	}
-
-	httputil.WriteJSON(res, http.StatusOK, users)
-}
-
 func (api *API) createUserHandler(res http.ResponseWriter, req *http.Request) {
 	input, err := httputil.DecodeJSON[createUserRequest](res, req)
 	if err != nil {
