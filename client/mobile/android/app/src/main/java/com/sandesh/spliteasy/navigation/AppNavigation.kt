@@ -9,6 +9,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import com.sandesh.spliteasy.feature.social.*
+import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,8 +77,16 @@ import com.spliteasy.designsystem.theme.SEMotion
 fun AppNavigation(
     signInViewModel: SignInViewModel,
     modifier: Modifier = Modifier,
+    incomingLink: String? = null,
+    onIncomingConsumed: () -> Unit = {},
 ) {
     val state by signInViewModel.uiState.collectAsStateWithLifecycle()
+    val inbox: IncomingInviteViewModel = hiltViewModel()
+    val incoming by inbox.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.user?.id) { inbox.sessionChanged(state.user?.id) }
+    LaunchedEffect(incomingLink) {
+        incomingLink?.let { inbox.receive(it); onIncomingConsumed() }
+    }
     val snackbar = rememberSESnackbarState()
     val expiredMessage = stringResource(R.string.session_expired)
     LaunchedEffect(signInViewModel, expiredMessage) {
@@ -106,10 +118,31 @@ fun AppNavigation(
         val sessionOwner = if (isSignedIn) rememberViewModelStoreOwner() else null
         val tabStateHolder = rememberSaveableStateHolder()
         var ledgerRevision by rememberSaveable { mutableIntStateOf(0) }
+        var membershipRevision by rememberSaveable { mutableIntStateOf(0) }
+        var friendsRevision by rememberSaveable { mutableIntStateOf(0) }
         val backStack = rememberNavBackStack(
             if (isSignedIn) Home else Welcome,
         )
         val current = backStack.lastOrNull()
+        val social: SocialViewModel? = if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
+        val socialState = social?.state?.collectAsStateWithLifecycle()?.value ?: SocialState()
+        var pasteOpen by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(incoming.accepted) {
+            incoming.accepted?.let { accepted ->
+                if (isSignedIn && incoming.acceptedForUser == state.user?.id) {
+                    if (accepted.kind == "group") {
+                        membershipRevision++
+                        selectTab(backStack, Groups)
+                        accepted.groupId?.let { backStack.add(GroupDetails(it)) }
+                    } else {
+                        friendsRevision++
+                        social?.friendsChanged()
+                        if (backStack.lastOrNull() != Friends) backStack.add(Friends)
+                    }
+                    inbox.dismiss()
+                }
+            }
+        }
 
         SEScaffold(
             modifier = modifier,
@@ -127,6 +160,10 @@ fun AppNavigation(
                 }
             },
         ) { innerPadding ->
+            CompositionLocalProvider(LocalMemberProfile provides (if (isSignedIn) { userId: Long ->
+                val target = MemberProfile(userId)
+                if (backStack.lastOrNull() != target) backStack.add(target)
+            } else null)) {
             NavDisplay(
                 backStack = backStack,
                 transitionSpec = { screenSlide(slideDirection, slideAnimation) },
@@ -207,6 +244,7 @@ fun AppNavigation(
                     entry<Groups> {
                         val groupsViewModel: GroupsViewModel = hiltViewModel(checkNotNull(sessionOwner))
                         val groupsState by groupsViewModel.uiState.collectAsStateWithLifecycle()
+                        LaunchedEffect(membershipRevision) { groupsViewModel.refreshIfMembershipChanged(membershipRevision) }
                         ResultEffect<GroupCreationResult> { result ->
                             val group = result.group
                             if (group != null) groupsViewModel.onGroupCreated(group)
@@ -216,6 +254,7 @@ fun AppNavigation(
                         tabStateHolder.SaveableStateProvider("groups") {
                             GroupsScreen(
                                 state = groupsState,
+                                onJoinInvite = { pasteOpen = true },
                                 onRefresh = groupsViewModel::loadGroups,
                                 onLoadMore = groupsViewModel::loadMore,
                                 onDismissConfirmation = groupsViewModel::dismissConfirmation,
@@ -234,15 +273,12 @@ fun AppNavigation(
                         val viewModel: GroupLedgerViewModel = hiltViewModel()
                         val ledger by viewModel.state.collectAsStateWithLifecycle()
                         val results = LocalResultEventBus.current
-                        LaunchedEffect(destination.groupId) { viewModel.refresh(destination.groupId) }
-                        ResultEffect<ExpenseSaved> { viewModel.refresh(destination.groupId) }
-                        var sentRevision by rememberSaveable { mutableIntStateOf(0) }
-                        LaunchedEffect(ledger.revision, ledger.deleted) {
-                            if (ledger.revision > sentRevision) {
-                                sentRevision = ledger.revision
-                                ledgerRevision++
-                                results.sendResult(result = GroupsChanged)
-                            }
+                        LaunchedEffect(destination.groupId) { viewModel.ensureLoaded(destination.groupId) }
+                        ResultEffect<ExpenseSaved> { viewModel.refreshAfterChange(destination.groupId) }
+                        ResultEffect<MembersChanged> { viewModel.refreshAfterChange(destination.groupId) }
+                        LaunchedEffect(ledger.revision, ledger.metadataRevision, ledger.deleted) {
+                            if (viewModel.consumeLedgerChange()) ledgerRevision++
+                            if (viewModel.consumeMetadataChange()) results.sendResult(result = GroupsChanged)
                             if (ledger.deleted && backStack.lastOrNull() == destination) backStack.removeLastOrNull()
                         }
                         GroupLedgerScreen(
@@ -251,6 +287,8 @@ fun AppNavigation(
                             state = ledger,
                             viewModel = viewModel,
                             onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
+                            onInvite = { social?.manage(destination.groupId) },
+                            onAddFriends = { backStack.add(FriendPicker(destination.groupId)) },
                             onAddExpense = {
                                 if (backStack.lastOrNull() == destination) backStack.add(ExpenseEditor(destination.groupId))
                             },
@@ -264,7 +302,7 @@ fun AppNavigation(
                         val viewModel: ExpenseEditorViewModel = hiltViewModel()
                         val editor by viewModel.state.collectAsStateWithLifecycle()
                         val results = LocalResultEventBus.current
-                        LaunchedEffect(destination) { viewModel.load(destination.groupId, destination.expenseId) }
+                        LaunchedEffect(destination) { viewModel.ensureLoaded(destination.groupId, destination.expenseId) }
                         LaunchedEffect(editor.done) {
                             if (editor.done && backStack.lastOrNull() == destination) {
                                 ledgerRevision++
@@ -277,9 +315,9 @@ fun AppNavigation(
                             editing = destination.expenseId != null,
                             viewerId = state.user?.id ?: 0,
                             onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
-                            onGroup = viewModel::selectGroup,
+                            onGroup = { if (editor.group?.id != it) viewModel.selectGroup(it) },
                             onLoadMore = { viewModel.loadGroups() },
-                            onReload = { viewModel.load(destination.groupId, destination.expenseId) },
+                            onReload = { viewModel.load(destination.groupId, destination.expenseId, refreshing = true) },
                             onSave = viewModel::save,
                         )
                     }
@@ -294,8 +332,12 @@ fun AppNavigation(
                                 if (backStack.lastOrNull() == CreateGroup) backStack.removeLastOrNull()
                             }
                         }
+                        LaunchedEffect(friendsRevision) { viewModel.ensureFriendsLoaded(friendsRevision) }
                         CreateGroupScreen(
                             state = createState,
+                            onFriendToggle = viewModel::toggleFriend,
+                            onLoadFriends = { viewModel.loadFriends() },
+                            onMoreFriends = { viewModel.loadFriends(true) },
                             onNameChange = viewModel::onNameChange,
                             onCurrencyChange = viewModel::onCurrencyChange,
                             onCreate = viewModel::createGroup,
@@ -338,6 +380,35 @@ fun AppNavigation(
                         }
                     }
 
+                    entry<Friends> {
+                        val model = checkNotNull(social)
+                        LaunchedEffect(Unit) { model.ensureFriendsLoaded() }
+                        FriendsScreen(socialState, { backStack.removeLastOrNull() }, model::refreshFriends,
+                            { model.loadFriends(true) }, { model.manage(null) },
+                            { backStack.add(MemberProfile(it)) }, { pasteOpen = true })
+                    }
+                    entry<FriendPicker> { destination ->
+                        val model = checkNotNull(social)
+                        val results = LocalResultEventBus.current
+                        LaunchedEffect(destination.groupId) { model.resetSelection(); model.ensureFriendsLoaded() }
+                        LaunchedEffect(socialState.addedGroup) {
+                            if (socialState.addedGroup == destination.groupId) {
+                                results.sendResult(result = MembersChanged)
+                                model.resetSelection()
+                                backStack.removeLastOrNull()
+                            }
+                        }
+                        FriendsScreen(socialState, { backStack.removeLastOrNull() }, model::refreshFriends,
+                            { model.loadFriends(true) }, {}, {}, {}, destination.groupId,
+                            socialState.selected, model::toggle, { model.addToGroup(destination.groupId) })
+                    }
+                    entry<MemberProfile> { destination ->
+                        val model: ProfileViewModel = hiltViewModel()
+                        val profile by model.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(destination.userId) { model.ensureLoaded(destination.userId) }
+                        MemberProfileScreen(profile, state.user?.id ?: 0, { backStack.removeLastOrNull() }, { model.load(destination.userId) })
+                    }
+
                     entry<Account> {
                         state.user?.let { user ->
                             LaunchedEffect(user.id) { signInViewModel.loadProfile() }
@@ -345,6 +416,7 @@ fun AppNavigation(
                                 user = user,
                                 isSigningOut = state.isLoading,
                                 isRefreshing = state.isRefreshingProfile,
+                                isLoadingProfile = state.isLoadingProfile,
                                 profileRefreshFailed = state.profileRefreshFailed,
                                 logoutFailed = state.logoutFailed,
                                 onRefresh = signInViewModel::refreshProfile,
@@ -352,11 +424,20 @@ fun AppNavigation(
                                 onEditAvatar = { backStack.add(AvatarEditor) },
                                 onViewGroups = { selectTab(backStack, Groups) },
                                 onViewActivity = { selectTab(backStack, History) },
+                                onViewFriends = { backStack.add(Friends) },
                             )
                         }
                     }
                 },
             )
+            }
+            if (pasteOpen) PasteInviteSheet({ pasteOpen = false }, { pasteOpen = false; inbox.receive(it) })
+            if (socialState.sharing) ShareInviteSheet(socialState, { social?.closeSharing() },
+                { social?.issue() }, { social?.revoke() }, { social?.manage(socialState.group) })
+            if (incoming.link != null && incoming.accepted == null && (isSignedIn || current !in listOf(Signin, Register))) {
+                IncomingInviteSheet(incoming, isSignedIn, inbox::dismiss,
+                    { if (backStack.lastOrNull() != Signin) backStack.add(Signin) }, inbox::accept, inbox::retry)
+            }
         }
     }
 }
@@ -366,6 +447,7 @@ private fun screenSlide(direction: Int, animation: FiniteAnimationSpec<IntOffset
         slideOutHorizontally(animationSpec = animation) { width -> -direction * width }
 
 private data object ExpenseSaved
+private data object MembersChanged
 private data object GroupsChanged
 
 @Composable

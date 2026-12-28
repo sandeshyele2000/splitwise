@@ -1,5 +1,7 @@
 package com.spliteasy.designsystem
 
+import android.annotation.TargetApi
+import android.os.Build
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import com.spliteasy.designsystem.theme.SEDimensionTokens
 import com.spliteasy.designsystem.theme.SESpacingTokens
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -27,9 +30,9 @@ class SEThemeOverrideTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    @android.annotation.TargetApi(26)
+    @TargetApi(26)
     fun solidButtonEdgeIsDarkerInBothThemesAndWithCustomColors() {
-        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 26)
+        assumeTrue(Build.VERSION.SDK_INT >= 26)
         var dark by mutableStateOf(false)
         var style by mutableStateOf(SEButtonStyle.Primary)
         compose.setContent {

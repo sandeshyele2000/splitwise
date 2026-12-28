@@ -13,8 +13,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,11 +22,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
+import com.spliteasy.designsystem.components.SEBottomBar
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SECheckbox
-import com.spliteasy.designsystem.components.SEBottomBar
 import com.spliteasy.designsystem.components.SEModal
 import com.spliteasy.designsystem.components.SENavigationItem
+import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.components.SETopBar
 import com.spliteasy.designsystem.theme.SETheme
@@ -99,7 +100,7 @@ class SEChromeTest {
                     showCloseButton = false,
                     actions = { SEButton("Confirm", { confirmations++; open = false }) },
                 ) {
-                    SETextField("", {}, label = { com.spliteasy.designsystem.components.SEText("Content") })
+                    SETextField("", {}, label = { SEText("Content") })
                 }
             }
         }
@@ -118,7 +119,7 @@ class SEChromeTest {
             var open by remember { mutableStateOf(true) }
             SETheme {
                 if (open) SEModal("Dismiss", { open = false; dismissals++ }) {
-                    com.spliteasy.designsystem.components.SEText("Content")
+                    SEText("Content")
                 }
             }
         }

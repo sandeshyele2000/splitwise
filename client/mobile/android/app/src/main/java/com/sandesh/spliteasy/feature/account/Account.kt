@@ -38,6 +38,8 @@ fun AccountScreen(
     onEditAvatar: (() -> Unit)? = null,
     onViewGroups: (() -> Unit)? = null,
     onViewActivity: (() -> Unit)? = null,
+    onViewFriends: (() -> Unit)? = null,
+    isLoadingProfile: Boolean = false,
     avatar: @Composable (Modifier) -> Unit = {
         SEAvatar(user.avatar?.toConfig() ?: SEAvatarConfig(), it, null, RectangleShape)
     },
@@ -51,7 +53,7 @@ fun AccountScreen(
                 SEAvatarStage(user.avatar?.toConfig() ?: SEAvatarConfig(),
                     modifier = Modifier.fillMaxWidth().height(heroHeight),
                     onClick = onEditAvatar,
-                    enabled = !isSigningOut && !isRefreshing && user.avatar?.supported != false,
+                    enabled = !isSigningOut && !isRefreshing && !isLoadingProfile && user.avatar?.supported != false,
                     avatar = avatar,
                     overlay = {
                         SEIconButton(painterResource(R.drawable.ic_settings), stringResource(R.string.profile_settings),
@@ -72,6 +74,9 @@ fun AccountScreen(
                     }
                     if (profileRefreshFailed) {
                         SEText(stringResource(R.string.profile_refresh_failed), color = SETheme.colors.onSurfaceVariant)
+                    }
+                    onViewFriends?.let { open ->
+                        SEButton(stringResource(R.string.friends_title), open, Modifier.fillMaxWidth(), style = SEButtonStyle.Secondary, elevated = false)
                     }
                     if (onViewGroups != null || onViewActivity != null) {
                         SEText(stringResource(R.string.profile_shortcuts), style = SETheme.typography.titleMedium)

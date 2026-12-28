@@ -7,15 +7,16 @@ import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.data.repository.LedgerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import javax.inject.Inject
 
 data class GroupLedgerState(
     val group: GroupDTO? = null,
@@ -26,6 +27,8 @@ data class GroupLedgerState(
     val moreExpenses: Boolean = false,
     val moreSettlements: Boolean = false,
     val busy: Boolean = false,
+    val refreshing: Boolean = false,
+    val metadataRevision: Int = 0,
     val failed: Boolean = false,
     val revision: Int = 0,
     val analytics: LedgerAnalyticsDTO? = null,
@@ -48,10 +51,45 @@ class GroupLedgerViewModel @Inject constructor(
     private val _state = MutableStateFlow(GroupLedgerState())
     val state = _state.asStateFlow()
 
-    fun refresh(id: Long) = request {
-        load(id)
-        if (_state.value.analytics != null) readAnalytics(id)
-        if (_state.value.budgets != null) readBudgets(id, reset = true)
+    private var requestedGroup: Long? = null
+    private var pendingChange: Long? = null
+
+    private var reportedLedgerRevision = 0
+    private var reportedMetadataRevision = 0
+
+    fun consumeLedgerChange(): Boolean {
+        val revision = _state.value.revision
+        if (revision == reportedLedgerRevision) return false
+        reportedLedgerRevision = revision
+        return true
+    }
+
+    fun consumeMetadataChange(): Boolean {
+        val revision = _state.value.metadataRevision
+        if (revision == reportedMetadataRevision) return false
+        reportedMetadataRevision = revision
+        return true
+    }
+
+    fun ensureLoaded(id: Long) {
+        if (requestedGroup != id) reload(id)
+    }
+
+    fun refresh(id: Long) = reload(id, refreshing = true)
+
+    fun refreshAfterChange(id: Long) {
+        if (_state.value.busy) { pendingChange = id; return }
+        reload(id)
+    }
+
+    private fun reload(id: Long, refreshing: Boolean = false) {
+        if (_state.value.busy) return
+        requestedGroup = id
+        request(refreshing) {
+            load(id)
+            if (_state.value.analytics != null) readAnalytics(id)
+            if (_state.value.budgets != null) readBudgets(id, reset = true)
+        }
     }
 
     fun loadAnalytics(id: Long) = request { readAnalytics(id) }
@@ -91,7 +129,7 @@ class GroupLedgerViewModel @Inject constructor(
     }
 
     fun removeMember(group: Long, user: Long) = change(group) { ledger.removeMember(group, user) }
-    fun rename(group: Long, name: String) = change(group) { ledger.rename(group, name) }
+    fun rename(group: Long, name: String) = change(group, metadataChanged = true) { ledger.rename(group, name) }
     fun settle(group: Long, payment: PaymentDTO) = change(group) { ledger.settle(group, payment) }
     fun undo(group: Long, id: Long) = change(group) { ledger.undoSettlement(group, id) }
     fun deleteExpense(group: Long, expense: ExpenseDTO) = change(group) {
@@ -99,20 +137,20 @@ class GroupLedgerViewModel @Inject constructor(
     }
     fun deleteGroup(group: Long) = request {
         ledger.deleteGroup(group)
-        _state.update { it.copy(deleted = true, revision = it.revision + 1) }
+        _state.update { it.copy(deleted = true, revision = it.revision + 1, metadataRevision = it.metadataRevision + 1) }
     }
 
-    private fun change(group: Long, action: suspend () -> Unit) = request {
+    private fun change(group: Long, metadataChanged: Boolean = false, action: suspend () -> Unit) = request {
         action()
-        _state.update { it.copy(revision = it.revision + 1) }
+        _state.update { it.copy(revision = it.revision + 1, metadataRevision = it.metadataRevision + if (metadataChanged) 1 else 0) }
         load(group)
         if (_state.value.analytics != null) readAnalytics(group)
         if (_state.value.budgets != null) readBudgets(group, reset = true)
     }
 
-    private fun request(action: suspend () -> Unit) {
+    private fun request(refreshing: Boolean = false, action: suspend () -> Unit) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, failed = false) }
+        _state.update { it.copy(busy = true, refreshing = refreshing, failed = false) }
         viewModelScope.launch {
             try {
                 action()
@@ -121,7 +159,10 @@ class GroupLedgerViewModel @Inject constructor(
             } catch (_: Exception) {
                 _state.update { it.copy(failed = true) }
             } finally {
-                _state.update { it.copy(busy = false) }
+                if (isActive) {
+                    _state.update { it.copy(busy = false, refreshing = false) }
+                    pendingChange?.let { id -> pendingChange = null; refreshAfterChange(id) }
+                }
             }
         }
     }

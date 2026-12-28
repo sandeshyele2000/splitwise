@@ -16,5 +16,6 @@ data class GroupDTO(
 @Serializable
 data class CreateGroupRequest(
     val name: String,
-    val currency: String
+    val currency: String,
+    val friendIds: List<Long> = emptyList(),
 )

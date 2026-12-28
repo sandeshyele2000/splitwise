@@ -2,10 +2,14 @@ package com.sandesh.spliteasy.feature.ledger
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SETheme
+
+internal val LocalMemberProfile = staticCompositionLocalOf<((Long) -> Unit)?> { null }
 
 @Composable
 internal fun MemberAvatar(member: LedgerMember?) {
@@ -21,6 +25,8 @@ internal fun MemberIdentity(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
+    val open = LocalMemberProfile.current
+    val clickable = if (open == null) modifier else modifier.clickable { open(id) }
     SEAvatarLabel(memberLabel(id,members),members.firstOrNull { it.id==id }?.avatar?.toConfig() ?: SEAvatarConfig(),
-        modifier,supportingText,trailing)
+        clickable,supportingText,trailing)
 }

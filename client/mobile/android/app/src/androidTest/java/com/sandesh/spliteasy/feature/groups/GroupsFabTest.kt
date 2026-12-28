@@ -6,11 +6,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.feature.ledger.saveGroupScreenshot
 import com.spliteasy.designsystem.components.SEFab
 import com.spliteasy.designsystem.components.SEFabAction
 import com.spliteasy.designsystem.theme.SETheme
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,7 +35,7 @@ class GroupsFabTest {
         val second = compose.onNodeWithText("House").fetchSemanticsNode().boundsInRoot
         assertEquals(first.top, second.top, 1f)
         assertTrue(second.left > first.right)
-        com.sandesh.spliteasy.feature.ledger.saveGroupScreenshot("group-grid.png")
+        saveGroupScreenshot("group-grid.png")
     }
 
     @Test

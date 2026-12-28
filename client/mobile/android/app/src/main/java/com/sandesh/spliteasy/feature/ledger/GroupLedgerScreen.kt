@@ -53,6 +53,8 @@ internal fun GroupLedgerScreen(
     onBack: () -> Unit,
     onAddExpense: () -> Unit,
     onEditExpense: (Long) -> Unit,
+    onInvite: (() -> Unit)? = null,
+    onAddFriends: (() -> Unit)? = null,
 ) {
     var section by rememberSaveable(id) { mutableStateOf(GroupSection.Expenses) }
     var settingsOpen by rememberSaveable(id) { mutableStateOf(false) }
@@ -81,7 +83,8 @@ internal fun GroupLedgerScreen(
                     )
                 }
             },
-            isRefreshing = state.busy,
+            isRefreshing = state.refreshing,
+            refreshEnabled = !state.busy,
             onRefresh = { viewModel.refresh(id) },
             floatingActionButton = {
                 if (group != null && !state.busy && section == GroupSection.Expenses) {
@@ -90,6 +93,9 @@ internal fun GroupLedgerScreen(
             },
         ) {
             Column(Modifier.fillMaxSize()) {
+                if (state.busy && !state.refreshing) {
+                    SEProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(SESpacing.sectionGap))
+                }
                 if (group != null) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = SESpacing.screenPadding,vertical = SESpacing.small),
                         verticalAlignment = Alignment.CenterVertically,
@@ -120,7 +126,13 @@ internal fun GroupLedgerScreen(
                         when (section) {
                             GroupSection.Expenses -> GroupExpenses(state, group, viewer, onEditExpense,
                                 onDelete = { viewModel.deleteExpense(id, it) }, onMore = { viewModel.moreExpenses(id) })
-                            GroupSection.Members -> GroupMembers(state, owner, viewModel, id)
+                            GroupSection.Members -> {
+                                if (owner) {
+                                    onInvite?.let { SEButton(stringResource(R.string.invite_group), it, Modifier.fillMaxWidth(), enabled = !state.busy) }
+                                    onAddFriends?.let { SEButton(stringResource(R.string.friends_add), it, Modifier.fillMaxWidth(), enabled = !state.busy, style = SEButtonStyle.Secondary) }
+                                }
+                                GroupMembers(state, owner, viewModel, id)
+                            }
                             GroupSection.Balances -> GroupBalances(state, group, viewer, viewModel)
                             GroupSection.Insights -> GroupInsightsSection(group,viewer,state,viewModel)
                         }
@@ -150,10 +162,10 @@ internal fun GroupLedgerScreen(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
             ) {
-                GroupSettings(group, state, viewModel) {
-                    settingsOpen = false
-                    section = GroupSection.Members
-                }
+                GroupSettings(group, state, viewModel,
+                    onMembers = { settingsOpen = false; section = GroupSection.Members },
+                    onInvite = onInvite?.let { invite -> { settingsOpen = false; invite() } },
+                )
             }
         }
     }
@@ -308,6 +320,7 @@ private fun GroupSettings(
     state: GroupLedgerState,
     viewModel: GroupLedgerViewModel,
     onMembers: () -> Unit,
+    onInvite: (() -> Unit)? = null,
 ) {
     var name by rememberSaveable(group.id, group.name) { mutableStateOf(group.name) }
     var deleting by rememberSaveable(group.id) { mutableStateOf(false) }
@@ -331,6 +344,10 @@ private fun GroupSettings(
             color = SEButtonColor.Secondary,
             modifier = Modifier.fillMaxWidth(),
         )
+        onInvite?.let { invite ->
+            SEButton(stringResource(R.string.invite_group), invite, Modifier.fillMaxWidth(),
+                enabled = !state.busy, style = SEButtonStyle.Text)
+        }
         if (state.failed) {
             SEText(stringResource(R.string.ledger_request_failed), color = SETheme.colors.error)
         }

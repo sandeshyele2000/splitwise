@@ -3,8 +3,8 @@ package com.spliteasy.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,28 +14,30 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.components.SEBottomSheet
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SECheckbox
+import com.spliteasy.designsystem.components.SEIconButton
 import com.spliteasy.designsystem.components.SESelect
 import com.spliteasy.designsystem.components.SESwitch
 import com.spliteasy.designsystem.theme.SETheme
@@ -57,7 +60,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class)
 class SEInteractionTest {
     @get:Rule val compose = createComposeRule()
 
@@ -374,8 +377,8 @@ class SEInteractionTest {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 SETheme {
                     if (icon) {
-                        com.spliteasy.designsystem.components.SEIconButton(
-                            androidx.compose.ui.graphics.painter.ColorPainter(androidx.compose.ui.graphics.Color.Blue),
+                        SEIconButton(
+                            ColorPainter(Color.Blue),
                             "Flat icon", { clicks++ }, modifier = Modifier.testTag("flat"), elevated = false,
                         )
                     } else {

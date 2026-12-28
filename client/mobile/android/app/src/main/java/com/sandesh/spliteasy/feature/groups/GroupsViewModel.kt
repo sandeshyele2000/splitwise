@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
-import javax.inject.Inject
 
 data class GroupsUiState(
     val groups: List<GroupDTO> = emptyList(),
@@ -39,6 +39,14 @@ class GroupsViewModel @Inject constructor(
     private val recentGroups = linkedMapOf<Long, GroupDTO>()
     private var nextOffset = 0
 
+    private var seenMembershipRevision: Int? = null
+
+    fun refreshIfMembershipChanged(revision: Int) {
+        val previous = seenMembershipRevision
+        seenMembershipRevision = revision
+        if (previous != null && previous != revision) loadGroups()
+    }
+
     init {
         loadGroups()
     }
@@ -48,7 +56,9 @@ class GroupsViewModel @Inject constructor(
         _uiState.update {
             it.copy(groups = visibleGroups(), createdGroup = group)
         }
-        loadGroups()
+        // An in-flight page already merges recentGroups after its response.
+        // Do not cancel and resend it just because creation returned first.
+        if (!_uiState.value.isLoading) loadGroups()
     }
 
     fun dismissConfirmation() {
@@ -64,8 +74,8 @@ class GroupsViewModel @Inject constructor(
             try {
                 val page = groupsRepository.getGroups(PAGE_SIZE, 0)
                 // Refresh recently created rows too, including membership/deletion changes.
-                val recent = recentGroups.keys.toList()
-                    .mapNotNull { id ->
+                val recentIds = recentGroups.keys.toList()
+                val recent = recentIds.mapNotNull { id ->
                         try {
                             page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
                         } catch (error: HttpException) {
@@ -75,7 +85,8 @@ class GroupsViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 loadedGroups = page
                 nextOffset = page.size
-                recentGroups.clear()
+                // Keep creations that arrived while checking the captured IDs.
+                recentIds.forEach { recentGroups.remove(it) }
                 recent.forEach { recentGroups[it.id] = it }
                 _uiState.update {
                     it.copy(groups = visibleGroups(), isLoading = false, canLoadMore = page.size == PAGE_SIZE)

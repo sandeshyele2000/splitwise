@@ -10,6 +10,8 @@ import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.data.repository.LedgerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,8 +19,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
-import java.util.UUID
-import javax.inject.Inject
 
 data class ExpenseEditorState(
     val groups: List<GroupDTO> = emptyList(),
@@ -27,6 +27,7 @@ data class ExpenseEditorState(
     val original: ExpenseDTO? = null,
     val moreGroups: Boolean = false,
     val busy: Boolean = false,
+    val refreshing: Boolean = false,
     val failed: Boolean = false,
     val conflict: Boolean = false,
     val pendingCreate: Boolean = false,
@@ -47,19 +48,27 @@ class ExpenseEditorViewModel @Inject constructor(
     val state = _state.asStateFlow()
     private var expenseId: Long? = null
 
-    fun load(groupId: Long?, expenseId: Long?) {
-        this.expenseId = expenseId
-        val selected = saved.get<Long>(SelectedGroup) ?: groupId
-        if (selected == null) loadGroups(reset = true) else selectGroup(selected)
+    private var loadRequested = false
+
+    fun ensureLoaded(groupId: Long?, expenseId: Long?) {
+        if (!loadRequested) load(groupId, expenseId)
     }
 
-    fun loadGroups(reset: Boolean = false) = request {
+    fun load(groupId: Long?, expenseId: Long?, refreshing: Boolean = false) {
+        if (_state.value.busy || _state.value.done) return
+        loadRequested = true
+        this.expenseId = expenseId
+        val selected = saved.get<Long>(SelectedGroup) ?: groupId
+        if (selected == null) loadGroups(reset = true, refreshing = refreshing) else selectGroup(selected, refreshing)
+    }
+
+    fun loadGroups(reset: Boolean = false, refreshing: Boolean = false) = request(refreshing) {
         val previous = if (reset) emptyList() else _state.value.groups
         val page = groups.getGroups(GroupPageSize, previous.size)
         _state.update { it.copy(groups = previous + page, moreGroups = page.size == GroupPageSize) }
     }
 
-    fun selectGroup(id: Long) = request {
+    fun selectGroup(id: Long, refreshing: Boolean = false) = request(refreshing) {
         val group = groups.getGroup(id)
         val members = ledger.members(id)
         val original = expenseId?.let { ledger.expense(id, it) }
@@ -96,9 +105,9 @@ class ExpenseEditorViewModel @Inject constructor(
         _state.update { it.copy(pendingCreate = false) }
     }
 
-    private fun request(action: suspend () -> Unit) {
+    private fun request(refreshing: Boolean = false, action: suspend () -> Unit) {
         if (_state.value.busy || _state.value.done) return
-        _state.update { it.copy(busy = true, failed = false, conflict = false) }
+        _state.update { it.copy(busy = true, refreshing = refreshing, failed = false, conflict = false) }
         viewModelScope.launch {
             try {
                 action()
@@ -107,7 +116,7 @@ class ExpenseEditorViewModel @Inject constructor(
             } catch (error: Exception) {
                 _state.update { it.copy(failed = true, conflict = (error as? HttpException)?.code() == 409) }
             } finally {
-                _state.update { it.copy(busy = false) }
+                _state.update { it.copy(busy = false, refreshing = false) }
             }
         }
     }

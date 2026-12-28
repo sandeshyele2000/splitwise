@@ -144,4 +144,6 @@
     <string name="color_neutral">Neutral</string>
     <string name="story_avatar_label">Compact saved-avatar identity with name and supporting details</string>
     <string name="story_member_role">Group member</string>
+    <string name="story_qr">Scannable invitation QR with a quiet zone and accessible link actions.</string>
+    <string name="story_qr_group">Group invitation sample</string>
 </resources>

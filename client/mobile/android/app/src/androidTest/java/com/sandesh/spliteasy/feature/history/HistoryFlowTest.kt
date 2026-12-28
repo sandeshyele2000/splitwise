@@ -3,19 +3,19 @@ package com.sandesh.spliteasy.feature.history
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +27,9 @@ import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.data.repository.TransactionsRepository
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.theme.SETheme
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,7 +39,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
 class HistoryFlowTest {
     @get:Rule val compose = createComposeRule()
@@ -66,7 +68,7 @@ class HistoryFlowTest {
         assertEquals(7L, vm.uiState.value.userId)
         assertEquals(20, api.requests.single().limit)
         assertNull(api.requests.single().cursor)
-        assertEquals(activityDayBounds(vm.uiState.value.selectedDate, java.time.ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.single().from)
+        assertEquals(activityDayBounds(vm.uiState.value.selectedDate, ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.single().from)
     }
 
     @Test
@@ -139,8 +141,8 @@ class HistoryFlowTest {
     @Test
     fun selectingAnotherDayCancelsOldRowsAndPersistsDate() {
         val pending = CompletableDeferred<TransactionPageDTO>()
-        val day = java.time.LocalDate.of(2026, 12, 23)
-        val initialFrom = activityDayBounds(day, java.time.ZoneId.systemDefault()).first
+        val day = LocalDate.of(2026, 12, 23)
+        val initialFrom = activityDayBounds(day, ZoneId.systemDefault()).first
         api.respond = { if (it.from == initialFrom) pending.await() else page(listOf(settlement(2))) }
         val saved = SavedStateHandle(mapOf("activity_date" to day.toString()))
         val vm = viewModel(saved, awaitLoaded = false)
@@ -157,7 +159,7 @@ class HistoryFlowTest {
 
     @Test
     fun rangeClampsSelectionAndRestoresWithoutRequestingTheWholeRange() {
-        val day = java.time.LocalDate.of(2026, 12, 23)
+        val day = LocalDate.of(2026, 12, 23)
         val saved = SavedStateHandle(mapOf("activity_date" to day.toString()))
         val vm = viewModel(saved)
         val start = day.minusDays(10)
@@ -165,7 +167,7 @@ class HistoryFlowTest {
         compose.runOnIdle { vm.applyFilters(HistoryFilter.Expenses, start, end) }
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(end, vm.uiState.value.selectedDate)
-        assertEquals(activityDayBounds(end, java.time.ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.last().from)
+        assertEquals(activityDayBounds(end, ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.last().from)
         val requests = api.requests.size
         compose.runOnIdle { vm.onDateSelected(end.plusDays(1)) }
         assertEquals(requests, api.requests.size)
@@ -178,7 +180,7 @@ class HistoryFlowTest {
 
     @Test
     fun calendarModeIsLocalAndWeekNavigationLoadsOnlyTheNewDay() {
-        val date = java.time.LocalDate.of(2026, 12, 23)
+        val date = LocalDate.of(2026, 12, 23)
         api.respond = { page(listOf(expense(1).copy(description = it.from!!))) }
         val vm = viewModel(SavedStateHandle(mapOf("activity_date" to date.toString())))
         compose.setContent {
@@ -190,7 +192,7 @@ class HistoryFlowTest {
         compose.onNodeWithContentDescription("Next week").performClick()
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(date.plusWeeks(1), vm.uiState.value.selectedDate)
-        val expected = activityDayBounds(date.plusWeeks(1), java.time.ZoneId.of(vm.uiState.value.zoneId)).first
+        val expected = activityDayBounds(date.plusWeeks(1), ZoneId.of(vm.uiState.value.zoneId)).first
         compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
         assertEquals(2, api.requests.size)
     }

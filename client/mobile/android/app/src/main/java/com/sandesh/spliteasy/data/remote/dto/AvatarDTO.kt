@@ -1,6 +1,7 @@
 package com.sandesh.spliteasy.data.remote.dto
 
 import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.SEAvatarExpression
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -16,7 +17,7 @@ data class AvatarDTO(
     val expression: String = "",
 ) {
     private fun expressionId(): String = if (version < 4)
-        com.spliteasy.designsystem.components.SEAvatarExpression.fromLegacy(eyes, mouth)?.id.orEmpty() else expression
+        SEAvatarExpression.fromLegacy(eyes, mouth)?.id.orEmpty() else expression
 
     private fun ids() = listOf(if (version < 3) "" else face, skin, hair, hairColor, "", "", outfit,
         outfitColor, accessory, background, "", hairColorHex.orEmpty(),

@@ -13,7 +13,8 @@ data class LoginRequest(
 data class LoginResponse(
     val token: String,
     val expiresAt: String,
-    val user: UserDTO
+    val user: UserDTO,
+    val savedInvites: Map<String, String> = emptyMap(),
 )
 @Serializable
 data class UserDTO(

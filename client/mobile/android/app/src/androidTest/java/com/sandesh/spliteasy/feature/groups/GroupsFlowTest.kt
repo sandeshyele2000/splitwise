@@ -1,23 +1,23 @@
 package com.sandesh.spliteasy.feature.groups
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.hasScrollAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
@@ -25,11 +25,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.dto.CreateGroupRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.spliteasy.designsystem.components.SEFab
 import com.spliteasy.designsystem.components.SEFabAction
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.theme.SETheme
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
@@ -41,7 +43,6 @@ import org.junit.Rule
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
-import java.io.IOException
 
 class GroupsFlowTest {
     @get:Rule val compose = createComposeRule()
@@ -314,6 +315,7 @@ class GroupsFlowTest {
     private fun group(id: Long) = GroupDTO(id, 1, "Group $id", "INR", "2026-12-23T00:00:00Z")
 
     private class FakeGroupsApi : GroupsApi {
+        override suspend fun friends(limit: Int, offset: Int): List<PublicProfileDTO> = emptyList()
         val creates = mutableListOf<CreateGroupRequest>()
         val offsets = mutableListOf<Int>()
         var create: suspend (CreateGroupRequest) -> GroupDTO = {

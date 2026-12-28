@@ -66,13 +66,15 @@ internal fun ExpenseEditorScreen(
         title = stringResource(if (editing) R.string.edit_expense else R.string.add_expense),
         scrollToTop = rememberSEScrollToTopAction(scrollState).takeUnless { state.pendingCreate },
         onBack = leave.takeUnless { state.busy },
-        isRefreshing = state.busy,
+        isRefreshing = state.refreshing,
+        refreshEnabled = !state.busy,
         onRefresh = onReload.takeIf { state.group == null || state.conflict },
     ) {
         Column(
             Modifier.fillMaxSize().imePadding(),
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
+            if (state.busy && state.group == null) SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
             if (state.failed) {
                 SEText(
                     stringResource(when {

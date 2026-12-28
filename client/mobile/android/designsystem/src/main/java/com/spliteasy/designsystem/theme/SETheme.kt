@@ -19,6 +19,8 @@ data class SEFeedbackColors(
     val warning: Color,
     val warningContainer: Color,
     val onWarningContainer: Color,
+    val qrInk: Color = Color.Black,
+    val qrPaper: Color = Color.White,
     val moneyOwed: Color = warning,
     val moneyReceivable: Color = success,
 )

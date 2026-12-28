@@ -5,12 +5,14 @@ import com.sandesh.spliteasy.data.remote.SessionInterceptor
 import com.sandesh.spliteasy.data.remote.api.AuthApi
 import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.api.LedgerApi
-import com.sandesh.spliteasy.data.repository.AuthRepository
+import com.sandesh.spliteasy.data.remote.api.SocialApi
 import com.sandesh.spliteasy.data.remote.api.TransactionsApi
+import com.sandesh.spliteasy.data.repository.AuthRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Provider
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -18,7 +20,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
-import javax.inject.Provider
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -77,6 +78,10 @@ object NetworkModule {
     @Singleton
     fun provideTransactionsApi(retrofit: Retrofit): TransactionsApi =
         retrofit.create(TransactionsApi::class.java)
+    @Provides
+    @Singleton
+    fun provideSocialApi(retrofit: Retrofit): SocialApi = retrofit.create(SocialApi::class.java)
+
     @Provides
     @Singleton
     fun provideLedgerApi(retrofit: Retrofit): LedgerApi = retrofit.create(LedgerApi::class.java)

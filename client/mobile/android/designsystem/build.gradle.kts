@@ -19,6 +19,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.zxing.core)
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.foundation)

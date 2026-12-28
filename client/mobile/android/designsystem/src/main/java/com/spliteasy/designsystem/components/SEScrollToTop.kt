@@ -2,6 +2,7 @@ package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,7 +36,7 @@ fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
 
 /** Grid counterpart, keeping the same floating-control behavior as lists. */
 @Composable
-fun rememberSEScrollToTopAction(state: androidx.compose.foundation.lazy.grid.LazyGridState): (() -> Unit)? {
+fun rememberSEScrollToTopAction(state: LazyGridState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
     val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
     val action: () -> Unit = remember(state, scope) {

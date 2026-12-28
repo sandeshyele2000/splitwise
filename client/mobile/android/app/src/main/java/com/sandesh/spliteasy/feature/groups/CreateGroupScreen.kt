@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,12 +19,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.sandesh.spliteasy.R
+import com.spliteasy.designsystem.components.SEAvatar
+import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.SEAvatarFraming
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SECheckbox
+import com.spliteasy.designsystem.components.SEProgressIndicator
+import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SESelect
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
-import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -35,6 +41,9 @@ fun CreateGroupScreen(
     onCreate: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onFriendToggle: (Long) -> Unit = {},
+    onLoadFriends: () -> Unit = {},
+    onMoreFriends: () -> Unit = {},
 ) {
     val enabled = !state.isSaving && state.createdGroup == null
     val keyboard = LocalSoftwareKeyboardController.current
@@ -97,6 +106,24 @@ fun CreateGroupScreen(
                 style = SETheme.typography.bodySmall,
                 color = SETheme.colors.onSurfaceVariant,
             )
+
+            SEText(stringResource(R.string.friends_select_optional), style = SETheme.typography.titleSmall)
+            if (state.selectedFriends.isNotEmpty()) SEText(stringResource(R.string.friends_selected_count, state.selectedFriends.size),
+                style = SETheme.typography.bodySmall, color = SETheme.colors.secondary)
+            if (state.friendsLoading) SEProgressIndicator()
+            if (state.friendsFailed) SEButton(stringResource(R.string.invite_retry), onLoadFriends, enabled = !state.friendsLoading, style = SEButtonStyle.Text)
+            if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed) SEText(stringResource(R.string.friends_empty), style = SETheme.typography.bodySmall)
+            state.friends.forEach { friend ->
+                SECheckbox(
+                    checked = friend.id in state.selectedFriends, onCheckedChange = { onFriendToggle(friend.id) }, label = friend.name,
+                    enabled = enabled && (friend.id in state.selectedFriends || state.selectedFriends.size < 99),
+                    leadingContent = {
+                        SEAvatar(friend.avatar?.toConfig() ?: SEAvatarConfig(),
+                            Modifier.size(SETheme.dimensions.memberAvatar), null, framing = SEAvatarFraming.Head)
+                    },
+                )
+            }
+            if (state.moreFriends) SEButton(stringResource(R.string.friends_more), onMoreFriends, enabled = !state.friendsLoading, style = SEButtonStyle.Text)
 
             if (state.hasError) {
                 SEText(

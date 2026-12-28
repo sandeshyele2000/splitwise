@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEAvatarExpression
 import com.spliteasy.designsystem.components.SEButtonColor
+import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECheckbox
 import com.spliteasy.designsystem.components.SEDivider
 import com.spliteasy.designsystem.components.SESelect
@@ -15,6 +16,7 @@ import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
+import com.spliteasy.designsystem.R as DesignSystemR
 
 @Composable
 fun StoryControls(
@@ -49,8 +51,9 @@ fun StoryControls(
             SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
         }
         when (story) {
-            ComponentStory.Avatar -> SESelect(stringResource(com.spliteasy.designsystem.R.string.se_avatar_expression),
-                com.spliteasy.designsystem.components.SEAvatarExpression.entries, com.spliteasy.designsystem.components.SEAvatarExpression.entries[options.selection % com.spliteasy.designsystem.components.SEAvatarExpression.entries.size],
+            ComponentStory.QrCode -> SECheckbox(options.checked, { onChange(options.copy(checked = it)) }, label = stringResource(R.string.story_qr_group))
+            ComponentStory.Avatar -> SESelect(stringResource(DesignSystemR.string.se_avatar_expression),
+                SEAvatarExpression.entries, SEAvatarExpression.entries[options.selection % SEAvatarExpression.entries.size],
                 { onChange(options.copy(selection = it.ordinal)) }, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
             ComponentStory.Calendar -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.calendar_month_mode))
             ComponentStory.Illustration -> {

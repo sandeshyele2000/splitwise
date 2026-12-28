@@ -1,11 +1,12 @@
 package com.sandesh.spliteasy.data.remote.dto
 
+import com.spliteasy.designsystem.components.SEAvatarAccessory
+import com.spliteasy.designsystem.components.SEAvatarBody
 import com.spliteasy.designsystem.components.SEAvatarConfig
 import com.spliteasy.designsystem.components.SEAvatarExpression
-import com.spliteasy.designsystem.components.SEAvatarOutfit
 import com.spliteasy.designsystem.components.SEAvatarEyeColor
-import com.spliteasy.designsystem.components.SEAvatarBody
 import com.spliteasy.designsystem.components.SEAvatarHair
+import com.spliteasy.designsystem.components.SEAvatarOutfit
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
@@ -36,7 +37,7 @@ class AvatarDTOTest {
             SEAvatarExpression.entries.map { base.copy(expression = it) } +
             SEAvatarOutfit.entries.map { base.copy(outfit = it) } +
             SEAvatarEyeColor.entries.map { base.copy(eyeColor = it) } +
-            com.spliteasy.designsystem.components.SEAvatarAccessory.entries.map { base.copy(accessory = it) }
+            SEAvatarAccessory.entries.map { base.copy(accessory = it) }
         configs.forEach { config ->
             val dto = AvatarDTO.fromConfig(config)
             assertEquals(4, dto.version)

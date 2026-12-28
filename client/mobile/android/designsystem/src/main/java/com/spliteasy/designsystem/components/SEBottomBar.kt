@@ -18,19 +18,20 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.rememberSEHapticFeedback
 import com.spliteasy.designsystem.theme.SEDimensions
@@ -110,7 +111,7 @@ fun <T> SEBottomBar(
                         ) {
                             SEIcon(item.icon, contentDescription = if (showLabels) null else item.label, tint = foreground)
                             if (showLabels) SEText(item.label, color = foreground, style = SETheme.typography.labelMedium,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                textAlign = TextAlign.Center)
                         }
                     }
                 }

@@ -3,14 +3,15 @@ package com.spliteasy.designsystem.components
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.rememberSEHapticFeedback
@@ -78,7 +79,7 @@ fun <T> SETabs(
 data class SEIconTabItem<T>(
     val key: T,
     val label: String,
-    val painter: androidx.compose.ui.graphics.painter.Painter,
+    val painter: Painter,
     val enabled: Boolean = true,
 )
 

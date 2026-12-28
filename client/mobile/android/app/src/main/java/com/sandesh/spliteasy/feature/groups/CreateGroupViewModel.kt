@@ -4,15 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
 
 private const val MAX_GROUP_NAME_LENGTH = 100
 
@@ -21,6 +23,11 @@ enum class GroupCurrency {
 }
 
 data class CreateGroupUiState(
+    val friends: List<PublicProfileDTO> = emptyList(),
+    val selectedFriends: Set<Long> = emptySet(),
+    val friendsLoading: Boolean = false,
+    val friendsFailed: Boolean = false,
+    val moreFriends: Boolean = false,
     val name: String = "",
     val currency: GroupCurrency = GroupCurrency.INR,
     val submitted: Boolean = false,
@@ -44,6 +51,7 @@ class CreateGroupViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         CreateGroupUiState(
+            selectedFriends = savedStateHandle.get<LongArray>("selected_friends")?.toSet() ?: emptySet(),
             name = savedStateHandle[NAME] ?: "",
             currency = GroupCurrency.entries.firstOrNull {
                 it.name == savedStateHandle.get<String>(CURRENCY)
@@ -55,6 +63,41 @@ class CreateGroupViewModel @Inject constructor(
         ),
     )
     val uiState = _uiState.asStateFlow()
+
+    private var requestedFriendsRevision: Int? = null
+    private var desiredFriendsRevision = 0
+
+    fun ensureFriendsLoaded(revision: Int = 0) {
+        desiredFriendsRevision = revision
+        if (requestedFriendsRevision != revision && !_uiState.value.friendsLoading) loadFriends()
+    }
+
+    fun loadFriends(more: Boolean = false) {
+        if (_uiState.value.friendsLoading || (more && !_uiState.value.moreFriends)) return
+        if (!more) requestedFriendsRevision = desiredFriendsRevision
+        _uiState.update { it.copy(friendsLoading = true, friendsFailed = false) }
+        viewModelScope.launch {
+            try {
+                val previous = if (more) _uiState.value.friends else emptyList()
+                val page = groupsRepository.friends(previous.size)
+                _uiState.update { it.copy(friends = previous + page, moreFriends = page.size == 100) }
+            } catch (error: CancellationException) { throw error }
+            catch (_: Exception) { _uiState.update { it.copy(friendsFailed = true) } }
+            finally {
+                if (isActive) {
+                    _uiState.update { it.copy(friendsLoading = false) }
+                    if (requestedFriendsRevision != desiredFriendsRevision) ensureFriendsLoaded(desiredFriendsRevision)
+                }
+            }
+        }
+    }
+    fun toggleFriend(id: Long) {
+        if (_uiState.value.isSaving) return
+        val selected = _uiState.value.selectedFriends.toMutableSet()
+        if (id in selected) selected.remove(id) else if (selected.size < 99) selected.add(id)
+        savedStateHandle["selected_friends"] = selected.toLongArray()
+        _uiState.update { it.copy(selectedFriends = selected) }
+    }
 
     fun onNameChange(name: String) {
         if (_uiState.value.isSaving || _uiState.value.createdGroup != null) return
@@ -79,7 +122,7 @@ class CreateGroupViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val group = groupsRepository.createGroups(input.name, input.currency.name)
+                val group = groupsRepository.createGroups(input.name, input.currency.name, input.selectedFriends.toList())
                 // Restore a confirmed response without sending another POST after recreation.
                 savedStateHandle[CREATED_GROUP] = Json.encodeToString(group)
                 _uiState.update { it.copy(createdGroup = group) }

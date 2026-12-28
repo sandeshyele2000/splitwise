@@ -2,11 +2,11 @@ package com.spliteasy.designsystem.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,7 +20,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.spliteasy.designsystem.R
+import com.spliteasy.designsystem.theme.SEAvatarColors
 import com.spliteasy.designsystem.theme.SETheme
+import android.graphics.Color as AndroidColor
 
 internal object SEAvatarArtwork {
     const val AspectRatio = 200f / 182f
@@ -231,6 +233,6 @@ private fun AvatarLayer(@DrawableRes resource: Int, color: Color) {
         colorFilter = ColorFilter.tint(color))
 }
 
-internal fun resolveAvatarHairColor(config: SEAvatarConfig, colors: com.spliteasy.designsystem.theme.SEAvatarColors): Color =
-    config.hairColorHex?.let { Color(android.graphics.Color.parseColor(it)) }
+internal fun resolveAvatarHairColor(config: SEAvatarConfig, colors: SEAvatarColors): Color =
+    config.hairColorHex?.let { Color(AndroidColor.parseColor(it)) }
         ?: colors.hair.getValue(config.hairColor)

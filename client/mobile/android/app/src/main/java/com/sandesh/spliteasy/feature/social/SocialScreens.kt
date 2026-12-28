@@ -1,0 +1,112 @@
+package com.sandesh.spliteasy.feature.social
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
+import com.spliteasy.designsystem.components.SEAvatar
+import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.SEAvatarFraming
+import com.spliteasy.designsystem.components.SEAvatarLabel
+import com.spliteasy.designsystem.components.SEAvatarStage
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SECard
+import com.spliteasy.designsystem.components.SECheckbox
+import com.spliteasy.designsystem.components.SEProgressIndicator
+import com.spliteasy.designsystem.components.SEScreen
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.theme.SETheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@Composable
+internal fun displayInviteDate(value: String): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return runCatching { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        .withZone(ZoneId.systemDefault()).format(Instant.parse(value)) }.getOrDefault(value)
+}
+@Composable
+internal fun FriendsScreen(state: SocialState, onBack: () -> Unit, onRefresh: () -> Unit,
+    onMore: () -> Unit, onInvite: () -> Unit, onProfile: (Long) -> Unit, onPaste: () -> Unit,
+    group: Long? = null, selected: Set<Long> = emptySet(), onToggle: (Long) -> Unit = {}, onAdd: () -> Unit = {}) {
+    BackHandler(enabled = group != null && state.busy) {}
+    SEScreen(title = stringResource(if (group == null) R.string.friends_title else R.string.friends_add),
+        onBack = onBack.takeUnless { group != null && state.busy }, isRefreshing = state.refreshing, refreshEnabled = !state.busy, onRefresh = onRefresh) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SETheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.itemGap)) {
+            if (group == null) item {
+                Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small)) {
+                    SEButton(stringResource(R.string.invite_friend), onInvite, Modifier.fillMaxWidth(), enabled = !state.busy)
+                    SEButton(stringResource(R.string.invite_paste_title), onPaste, Modifier.fillMaxWidth(), style = SEButtonStyle.Text)
+                }
+            }
+            if (state.busy && state.friends.isEmpty()) item { SEProgressIndicator() }
+            if (state.friendsFailed || (group != null && state.failed)) item {
+                SEText(stringResource(if (group != null && state.failed && state.errorCode == 409) R.string.invite_group_full else R.string.invite_failed), color = SETheme.colors.error)
+                SEButton(stringResource(R.string.invite_retry), onRefresh, enabled = !state.busy, style = SEButtonStyle.Text)
+            }
+            if (state.friends.isEmpty() && !state.busy && !state.friendsFailed) item { SEText(stringResource(R.string.friends_empty)) }
+            items(state.friends, key = { it.id }) { friend ->
+                SECard(Modifier.fillMaxWidth(), onClick = if (group == null) ({ onProfile(friend.id) }) else null) {
+                    if (group == null) FriendIdentity(friend) else {
+                        SECheckbox(friend.id in selected, { onToggle(friend.id) }, label = friend.name,
+                            enabled = !state.busy && (friend.id in selected || selected.size < 99), leadingContent = {
+                                SEAvatar(friend.avatar?.toConfig() ?: SEAvatarConfig(), Modifier.size(SETheme.dimensions.memberAvatar), null,
+                                    framing = SEAvatarFraming.Head)
+                            })
+                    }
+                }
+            }
+            if (group != null && selected.isNotEmpty()) item {
+                SEText(stringResource(R.string.friends_selected_count, selected.size), style = SETheme.typography.bodySmall)
+            }
+            if (state.more) item { SEButton(stringResource(R.string.friends_more), onMore, enabled = !state.busy, style = SEButtonStyle.Text) }
+            if (group != null) item { SEButton(stringResource(R.string.friends_add), onAdd, Modifier.fillMaxWidth(),
+                enabled = selected.isNotEmpty() && !state.busy, loading = state.busy) }
+        }
+    }
+}
+@Composable
+private fun FriendIdentity(profile: PublicProfileDTO) {
+    SEAvatarLabel(profile.name, profile.avatar?.toConfig() ?: SEAvatarConfig(), supportingText = stringResource(R.string.friend_connected))
+}
+@Composable
+internal fun MemberProfileScreen(state: ProfileState, viewer: Long, onBack: () -> Unit, onRefresh: () -> Unit) {
+    SEScreen(title = stringResource(R.string.member_profile), onBack = onBack, onRefresh = onRefresh, isRefreshing = state.refreshing, refreshEnabled = !state.busy) {
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large)) {
+            if (state.busy && state.profile == null) item { SEProgressIndicator() }
+            state.profile?.let { profile ->
+                item { SEAvatarStage(profile.avatar?.toConfig() ?: SEAvatarConfig(), Modifier.fillMaxWidth().height(SETheme.dimensions.avatarPreview)) }
+                item {
+                    Column(Modifier.padding(horizontal = SETheme.spacing.screenPadding), verticalArrangement = Arrangement.spacedBy(SETheme.spacing.medium)) {
+                        SEText(if (profile.id == viewer) stringResource(R.string.group_you) else profile.name, style = SETheme.typography.headlineSmall)
+                        SEText(stringResource(R.string.profile_joined_date, displayInviteDate(profile.createdAt)), style = SETheme.typography.bodySmall)
+                        if (profile.isFriend) SEText(stringResource(R.string.friend_connected), color = SETheme.colors.secondary)
+                    }
+                }
+            }
+            if (state.failed) item {
+                Column(Modifier.padding(SETheme.spacing.screenPadding)) {
+                    SEText(stringResource(R.string.profile_access_failed), color = SETheme.colors.error)
+                    SEButton(stringResource(R.string.invite_retry), onRefresh, enabled = !state.busy, style = SEButtonStyle.Text)
+                }
+            }
+        }
+    }
+}

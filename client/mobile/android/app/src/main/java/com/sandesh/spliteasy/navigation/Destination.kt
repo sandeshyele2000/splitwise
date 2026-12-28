@@ -37,3 +37,12 @@ data object Register : NavKey
 
 @Serializable
 data object AvatarEditor : NavKey
+
+@Serializable
+data object Friends : NavKey
+
+@Serializable
+data class FriendPicker(val groupId: Long) : NavKey
+
+@Serializable
+data class MemberProfile(val userId: Long) : NavKey

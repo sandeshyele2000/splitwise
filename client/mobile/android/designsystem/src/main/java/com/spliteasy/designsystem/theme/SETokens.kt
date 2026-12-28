@@ -66,6 +66,7 @@ data class SEDimensionTokens(
     val iconTabWidth: Dp = 64.dp,
     val avatarSwatch: Dp = 28.dp,
     val profileSheetMaxHeight: Dp = 480.dp,
+    val qrCode: Dp = 200.dp,
     val memberAvatar: Dp = 48.dp,
     val memberTrailingMaxWidth: Dp = 144.dp,
     val iconButtonSmall: Dp = 36.dp,
@@ -77,6 +78,7 @@ data class SEDimensionTokens(
     init {
         require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection, avatarPreview, avatarPreviewMinimum, avatarOption, avatarThumbnail, colorPickerMaxHeight, colorSpectrumHeight, iconTabWidth, avatarSwatch, profileSheetMaxHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
         require(iconTabWidth >= touchTarget && avatarSwatch > 0.dp && avatarSwatch <= touchTarget && profileSheetMaxHeight >= touchTarget)
+        require(qrCode >= touchTarget)
         require(memberAvatar > 0.dp && groupCoverHeight > 0.dp && groupCoverCompact > 0.dp && groupCardMinimumWidth > 0.dp)
         require(colorPickerMaxHeight >= touchTarget)
         require(avatarPreview >= avatarPreviewMinimum && avatarPreviewMinimum > 0.dp && avatarOption >= touchTarget && avatarThumbnail > 0.dp)

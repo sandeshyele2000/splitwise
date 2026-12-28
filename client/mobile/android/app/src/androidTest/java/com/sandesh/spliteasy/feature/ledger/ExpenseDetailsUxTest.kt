@@ -1,14 +1,17 @@
 package com.sandesh.spliteasy.feature.ledger
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.remote.dto.*
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.spliteasy.designsystem.theme.SETheme
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,12 +59,12 @@ class ExpenseDetailsUxTest {
 }
 
 internal fun saveGroupScreenshot(name: String) {
-    val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-    val directory = androidx.test.platform.app.InstrumentationRegistry.getArguments()
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val directory = InstrumentationRegistry.getArguments()
         .getString("additionalTestOutputDir") ?: return
     val image = instrumentation.uiAutomation.takeScreenshot()
-    val file = java.io.File(directory, name)
+    val file = File(directory, name)
     file.parentFile?.mkdirs()
-    file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     image.recycle()
 }

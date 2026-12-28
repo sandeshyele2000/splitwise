@@ -278,3 +278,11 @@ spacing, typography and colors; the app supplies its mapped `SEAvatarConfig`.
 `SESelect.leadingContent` and `SECheckbox.leadingContent` support avatar choices
 without changing their selection behavior. The AvatarLabel Storybook example
 covers identity rows and checkbox choices. Scroll-to-top also accepts lazy grids.
+
+### QR invitations
+
+`SEQrCode(value, description)` displays a ZXing 3.6.0 QR with a quiet zone,
+integer-sized cells and a spoken description. Its size and high-contrast paper/ink
+colors are theme tokens. Hosts own link validation, sharing, copying and all
+invitation state; the design system has no network or feature dependencies.
+The QR Storybook example and light/dark decoding tests cover standalone use.

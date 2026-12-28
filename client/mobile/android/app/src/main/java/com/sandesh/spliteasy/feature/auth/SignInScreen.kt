@@ -1,5 +1,6 @@
 package com.sandesh.spliteasy.feature.auth
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sandesh.spliteasy.R
 import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SEButtonColor
+import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SEIconButton
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
@@ -224,7 +225,7 @@ private fun SignInContent(
 }
 
 @Preview(showBackground = true)
-@Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(showBackground = true, fontScale = 2f, widthDp = 320)
 @Composable
 private fun SignInPreview() {

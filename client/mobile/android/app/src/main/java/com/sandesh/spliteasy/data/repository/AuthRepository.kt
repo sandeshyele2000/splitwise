@@ -35,6 +35,15 @@ class AuthRepository @Inject constructor(
     private val expired = Channel<Unit>(Channel.CONFLATED)
     val sessionExpired = expired.receiveAsFlow()
 
+    suspend fun saveInvite(userId: Long, scope: String, value: String?) = sessionChanges.withLock {
+        val current = _session.value ?: return@withLock
+        if (current.user.id != userId) return@withLock
+        val links = current.savedInvites.toMutableMap()
+        if (value == null) links.remove(scope) else links[scope] = value
+        val updated = current.copy(savedInvites = links)
+        withContext(NonCancellable) { sessionStore.save(updated); _session.value = updated }
+    }
+
     suspend fun register(request: RegisterRequest): UserDTO = authApi.register(request)
 
     suspend fun login(email: String, password: String): LoginResponse {

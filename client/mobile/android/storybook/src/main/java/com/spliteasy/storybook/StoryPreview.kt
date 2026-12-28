@@ -4,18 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
@@ -24,17 +25,21 @@ import androidx.compose.ui.text.style.TextAlign
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
+import java.time.LocalDate
+import java.util.Locale
+import android.graphics.Color as AndroidColor
 
 @Composable
 fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryOptions) -> Unit, onActivate: () -> Unit) {
     val primaryIcon = painterResource(R.drawable.ic_groups)
     when (story) {
+        ComponentStory.QrCode -> SEQrCode("https://example.com/invite/${if (options.checked) "group" else "friend"}/" + "a".repeat(43), stringResource(R.string.story_qr))
         ComponentStory.ColorPicker -> {
             val initial = SETheme.avatarColors.hair.getValue(SEAvatarHairColor.Ink)
             var colorHex by rememberSaveable { mutableStateOf<String?>(null) }
-            val color = colorHex?.let { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) } ?: initial
+            val color = colorHex?.let { Color(AndroidColor.parseColor(it)) } ?: initial
             SEColorPicker(color, {
-                colorHex = String.format(java.util.Locale.ROOT, "#%06X", it.toArgb() and 0xFFFFFF); onActivate()
+                colorHex = String.format(Locale.ROOT, "#%06X", it.toArgb() and 0xFFFFFF); onActivate()
             }, Modifier.fillMaxWidth(), options.enabled)
         }
         ComponentStory.AvatarStage -> SEAvatarStage(SEAvatarConfig(),
@@ -166,11 +171,11 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
         ComponentStory.Calendar -> {
             var selected by rememberSaveable { mutableStateOf("2026-12-10") }
             SECalendar(
-                selectedDate = java.time.LocalDate.parse(selected),
+                selectedDate = LocalDate.parse(selected),
                 onDateSelected = { selected = it.toString(); onActivate() },
                 expanded = options.interactive,
                 onExpandedChange = { onChange(options.copy(interactive = it)) },
-                activeDays = setOf(java.time.LocalDate.of(2026, 12, 10), java.time.LocalDate.of(2026, 12, 15)),
+                activeDays = setOf(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 15)),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

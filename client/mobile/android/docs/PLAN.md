@@ -558,3 +558,122 @@ Use the roadmap above to sequence delivery. Complete and verify the online ledge
   an isolated retry also hit a focus error in a different modal-back check.
   Bottom-bar semantics/reselection/disabled behavior passed both runs; the
   remaining chrome checks passed. No modal implementation was changed.
+
+## Invitation flow design started, 2026-12-28
+
+- Proposed owner-managed reusable invitation links and QR codes, group preview,
+  authentication return, explicit join, expiry/revocation and safe duplicate joins
+  in [INVITE_FLOW.md](INVITE_FLOW.md). Backend/API work precedes Android.
+- The draft covers the existing 100-member cap and privacy boundaries, and calls
+  out the production link domain and no-app installation fallback. No invite
+  endpoints, database changes or screens are implemented yet.
+- Recorded the deferred avatar-group/background/You-label request in that draft;
+  no avatar behavior was changed for it.
+
+## HTTPS invitations, friends and member profiles, 2026-12-28
+
+- Implemented separate seven-day friend and per-group invitations, explicit
+  acceptance, owner-controlled revoke/regenerate, copied/shared links and QR
+  display. QR quiet zones and module placement use whole pixels and decode in
+  both themes. Standalone Storybook includes friend/group sample controls.
+- Added migration 011 for digest-only invitations and unique mutual friendships.
+  Acceptance rechecks validity while sharing the owner/group locks with revoke
+  and membership mutations. Concurrent requests preserve the 100-member cap and
+  create one friendship. Public previews expose no roster or financial data.
+- Friends are reachable from Account; existing connections can be selected during
+  group creation or added to an existing group by its owner. Added read-only
+  member profiles, reachable from member identity rows and friends. A profile
+  requires friendship/shared membership and excludes email. No profile friend
+  request or pending-request system was introduced.
+- Invite origin/path derive from the existing `API_BASE_URL`; only HTTPS invites
+  pass validation. The activity handles incoming and warm-start intents, and
+  pending invitations restore across authentication/state recreation without
+  auto-acceptance. Cancelled/old-account responses cannot navigate a new account.
+  Outgoing links reuse the existing encrypted no-backup session store.
+- Added minimal non-mutating web fallback and the public association endpoint,
+  configured with `ANDROID_APP_SHA256`. Public Atlas routing and automatic
+  Android verification must be checked after deployment with the actual HTTPS
+  server property and installed app's signing certificate. No custom scheme,
+  short group code, remote deployment, or deferred avatar-group work was added.
+- Verification: full PostgreSQL-backed Go suite (including simultaneous joins and
+  friendship creation), fresh/upgrade migrations, focused OpenAPI/web contracts,
+  and `go vet` passed. App/Storybook builds, 21 app JVM tests and both lint tasks
+  passed. Device checks passed: 12 existing group-flow tests, 7 social UX tests,
+  3 session/lifecycle tests, 1 Android-to-disposable-backend invite journey, and
+  2 light/dark QR decode tests. The HTTPS fixture run had no skipped checks.
+- Installed final app/Storybook builds. Applied the additive migration to the
+  confirmed local development database and restarted only the known workspace
+  API (readiness 200). Cleaned up the disposable API/schema and stopped the
+  isolated PostgreSQL test service. The original HTTP development URL property
+  remains unchanged; share-link generation is disabled until built with HTTPS.
+- Atlas setup: [backend invitation guide](../../../../backend/docs/INVITATIONS.md).
+  UX/behavior details: [INVITE_FLOW.md](INVITE_FLOW.md). Changes remain uncommitted.
+
+## Kotlin import cleanup, 2026-12-28
+
+- Replaced inline fully qualified types/functions/annotations with imports across
+  app, design-system, Storybook and test sources, including `PublicProfileDTO` in
+  group-flow fixtures. Used explicit aliases for conflicting Android/Compose
+  colors and design-system resources. Package strings and documentation URLs are
+  preserved; behavior is unchanged.
+- Added the Kotlin imports rule in `docs/AGENTS.md`: import symbols at the top and
+  use aliases for collisions rather than fully qualified inline references.
+- Verified all app/design-system/Storybook Kotlin sources, app JVM test sources,
+  and app/design-system instrumented test sources compile. A source scan found
+  no remaining inline fully qualified symbols; `git diff --check` passed.
+
+## Required final standards review, 2026-12-28
+
+- Added a repository-wide final review requirement in root `AGENTS.md`, covering
+  standard language/framework usage, architecture, correctness, security,
+  compatibility, readability, scoped verification and staged-file hygiene.
+- Linked it from the Android instructions with Kotlin/Compose, lifecycle,
+  imports, saved-state, accessibility, token and minimum-SDK checks. The review
+  applies before completing code changes and before each authorized commit.
+- Documentation-only change; checked links and `git diff --check`. No runtime
+  tests were needed, and no commit or push was performed.
+
+## Plain-language errors and selective support references, 2026-12-28
+
+- Replaced the invitation HTTPS setup instruction with a neutral unavailable
+  notice and the non-translatable SE001 support reference. Kept the HTTPS guard
+  and disabled creation behavior unchanged. Documented the maintainer diagnosis
+  in [ERROR_CODES.md](ERROR_CODES.md).
+- Removed server/protocol/cache wording from invalid invitations, unavailable
+  shared links and expense recovery copy; simplified session-restoration wording.
+  Preserved specific product rules and advice to check for an already recorded
+  expense before retrying. No codes were added to ordinary validation errors.
+- Added the user-facing error policy to `docs/AGENTS.md`. Reviewed app and
+  design-system string resources; checked code/resource references and XML,
+  app debug assembly, lint and `git diff --check`. Runtime logic is unchanged.
+
+## Navigation-driven refresh audit, 2026-12-28
+
+- Replaced unconditional entry reloads with ViewModel-owned initial-load guards
+  for Friends, Group Details, member profiles, expense editors and create-group
+  friend options. Empty and failed attempts remain stable across re-entry;
+  explicit retry/pull-to-refresh still fetches. Retained pages and drafts are not
+  reset merely by returning from a child screen.
+- Kept confirmed-change invalidation: accepted friend/group invitations refresh
+  the relevant cache once; changes received while a friend/group request is
+  running are coalesced and replayed after it. Friend option revisions propagate
+  new connections without refreshing on every create-screen visit.
+- Group creation no longer cancels and restarts an existing Groups page. Merging
+  recent creations preserves rows inserted during in-flight recent-ID checks.
+  Group-list invalidations now track name/deletion metadata separately from
+  financial changes; Home/Activity retain their existing ledger-change guards.
+- Change-reporting counters live with the ledger ViewModel rather than saveable
+  composition counters, preventing notification replay on child-screen returns
+  and missed notifications after process recreation.
+- Split ordinary busy/loading state from manual refresh indicators. Account uses
+  the complete login profile without another immediate profile GET. A restored
+  profile is checked once without showing a pull-refresh ring; avatar editing
+  still waits for that check. Manual Account refresh remains available.
+- Added a navigation/refresh rule to `docs/AGENTS.md`. Verification passed 13
+  request-count checks covering retained pagination, empty/failure handling,
+  mutation-during-load queues, creation/join races, metadata notifications and
+  Account profile reuse. Group/navigation/expense/social regressions, app JVM
+  tests and lint passed; final packaging follows the same verified behavior.
+- Final app packaging and lint passed after preserving Account's avatar-edit
+  protection during its one-time restored-profile check. No backend changes were
+  needed for this refresh fix.

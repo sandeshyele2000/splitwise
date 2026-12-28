@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -22,6 +24,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val apiBaseUrl = providers.gradleProperty("API_BASE_URL").get()
+        val inviteUri = URI(apiBaseUrl)
+        manifestPlaceholders["inviteHost"] = requireNotNull(inviteUri.host)
+        manifestPlaceholders["invitePath"] = inviteUri.path.trimEnd('/') + "/invite/"
 
         buildConfigField(
             "String",

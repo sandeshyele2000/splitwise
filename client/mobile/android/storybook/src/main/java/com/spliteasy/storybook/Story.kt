@@ -6,6 +6,7 @@ import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SEButtonColor
 
 enum class ComponentStory(val title: String, val description: Int) {
+    QrCode("SEQrCode", R.string.story_qr),
     Button("SEButton", R.string.story_button),
     Fab("SEFab", R.string.story_fab),
     Text("SEText", R.string.story_text),

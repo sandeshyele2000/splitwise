@@ -8,8 +8,10 @@ import javax.inject.Inject
 class GroupsRepository @Inject constructor(private val groupsApi: GroupsApi) {
     suspend fun getGroup(id: Long): GroupDTO = groupsApi.getGroup(id)
 
-    suspend fun createGroups(name: String, currency: String): GroupDTO =
-        groupsApi.createGroup(CreateGroupRequest(name = name.trim(), currency = currency))
+    suspend fun friends(offset: Int) = groupsApi.friends(offset = offset)
+
+    suspend fun createGroups(name: String, currency: String, friendIds: List<Long> = emptyList()): GroupDTO =
+        groupsApi.createGroup(CreateGroupRequest(name = name.trim(), currency = currency, friendIds = friendIds))
 
     suspend fun getGroups(limit: Int, offset: Int): List<GroupDTO> =
         groupsApi.getGroups(limit = limit, offset = offset)

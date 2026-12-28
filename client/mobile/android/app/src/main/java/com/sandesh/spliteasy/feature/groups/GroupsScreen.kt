@@ -53,6 +53,7 @@ fun GroupsScreen(
     modifier: Modifier = Modifier,
     onOpenGroup: ((Long) -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
+    onJoinInvite: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -88,6 +89,11 @@ fun GroupsScreen(
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
             ) {
 
+                onJoinInvite?.let { open ->
+                    item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
+                        SEButton(stringResource(R.string.invite_paste_title), open, Modifier.fillMaxWidth(), style = SEButtonStyle.Text, elevated = false)
+                    }
+                }
                 if (state.groups.isNotEmpty()) {
                     item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {

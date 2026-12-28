@@ -4,6 +4,25 @@ Read PLAN.md before working on SplitEasy. It contains the agreed architecture, o
 
 Keep the code simple and easy to understand. Prefer direct data flow, clear names and the smallest change that solves the problem. Split larger components and composables into small, focused functions or composables for readability and maintainability.
 
+## Required final review
+
+Before declaring work complete and before every commit, apply the repository's
+[final review checklist](../../../../AGENTS.md). For Android, explicitly check
+idiomatic Kotlin/Compose, MVVM boundaries, imports, lifecycle and cancellation,
+saved state, theme tokens, accessibility and minimum-SDK compatibility. Fix
+relevant findings and verify the affected code; compilation alone does not
+establish that the implementation follows standard practices.
+
+## Kotlin imports
+
+- Import types, functions and annotations at the top of the file. Never use fully
+  qualified package names inline in declarations, type arguments, expressions,
+  annotations or tests (for example, use `List<PublicProfileDTO>` with its import).
+- When names collide, use a clear import alias such as `AndroidColor` or
+  `DesignSystemR` rather than spelling out the package at the call site.
+- Prefer explicit imports for new symbols. Package declarations, import lines,
+  documentation URLs and literal package-name strings are unaffected.
+
 ## Architecture
 
 Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local storage. Keep Hilt for constructor injection and network providers. Do not introduce a domain layer, repository interfaces/binding modules, use-case wrappers or duplicate DTO/domain models without a concrete need and user agreement. Current authentication uses one `data/repository/AuthRepository` returning the existing `LoginResponse`.
@@ -26,6 +45,18 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - Keep UI text in Android string/plural resources, dependencies in the version catalog, and environment-specific values in configuration. Never hardcode credentials or real user/financial data; use clearly isolated preview/test fixtures.
 - Simplify long components by extracting cohesive, named composables and moving state/business logic to the appropriate ViewModel or repository. Prefer focused components with explicit parameters; avoid arbitrary line-count splits and unnecessary abstraction.
 - Verify the design system in light/dark previews with large text, accessible contrast, and component states before composing feature screens.
+
+## User-facing errors
+
+- Use plain-language messages and useful next steps. Keep actionable product
+  reasons such as an expired invitation, invalid input or a full group specific.
+  Do not expose server URLs, transport protocols, configuration requirements,
+  cache internals or raw exception messages in product copy.
+- Add a stable `SE###` support reference only when a non-actionable failure needs
+  diagnostic identification. Keep codes non-translatable and document their
+  meanings in `docs/ERROR_CODES.md`; do not add codes to every validation error.
+- Preserve important recovery advice, especially checking for an already recorded
+  financial action before retrying it.
 
 ## Post-login button colors
 
@@ -56,3 +87,19 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - SEBottomSheet uses square corners (RectangleShape); do not apply rounded card/modal shapes to the sheet container.
 
 - Use SEScreen for feature screen chrome, insets and optional pull-to-refresh. Keep refresh out of the top bar and use flat styling for routine actions and selected bottom tabs. It never owns fetching or triggers refresh on entry/resume. Keep loaded Groups state in its navigation-entry ViewModel across tab visits. Returning from Create Group refreshes only if a valid create request was actually sent (including uncertain failures), never for opening/canceling or local validation alone. Explicit user refresh remains available.
+
+## Navigation and refresh
+
+- Navigation entry/re-entry must use an idempotent initial-load guard owned by
+  the retained ViewModel. Returning to loaded screens must preserve cached data,
+  pagination and drafts. Treat successful empty results as loaded; failed initial
+  attempts should offer explicit retry rather than restarting on every visit.
+- Refetch for explicit user refresh/retry or a relevant confirmed change. Do not
+  refresh unrelated screens. Coalesce invalidations received during an in-flight
+  request so actual changes are not lost or fetched repeatedly.
+- Keep change-notification bookkeeping with the ViewModel/cache lifetime, so a
+  child-screen return cannot replay old invalidations and process recreation does
+  not suppress new ones.
+- Pull-to-refresh indicators represent user refreshes, not every busy operation.
+  Use ordinary loading/progress feedback for initial fetches, pagination, saves
+  and lazy section data. Keep required authorization/invitation revalidation.
