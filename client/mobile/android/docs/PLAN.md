@@ -143,6 +143,15 @@ Revisit after the online ledger journey, balance reconciliation and settlement f
 - Proposed reads under `/api/gamification`: `/me`, `/progression`, `/achievements`, `/quests` and `/rewards`. Proposed actions: `POST /api/gamification/quests/{questId}/claim`, `GET /api/groups/{id}/challenges` and `POST /api/groups/{id}/challenges/{challengeId}/join`. Confirm membership, eligibility, idempotency and response shapes in OpenAPI before Android integration. Clients submit actions, and the server derives XP and unlocks from validated events.
 - Extend the standalone design system and Storybook with focused reusable progress indicators, streak calendars, achievement and quest cards, reward cards and celebration feedback when they have consumers. Keep mascot assets, feature presentation, backend logic and local state separate. Previews can use sample fixtures, and production balances and progression require connected data.
 
+### Final phase. Separate AI service — deferred
+
+Build this last, after the existing product, offline, progression and mascot phases. This is future scope; no AI service or integration is implemented yet.
+
+- [ ] Define the first AI use cases: candidates include natural-language expense drafts, receipt extraction, category suggestions and spending summaries. Choose the service stack and model provider when this phase begins.
+- [ ] Build an independently deployable AI service behind the existing Go API. Keep Android on its current authenticated API path; the Go backend checks user/group permissions and shares only the data needed for the requested task. Keep provider credentials on the server.
+- [ ] Keep ledger calculations and financial writes authoritative in the existing backend. Present AI-generated changes as editable drafts requiring user confirmation, then submit them through the existing validated, versioned and idempotent endpoints.
+- [ ] Define service contracts, privacy/data retention, request limits, timeouts and cost controls. Verify output quality and failure handling before a gradual rollout; core expense-sharing flows must remain usable when AI is unavailable.
+
 ## Engineering checklist
 
 Use the roadmap above to sequence delivery. Complete and verify the online ledger journey before enabling durable offline writes. Apply the verification and release checklist to every phase.

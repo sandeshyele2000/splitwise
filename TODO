@@ -16,3 +16,6 @@ Pending
 
 - in home screen
    - show the overall owed to and by you metric in individual group.
+
+Final phase - AI service (deferred)
+- [ ] Build a separate service to make SplitEasy AI powered, after the existing roadmap phases. Plan natural-language expense drafts, receipt extraction, category suggestions and spending summaries; finalize the initial use cases when this phase starts. See client/mobile/android/docs/PLAN.md.
