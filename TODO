@@ -1,3 +1,30 @@
+add avatar group component and use it on the group card in group screen.
+it shows the first 3 members and the count for rest of the members.
+use to show the suggested settlement.
+and wherever its needed.
+
+remove the bg of the avatar used.
+
+use you when the user is the logged in user.
+
+
+we can have one more option called join group via code.
+the group owner has to generate a unique code and gets a popup with code.
+that code they can send to other user.
+the user has to enter this code after clicking on the join group via code option available in the groups screen.
+
+
+add a note - always prefer icons and less to next text.
+
+
+
+why this is not a func ?
+
+GET /api/gamification/me", api.authenticated(api.progressionHandler))
+	mux.HandleFunc("GET /api/me/analytics", api.authenticated(api.personalAnalyticsHandler))
+	mux.HandleFunc("GET /api/transactions"
+
+
 Pending
 - [ ] Integrate Rive. Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.
 - badge assets for achievements, and use them.
