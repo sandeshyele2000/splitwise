@@ -41,6 +41,7 @@ fun <T> SESelect(
     optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingContent: (@Composable (T) -> Unit)? = null,
 ) {
     var expanded by remember(enabled) { mutableStateOf(false) }
     val feedback = rememberSEHapticFeedback()
@@ -69,6 +70,7 @@ fun <T> SESelect(
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
             ) {
                 val color = if (enabled) colors.onSurface else colors.onSurface.copy(SETheme.appearance.disabledContent)
+                leadingContent?.invoke(selected)
                 SEText(optionLabel(selected), modifier = Modifier.weight(1f), color = color)
                 SEIcon(painterResource(R.drawable.se_ic_expand), null, tint = color)
             }
@@ -98,7 +100,7 @@ fun <T> SESelect(
                             .fillMaxWidth()
                             .heightIn(min = SEDimensions.touchTarget)
                             .clip(shape)
-                            .background(if (isSelected) SETheme.colors.primaryContainer else SETheme.colors.surfaceContainerLow)
+                            .background(if (isSelected) SETheme.colors.secondaryContainer else SETheme.colors.surfaceContainerLow)
                             .selectable(
                                 selected = isSelected,
                                 enabled = !closing,
@@ -116,10 +118,12 @@ fun <T> SESelect(
                             )
                             .padding(horizontal = SESpacing.large, vertical = SESpacing.small),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
                     ) {
+                        leadingContent?.invoke(option)
                         SEText(
                             optionLabel(option),
-                            color = if (isSelected) SETheme.colors.onPrimaryContainer else SETheme.colors.onSurface,
+                            color = if (isSelected) SETheme.colors.onSecondaryContainer else SETheme.colors.onSurface,
                         )
                     }
                 }

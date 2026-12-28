@@ -66,10 +66,18 @@ data class SEDimensionTokens(
     val iconTabWidth: Dp = 64.dp,
     val avatarSwatch: Dp = 28.dp,
     val profileSheetMaxHeight: Dp = 480.dp,
+    val memberAvatar: Dp = 48.dp,
+    val memberTrailingMaxWidth: Dp = 144.dp,
+    val iconButtonSmall: Dp = 36.dp,
+    val iconSmall: Dp = 20.dp,
+    val groupCoverHeight: Dp = 96.dp,
+    val groupCoverCompact: Dp = 56.dp,
+    val groupCardMinimumWidth: Dp = 128.dp,
 ) {
     init {
         require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection, avatarPreview, avatarPreviewMinimum, avatarOption, avatarThumbnail, colorPickerMaxHeight, colorSpectrumHeight, iconTabWidth, avatarSwatch, profileSheetMaxHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
         require(iconTabWidth >= touchTarget && avatarSwatch > 0.dp && avatarSwatch <= touchTarget && profileSheetMaxHeight >= touchTarget)
+        require(memberAvatar > 0.dp && groupCoverHeight > 0.dp && groupCoverCompact > 0.dp && groupCardMinimumWidth > 0.dp)
         require(colorPickerMaxHeight >= touchTarget)
         require(avatarPreview >= avatarPreviewMinimum && avatarPreviewMinimum > 0.dp && avatarOption >= touchTarget && avatarThumbnail > 0.dp)
         require(calendarSelection > 0.dp && calendarSelection <= touchTarget) { "Keep the calendar highlight within its touch target" }
@@ -86,11 +94,12 @@ data class SEMotionTokens(
     val buttonShineMillis: Int = 650,
     val navigationSlideMillis: Int = 260,
     val calendarSelectionMillis: Int = 220,
+    val bottomBarSelectionMillis: Int = 220,
 ) {
     init {
         require(
             minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 &&
-                buttonShineMillis >= 0 && navigationSlideMillis >= 0 && calendarSelectionMillis >= 0,
+                buttonShineMillis >= 0 && navigationSlideMillis >= 0 && calendarSelectionMillis >= 0 && bottomBarSelectionMillis >= 0,
         )
     }
 }
@@ -103,7 +112,7 @@ data class SEAppearanceTokens(
     val buttonShineAlpha: Float = 0.26f,
     val avatarPreviewHeightFraction: Float = 0.44f,
     val avatarProfileHeightFraction: Float = 0.38f,
-    val avatarStageScale: Float = 0.95f,
+    val avatarStageScale: Float = 0.85f,
     val avatarHeadZoom: Float = 1.7f,
     val avatarCornerPercent: Int = 12,
     val avatarSlimBodyWidth: Float = 0.78f,

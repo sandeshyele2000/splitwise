@@ -142,4 +142,6 @@
     <string name="story_icon_tabs">Icon category rail with spoken labels and selected states</string>
     <string name="story_avatar_stage">Full-width profile artwork with optional tap action</string>
     <string name="color_neutral">Neutral</string>
+    <string name="story_avatar_label">Compact saved-avatar identity with name and supporting details</string>
+    <string name="story_member_role">Group member</string>
 </resources>

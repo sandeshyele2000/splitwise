@@ -269,3 +269,12 @@ All authoring paths pass through the tangent-matched corner rounding in
 `assets/avatar/curves.py`. The generated curve audit covers every mask. Native
 instrumentation captures the complete hair/outfit/expression/accessory/body
 catalog for visual review, alongside bridge/counter and reference tests.
+
+### Member identity components
+
+`SEAvatarLabel` pairs a decorative saved avatar with an accessible name, optional
+supporting text and a width-limited trailing slot. It uses theme dimensions,
+spacing, typography and colors; the app supplies its mapped `SEAvatarConfig`.
+`SESelect.leadingContent` and `SECheckbox.leadingContent` support avatar choices
+without changing their selection behavior. The AvatarLabel Storybook example
+covers identity rows and checkbox choices. Scroll-to-top also accepts lazy grids.

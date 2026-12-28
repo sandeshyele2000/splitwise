@@ -3,7 +3,7 @@ package com.sandesh.spliteasy.data.remote.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MemberDTO(val userId: Long)
+data class MemberDTO(val userId: Long, val name: String? = null, val avatar: AvatarDTO? = null, val avatarVersion: Long = 0)
 
 @Serializable
 data class MemberRequest(val userId: Long)

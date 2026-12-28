@@ -70,6 +70,6 @@ The builder offers ten outfits. Sari and Sherwani are retired from selection;
 their stable IDs and render masks remain readable for previously saved profiles.
 `SEAvatarOutfit.selectableEntries` is the active picker/catalog list.
 
-Builder and Account use `SEAvatarStage` at `avatarStageScale = 0.95`. The character
+Builder and Account use `SEAvatarStage` at `avatarStageScale = 0.85`. The character
 is bottom-aligned to keep the waist at the stage edge. The full-width background,
 settings overlay and touch area keep their original sizes.

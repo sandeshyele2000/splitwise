@@ -32,9 +32,6 @@ data class GroupLedgerState(
     val budgets: List<BudgetDTO>? = null,
     val moreBudgets: Boolean = false,
     val deleted: Boolean = false,
-    val candidate: UserDTO? = null,
-    val directory: List<UserDTO> = emptyList(),
-    val moreUsers: Boolean = false,
 ) {
     val showSettledIllustration: Boolean
         get() = !busy && !failed && balances?.let { balance ->
@@ -93,20 +90,6 @@ class GroupLedgerViewModel @Inject constructor(
         _state.update { it.copy(settlements = it.settlements + page, moreSettlements = page.size == PageSize) }
     }
 
-    fun loadUsers(reset: Boolean = false) = request {
-        val previous = if (reset) emptyList() else _state.value.directory
-        val page = ledger.users(previous.size)
-        _state.update { it.copy(directory = previous + page, moreUsers = page.size == PageSize) }
-    }
-    fun findMember(id: Long) = request {
-        _state.update { it.copy(candidate = null) }
-        val candidate = ledger.lookup(id)
-        _state.update { it.copy(candidate = candidate) }
-    }
-    fun addMember(group: Long, user: Long) = change(group) {
-        ledger.addMember(group, user)
-        _state.update { it.copy(candidate = null) }
-    }
     fun removeMember(group: Long, user: Long) = change(group) { ledger.removeMember(group, user) }
     fun rename(group: Long, name: String) = change(group) { ledger.rename(group, name) }
     fun settle(group: Long, payment: PaymentDTO) = change(group) { ledger.settle(group, payment) }

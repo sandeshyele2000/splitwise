@@ -2,9 +2,6 @@ Pending
 - [ ] Integrate Rive. Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.
 - badge assets for achievements, and use them.
 
-- fix the group details screen UX overall, expense details BSheet and other tab ux.
-   instead of list of groups render group cards, 2 column view will support thumbnail later for the group same to be showed in the detail screen and then the tabs.
-
 
 - Offline support for the all the features
   Offline banner [add a banner component and then show it below topbar if present.]

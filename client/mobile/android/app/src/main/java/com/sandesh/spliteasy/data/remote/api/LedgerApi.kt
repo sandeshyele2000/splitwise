@@ -18,12 +18,6 @@ interface LedgerApi {
     @GET("api/groups/{group}/members")
     suspend fun members(@Path("group") group: Long, @Query("limit") limit: Int): List<MemberDTO>
 
-    @GET("api/users")
-    suspend fun users(@Query("offset") offset: Int): List<UserDTO>
-
-    @GET("api/users/{id}")
-    suspend fun user(@Path("id") id: Long): UserDTO
-
     @PATCH("api/groups/{group}")
     suspend fun rename(@Path("group") group: Long, @Body request: RenameGroupRequest): GroupDTO
 

@@ -246,6 +246,7 @@ private fun ExpenseForm(
                         label = stringResource(R.string.expense_payer), options = members, selected = payer,
                         onSelected = { payerId = it.id; onDraftChanged() },
                         optionLabel = { memberLabel(it.id, members) }, enabled = enabled,
+                        leadingContent = { MemberAvatar(it) },
                     )
                 }
             }
@@ -290,7 +291,7 @@ private fun ExpenseForm(
                             onDraftChanged()
                         }, label = equalShares[member.id]?.let {
                             stringResource(R.string.ledger_member_amount, label, formatMoney(it, group.currency, locale))
-                        } ?: label, enabled = enabled)
+                        } ?: label, enabled = enabled,leadingContent = { MemberAvatar(member) })
                         if (checked && split == ExpenseSplit.Exact) {
                             SETextField(
                                 value = shareAmounts.getOrElse(index) { "" },
@@ -375,8 +376,9 @@ private fun ExpenseForm(
         ) {
             SEText(payload.description, style = SETheme.typography.titleMedium)
             SEText(formatMoney(total, group.currency, locale))
+            MemberIdentity(checkNotNull(payerId),members,supportingText = stringResource(R.string.group_paid_by_label))
             participants.zip(splitAmounts(total, participants)).forEach { (participant, share) ->
-                SEText(stringResource(R.string.ledger_member_amount, memberLabel(participant.userId, members), formatMoney(share, group.currency, locale)))
+                MemberIdentity(participant.userId,members,trailing = { SEText(formatMoney(share,group.currency,locale)) })
             }
         }
     }

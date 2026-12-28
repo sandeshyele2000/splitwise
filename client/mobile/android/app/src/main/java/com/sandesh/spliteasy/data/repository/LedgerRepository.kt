@@ -2,33 +2,14 @@ package com.sandesh.spliteasy.data.repository
 
 import com.sandesh.spliteasy.data.remote.api.LedgerApi
 import com.sandesh.spliteasy.data.remote.dto.*
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import retrofit2.HttpException
 import javax.inject.Inject
 
 class LedgerRepository @Inject constructor(private val api: LedgerApi) {
-    suspend fun members(group: Long): List<LedgerMember> = coroutineScope {
-        api.members(group, limit = 100).chunked(8).flatMap { batch ->
-            batch.map { member -> async { memberDetails(member.userId) } }.awaitAll()
-        }
-    }
-
-    private suspend fun memberDetails(id: Long): LedgerMember {
-        val name = try {
-            api.user(id).name
-        } catch (error: HttpException) {
-            if (error.code() != 403 && error.code() != 404) throw error
-            null
-        }
-        return LedgerMember(id, name)
+    suspend fun members(group: Long): List<LedgerMember> = api.members(group, limit = 100).map {
+        LedgerMember(it.userId,it.name,it.avatar)
     }
 
     suspend fun progression() = api.progression()
-    suspend fun users(offset: Int) = api.users(offset)
-    suspend fun lookup(id: Long) = api.user(id)
-    suspend fun addMember(group: Long, user: Long) = api.addMember(group, MemberRequest(user))
     suspend fun removeMember(group: Long, user: Long) = api.removeMember(group, user)
     suspend fun rename(group: Long, name: String) = api.rename(group, RenameGroupRequest(name))
     suspend fun deleteGroup(group: Long) = api.deleteGroup(group)
@@ -50,4 +31,4 @@ class LedgerRepository @Inject constructor(private val api: LedgerApi) {
 
 }
 
-data class LedgerMember(val id: Long, val name: String?)
+data class LedgerMember(val id: Long, val name: String?, val avatar: AvatarDTO? = null)

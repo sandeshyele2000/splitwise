@@ -41,7 +41,7 @@ fun StoryControls(
                 labelText = stringResource(R.string.content_label),
                 modifier = Modifier.fillMaxWidth(), singleLine = false)
         }
-        if (story in setOf(ComponentStory.IconTabs, ComponentStory.AvatarStage, ComponentStory.ColorPicker, ComponentStory.AvatarBuilder, ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
+        if (story in setOf(ComponentStory.AvatarLabel, ComponentStory.IconTabs, ComponentStory.AvatarStage, ComponentStory.ColorPicker, ComponentStory.AvatarBuilder, ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
                 ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.TopBar)) {
             SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.enabled))
         }
@@ -127,7 +127,7 @@ fun StoryControls(
                 SESelect(stringResource(R.string.alignment), TextAlignment.entries, options.alignment,
                     { onChange(options.copy(alignment = it)) }, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
             }
-            ComponentStory.Checkbox, ComponentStory.Switch -> {
+            ComponentStory.AvatarLabel, ComponentStory.Checkbox, ComponentStory.Switch -> {
                 SECheckbox(options.checked, { onChange(options.copy(checked = it)) }, label = stringResource(R.string.checked))
                 SECheckbox(options.showLabel, { onChange(options.copy(showLabel = it)) }, label = stringResource(R.string.show_label))
             }

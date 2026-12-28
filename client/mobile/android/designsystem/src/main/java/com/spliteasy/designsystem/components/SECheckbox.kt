@@ -41,6 +41,7 @@ fun SECheckbox(
     modifier: Modifier = Modifier,
     label: String? = null,
     enabled: Boolean = true,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     val checkStroke = SEDimensions.checkStroke
     val feedback = rememberSEHapticFeedback()
@@ -117,6 +118,7 @@ fun SECheckbox(
                 )
             }
         }
+        leadingContent?.invoke()
         if (label != null) {
             SEText(
                 text = label,

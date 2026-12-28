@@ -505,3 +505,56 @@ Use the roadmap above to sequence delivery. Complete and verify the online ledge
   outfit round trips), both lint tasks, four builder emulator checks and five
   editor/profile checks. Reviewed the final 95% preview captures and installed
   the updated app and Storybook builds.
+
+
+## Smaller avatar previews, 2026-12-28
+
+- Reduced the shared `avatarStageScale` default from 0.95 to 0.85 in response to
+  the oversized builder and Account previews. Both hosts inherit the same value;
+  the artwork remains bottom-anchored and stage/control dimensions are unchanged.
+
+- App/Storybook debug builds and the two targeted editor/profile emulator checks
+  passed. Reviewed the updated 85% preview captures and installed both builds.
+
+## Group identities and navigation, 2026-12-28
+
+- Group-member responses now include saved names, avatars and avatar revisions,
+  loaded with GORM association preloading. Identity is available only to group
+  members; emails and credentials are excluded. Registration remains available.
+- Removed global user discovery and ID lookup from the API, OpenAPI, repository,
+  ViewModel and member screen. Owners retain member removal. Adding members in
+  the app will return with the separately planned invitation flow.
+- Added reusable `SEAvatarLabel` with a Storybook example, plus avatar slots in
+  selects and checkboxes. Member rows, expense payers and participants, balances,
+  payment suggestions, settlements, confirmations and group-owner details show
+  saved avatars with a compatible default for older profiles.
+- Groups use borderless two-column cards with a shared monogram cover in the
+  detail header. Narrow screens and large fonts fall back to one column. Search
+  within loaded groups, pagination, refresh, FAB creation and scroll-to-top remain.
+- Expenses, Balances and Members stay directly accessible; Insights contains
+  spending and budgets. Owner settings retain group and membership management.
+- Expense details use a scrolling summary and participant list with fixed edit
+  and delete actions. Creator/owner permissions and versioned mutations remain.
+
+- Verification: the full PostgreSQL-backed Go suite passed, including group-only
+  avatar identity, private-field exclusion, pagination and removed-route tests.
+  App/Storybook builds, app unit tests and app/design-system lint passed. All ten
+  focused emulator checks passed for grid/filter/FAB, member navigation, expense
+  editor and long expense sheets at 200% text. Reviewed native card/member
+  renders. The local development API is updated; no database migration is needed.
+
+## Bottom navigation selection motion, 2026-12-28
+
+- The shared bottom bar now glides one flat selection pill between tabs and
+  interpolates icon/label colors using `bottomBarSelectionMillis` (220 ms) and
+  the active theme easing. Drawing follows RTL placement and current tab widths.
+- Retained icon-only app tabs, tab semantics, disabled/reselection handling,
+  haptics and the existing screen-slide transitions. Rapid changes retarget the
+  current animation; timing remains runtime-overridable and follows Compose's
+  system animator-duration scale.
+
+- App/Storybook builds, design-system lint and the bottom-bar interaction check
+  passed. The broader chrome run encountered a modal-back emulator focus error;
+  an isolated retry also hit a focus error in a different modal-back check.
+  Bottom-bar semantics/reselection/disabled behavior passed both runs; the
+  remaining chrome checks passed. No modal implementation was changed.

@@ -35,12 +35,15 @@ fun <T> SETabs(
     val selectedIndex = items.indexOfFirst { it.key == selected }
     require(selectedIndex >= 0) { "The selected tab must belong to items" }
     val feedback = rememberSEHapticFeedback()
+    val indicatorColor = SETheme.colors.secondary
+    val indicatorWidth = SETheme.dimensions.border
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedIndex,
         modifier = modifier,
         containerColor = Color.Transparent,
-        contentColor = SETheme.colors.primary,
-        edgePadding = 0.dp,
+        contentColor = SETheme.colors.secondary,
+        edgePadding = SETheme.spacing.none,
+        indicator = {},
         divider = {},
     ) {
         items.forEach { item ->
@@ -54,7 +57,10 @@ fun <T> SETabs(
                         onSelect(item.key)
                     }
                 },
-                selectedContentColor = SETheme.colors.primary,
+                modifier = Modifier.drawBehind {
+                    if (isSelected) drawRect(indicatorColor, Offset(0f, size.height-indicatorWidth.toPx()), Size(size.width,indicatorWidth.toPx()))
+                },
+                selectedContentColor = SETheme.colors.secondary,
                 unselectedContentColor = SETheme.colors.onSurfaceVariant,
                 text = {
                     SEText(

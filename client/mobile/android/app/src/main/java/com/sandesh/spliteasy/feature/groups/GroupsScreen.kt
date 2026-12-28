@@ -1,17 +1,22 @@
 package com.sandesh.spliteasy.feature.groups
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +37,6 @@ import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIcon
 import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
@@ -50,7 +54,8 @@ fun GroupsScreen(
     onOpenGroup: ((Long) -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
 ) {
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
     val visibleGroups = state.groups.filter { it.name.contains(query.trim(), ignoreCase = true) }
     LaunchedEffect(state.createdGroup?.id) {
@@ -68,58 +73,67 @@ fun GroupsScreen(
         scrollToTop = rememberSEScrollToTopAction(listState),
         floatingActionButton = { floatingActionButton?.invoke() },
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = SESpacing.screenPadding, top = SESpacing.screenPadding, end = SESpacing.screenPadding,
-                bottom = if (floatingActionButton == null) SESpacing.screenPadding else SETheme.dimensions.floatingActionsInset,
-            ),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
-        ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val available=maxWidth-SESpacing.screenPadding*2-SESpacing.itemGap
+            val columns=if (available/2/LocalDensity.current.fontScale >= SETheme.dimensions.groupCardMinimumWidth) 2 else 1
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = SESpacing.screenPadding, top = SESpacing.screenPadding, end = SESpacing.screenPadding,
+                    bottom = if (floatingActionButton == null) SESpacing.screenPadding else SETheme.dimensions.floatingActionsInset,
+                ),
+                verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                horizontalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+            ) {
 
-            if (state.groups.isNotEmpty()) {
-                item(key = "filter") {
-                    SETextField(query, { query = it; listState.requestScrollToItem(0) }, labelText = stringResource(R.string.groups_filter_label),
-                        singleLine = true, modifier = Modifier.fillMaxWidth())
-                    SEText(stringResource(R.string.groups_loaded_count, state.groups.size),
-                        style = SETheme.typography.labelMedium, color = SETheme.colors.onSurfaceVariant)
+                if (state.groups.isNotEmpty()) {
+                    item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+                            SETextField(query, { query = it; scope.launch { listState.scrollToItem(0) } },
+                                labelText = stringResource(R.string.groups_filter_label),
+                                singleLine = true, modifier = Modifier.fillMaxWidth())
+                            SEText(stringResource(R.string.groups_loaded_count, state.groups.size),
+                                style = SETheme.typography.labelMedium, color = SETheme.colors.onSurfaceVariant)
+                        }
+                    }
                 }
-            }
-            state.createdGroup?.let { group ->
-                item(key = "confirmation") {
-                    GroupCreatedCard(group.name, onDismissConfirmation)
+                state.createdGroup?.let { group ->
+                    item(key = "confirmation", span = { GridItemSpan(maxLineSpan) }) {
+                        GroupCreatedCard(group.name, onDismissConfirmation)
+                    }
                 }
-            }
-            if (state.hasError || state.loadMoreFailed) {
-                item(key = "load-status") {
-                    if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
-                        SEIllustration(
-                            painterResource(R.drawable.mascot_retry), null,
-                            modifier = Modifier.fillMaxWidth(),
+                if (state.hasError || state.loadMoreFailed) {
+                    item(key = "load-status", span = { GridItemSpan(maxLineSpan) }) {
+                        if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
+                            SEIllustration(
+                                painterResource(R.drawable.mascot_retry), null,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        SEText(
+                            stringResource(R.string.groups_pull_to_refresh),
+                            color = SETheme.colors.onSurfaceVariant,
                         )
                     }
-                    SEText(
-                        stringResource(R.string.groups_pull_to_refresh),
-                        color = SETheme.colors.onSurfaceVariant,
-                    )
                 }
-            }
-            if (!state.isLoading && !state.hasError && state.groups.isEmpty()) {
-                item(key = "empty") { GroupsEmpty() }
-            }
-            if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
-                item(key = "no-matches") { SEText(stringResource(R.string.groups_filter_empty)) }
-            }
-            items(visibleGroups, key = { it.id }) { group ->
-                GroupCard(group, onOpenGroup?.let { open -> { open(group.id) } })
-            }
-            if (state.canLoadMore && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
-                item(key = "pagination") {
-                    GroupsPagination(
-                        isLoading = state.isLoadingMore,
-                        onLoadMore = onLoadMore,
-                    )
+                if (!state.isLoading && !state.hasError && state.groups.isEmpty()) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { GroupsEmpty() }
+                }
+                if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
+                    item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) { SEText(stringResource(R.string.groups_filter_empty)) }
+                }
+                items(visibleGroups, key = { it.id }) { group ->
+                    GroupCard(group, onOpenGroup?.let { open -> { open(group.id) } })
+                }
+                if (state.canLoadMore && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
+                    item(key = "pagination", span = { GridItemSpan(maxLineSpan) }) {
+                        GroupsPagination(
+                            isLoading = state.isLoadingMore,
+                            onLoadMore = onLoadMore,
+                        )
+                    }
                 }
             }
         }
@@ -143,29 +157,10 @@ private fun GroupsEmpty() {
 
 @Composable
 private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
-    SECard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(SESpacing.large),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.background(SETheme.colors.primaryContainer, SETheme.shapes.small).padding(SESpacing.medium),
-                contentAlignment = Alignment.Center,
-            ) {
-                SEIcon(painterResource(R.drawable.ic_groups), null, tint = SETheme.colors.onPrimaryContainer)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-                SEText(group.name, style = SETheme.typography.titleLarge)
-                SEText(
-                    stringResource(R.string.group_currency_selected, group.currency),
-                    style = SETheme.typography.bodyMedium,
-                    color = SETheme.colors.onSurfaceVariant,
-                )
-            }
-            if (onClick != null) SEIcon(painterResource(R.drawable.ic_chevron_right), null,
-                tint = SETheme.colors.onSurfaceVariant)
-        }
+    SECard(Modifier.fillMaxWidth(),onClick = onClick) {
+        GroupArtwork(group.name,Modifier.fillMaxWidth().height(SETheme.dimensions.groupCoverHeight))
+        SEText(group.name,style = SETheme.typography.titleMedium,maxLines = 2,overflow = TextOverflow.Ellipsis)
+        SEText(group.currency,style = SETheme.typography.labelMedium,color = SETheme.colors.onSurfaceVariant)
     }
 }
 

@@ -1,0 +1,67 @@
+package com.sandesh.spliteasy.feature.ledger
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import com.sandesh.spliteasy.data.remote.dto.*
+import com.sandesh.spliteasy.data.repository.LedgerMember
+import com.spliteasy.designsystem.theme.SETheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class ExpenseDetailsUxTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun longSplitScrollsWithActionsAccessibleAtLargeText() {
+        show(viewer = 1, fontScale = 2f)
+        compose.onNodeWithText("Expense details").assertIsDisplayed()
+        compose.onNodeWithText("Edit expense", ignoreCase = true).assertIsDisplayed()
+        compose.onNodeWithText("Delete expense", ignoreCase = true).assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Member 18"))
+        compose.onNodeWithText("Member 18").assertIsDisplayed()
+        compose.onNodeWithText("Edit expense", ignoreCase = true).assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(edited) }
+    }
+
+    @Test fun ordinaryMemberCanReadSplitWithoutManagementActions() {
+        show(viewer = 2)
+        compose.onNodeWithText("Paid by").assertIsDisplayed()
+        compose.onNodeWithText("Edit expense", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("Delete expense", ignoreCase = true).assertDoesNotExist()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Member 18"))
+        compose.onNodeWithText("Member 18").assertIsDisplayed()
+    }
+
+    private var edited = false
+    private fun show(viewer: Long, fontScale: Float = 1f) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                SETheme { Box {
+                    ExpenseDetailsSheet(
+                        expense = ExpenseDTO(1, "Shared weekend groceries", 18000, 1, 1, "equal", "2026-12-28", 1,
+                            (1L..18L).map { ExpenseShareDTO(it, 1000) }, "groceries"),
+                        group = GroupDTO(2, 1, "Weekend", "USD", "2026-12-01T00:00:00Z"),
+                        members = (1L..18L).map { LedgerMember(it, "Member $it") },
+                        viewer = viewer, onDismiss = {}, onEdit = { edited = true }, onDelete = {},
+                    )
+                } }
+            }
+        }
+    }
+}
+
+internal fun saveGroupScreenshot(name: String) {
+    val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+    val directory = androidx.test.platform.app.InstrumentationRegistry.getArguments()
+        .getString("additionalTestOutputDir") ?: return
+    val image = instrumentation.uiAutomation.takeScreenshot()
+    val file = java.io.File(directory, name)
+    file.parentFile?.mkdirs()
+    file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    image.recycle()
+}

@@ -91,10 +91,6 @@
     <string name="ledger_member_id">Member #%1$d</string>
     <string name="ledger_member_amount">%1$s · %2$s</string>
     <string name="ledger_remove_member">Remove member</string>
-    <string name="ledger_member_lookup">Registered user ID</string>
-    <string name="ledger_find_member">Find user</string>
-    <string name="ledger_add_member">Add member</string>
-    <string name="ledger_already_member">Already a group member.</string>
     <string name="ledger_suggested_payments">Suggested payments</string>
     <string name="ledger_no_payments">No outstanding payments.</string>
     <string name="ledger_record_settlement">Record settlement</string>
@@ -134,7 +130,6 @@
     <string name="register_failed">Couldn’t create your account. Check your details or try signing in if you already registered.</string>
     <string name="expense_leave_pending">Leave expense draft</string>
     <string name="expense_leave_pending_message">The server may already have recorded this expense. Check the group or Activity before adding it again.</string>
-    <string name="ledger_user_directory">Registered users</string>
     <string name="ledger_analytics">Analytics</string>
     <string name="ledger_budgets">Budgets</string>
     <string name="ledger_show_analytics">Load last 30 days</string>
@@ -227,4 +222,17 @@
     <string name="avatar_close">Close avatar editor</string>
     <string name="profile_settings">Account settings</string>
     <string name="profile_shortcuts">Your space</string>
+    <string name="group_insights">Insights</string>
+    <string name="group_role_owner">Owner</string>
+    <string name="group_role_member">Member</string>
+    <string name="group_remove_person">Remove %1$s</string>
+    <string name="group_paid_by_label">Paid by</string>
+    <string name="group_recorded_by">Recorded by</string>
+    <string name="group_payment_from">From</string>
+    <string name="group_payment_to">To</string>
+    <string name="group_to_pay">To pay</string>
+    <string name="group_to_receive">To receive</string>
+    <string name="group_settled">Settled</string>
+    <string name="group_you">You</string>
+    <string name="expense_split_summary">%1$d participants · %2$s split</string>
 </resources>

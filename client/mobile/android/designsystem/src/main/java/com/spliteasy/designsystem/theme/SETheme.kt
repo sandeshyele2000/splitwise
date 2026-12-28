@@ -19,6 +19,8 @@ data class SEFeedbackColors(
     val warning: Color,
     val warningContainer: Color,
     val onWarningContainer: Color,
+    val moneyOwed: Color = warning,
+    val moneyReceivable: Color = success,
 )
 
 private val LightFeedback = SEFeedbackColors(

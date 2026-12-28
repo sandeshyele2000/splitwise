@@ -1,0 +1,26 @@
+package com.sandesh.spliteasy.feature.ledger
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.sandesh.spliteasy.data.repository.LedgerMember
+import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.theme.SETheme
+
+@Composable
+internal fun MemberAvatar(member: LedgerMember?) {
+    SEAvatar(member?.avatar?.toConfig() ?: SEAvatarConfig(),Modifier.size(SETheme.dimensions.memberAvatar),
+        null,shape = SETheme.shapes.small,framing = SEAvatarFraming.Head)
+}
+
+@Composable
+internal fun MemberIdentity(
+    id: Long,
+    members: List<LedgerMember>,
+    supportingText: String? = null,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+) {
+    SEAvatarLabel(memberLabel(id,members),members.firstOrNull { it.id==id }?.avatar?.toConfig() ?: SEAvatarConfig(),
+        modifier,supportingText,trailing)
+}

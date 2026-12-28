@@ -2,6 +2,8 @@ package com.sandesh.spliteasy.feature.ledger
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.feature.groups.GroupArtwork
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
@@ -38,8 +41,7 @@ private enum class GroupSection(val label: Int) {
     Expenses(R.string.ledger_expenses),
     Balances(R.string.ledger_balances),
     Members(R.string.ledger_members),
-    Analytics(R.string.ledger_analytics),
-    Budgets(R.string.ledger_budgets),
+    Insights(R.string.group_insights),
 }
 
 @Composable
@@ -59,18 +61,11 @@ internal fun GroupLedgerScreen(
     val owner = group?.ownerId == viewer
     val addLabel = stringResource(R.string.add_expense)
     BackHandler(enabled = state.busy) {}
-    LaunchedEffect(section, state.group?.id) {
-        if (state.group == null) return@LaunchedEffect
-        when {
-            section == GroupSection.Analytics && state.analytics == null -> viewModel.loadAnalytics(id)
-            section == GroupSection.Budgets && state.budgets == null -> viewModel.loadBudgets(id, reset = true)
-        }
-    }
     sections.SaveableStateProvider(section) {
         val scrollState = rememberScrollState()
         SEScreen(
             scrollToTop = rememberSEScrollToTopAction(scrollState),
-            title = group?.name ?: stringResource(R.string.ledger_group),
+            title = stringResource(R.string.ledger_group),
             onBack = onBack.takeUnless { state.busy },
             actions = {
                 if (owner) {
@@ -81,8 +76,8 @@ internal fun GroupLedgerScreen(
                         enabled = !state.busy,
                         elevated = false,
                         outlined = false,
-                        size = 36.dp,
-                        iconSize = 20.dp,
+                        size = SETheme.dimensions.iconButtonSmall,
+                        iconSize = SETheme.dimensions.iconSmall,
                     )
                 }
             },
@@ -96,6 +91,16 @@ internal fun GroupLedgerScreen(
         ) {
             Column(Modifier.fillMaxSize()) {
                 if (group != null) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = SESpacing.screenPadding,vertical = SESpacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(SESpacing.medium)) {
+                        GroupArtwork(group.name,Modifier.size(SETheme.dimensions.groupCoverCompact))
+                        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
+                            SEText(group.name,style = SETheme.typography.titleLarge)
+                            SEText(stringResource(R.string.ledger_group_context,state.members.size,group.currency),
+                                style = SETheme.typography.bodySmall,color = SETheme.colors.onSurfaceVariant)
+                        }
+                    }
                     SETabs(
                         items = GroupSection.entries.map { SETabItem(it, stringResource(it.label)) },
                         selected = section,
@@ -112,18 +117,12 @@ internal fun GroupLedgerScreen(
                         if (state.failed) {
                             SEText(stringResource(R.string.ledger_group_request_failed), color = SETheme.colors.error)
                         }
-                        SEText(
-                            stringResource(R.string.ledger_group_context, state.members.size, group.currency),
-                            style = SETheme.typography.bodySmall,
-                            color = SETheme.colors.onSurfaceVariant,
-                        )
                         when (section) {
                             GroupSection.Expenses -> GroupExpenses(state, group, viewer, onEditExpense,
                                 onDelete = { viewModel.deleteExpense(id, it) }, onMore = { viewModel.moreExpenses(id) })
                             GroupSection.Members -> GroupMembers(state, owner, viewModel, id)
                             GroupSection.Balances -> GroupBalances(state, group, viewer, viewModel)
-                            GroupSection.Analytics -> GroupAnalytics(group, state) { viewModel.loadAnalytics(id) }
-                            GroupSection.Budgets -> GroupBudgets(group, viewer, state, viewModel)
+                            GroupSection.Insights -> GroupInsightsSection(group,viewer,state,viewModel)
                         }
                     }
                 } else if (state.failed) {
@@ -177,7 +176,7 @@ private fun GroupExpenses(
         SECard(Modifier.fillMaxWidth(), onClick = { selectedId = expense.id }, enabled = !state.busy) {
             SEText(expense.description, style = SETheme.typography.titleMedium)
             SEText(formatMoney(expense.amount, group.currency, locale))
-            SEText(stringResource(R.string.ledger_paid_by, memberLabel(expense.paidBy, state.members)))
+            MemberIdentity(expense.paidBy,state.members,supportingText = stringResource(R.string.group_paid_by_label))
         }
     }
     if (state.moreExpenses) LedgerButton(R.string.ledger_load_more, onMore, !state.busy)
@@ -190,80 +189,11 @@ private fun GroupExpenses(
                 onConfirm = { deleting = false; selectedId = null; onDelete(expense) },
             )
         } else {
-            SEBottomSheet(expense.description, onDismissRequest = { selectedId = null }) { _ ->
-                SEText(formatMoney(expense.amount, group.currency, locale), style = SETheme.typography.titleLarge)
-                SEText(stringResource(R.string.ledger_paid_by, memberLabel(expense.paidBy, state.members)))
-                SEText(expense.expenseDate)
-                expense.shares.forEach { share ->
-                    SEText(stringResource(R.string.ledger_member_amount, memberLabel(share.userId, state.members),
-                        formatMoney(share.amount, group.currency, locale)))
-                }
-                if (viewer == expense.createdBy || viewer == group.ownerId) {
-                    LedgerButton(R.string.edit_expense, { selectedId = null; onEdit(expense.id) })
-                    LedgerButton(R.string.ledger_delete_expense, { deleting = true }, color = SEButtonColor.Danger)
-                }
-            }
+            ExpenseDetailsSheet(expense,group,state.members,viewer,
+                onDismiss = { selectedId = null },
+                onEdit = { selectedId = null;onEdit(expense.id) },
+                onDelete = { deleting = true })
         }
-    }
-}
-
-@Composable
-private fun GroupMembers(state: GroupLedgerState, owner: Boolean, viewModel: GroupLedgerViewModel, group: Long) {
-    var lookup by rememberSaveable { mutableStateOf("") }
-    var removing by rememberSaveable { mutableStateOf<Long?>(null) }
-    var directory by rememberSaveable { mutableStateOf(false) }
-    val enabled = !state.busy
-    state.members.forEach { member ->
-        SECard(Modifier.fillMaxWidth()) {
-            SEText(memberLabel(member.id, state.members))
-            if (owner && member.id != state.group?.ownerId) {
-                LedgerButton(R.string.ledger_remove_member, { removing = member.id }, enabled, color = SEButtonColor.Danger)
-            }
-        }
-    }
-    if (owner) {
-        LedgerButton(R.string.ledger_user_directory, {
-            directory = true
-            viewModel.loadUsers(reset = true)
-        }, enabled, color = SEButtonColor.Secondary)
-        LedgerField(R.string.ledger_member_lookup, lookup, { lookup = it }, enabled, KeyboardType.Number)
-        val id = lookup.toLongOrNull()?.takeIf { it > 0 }
-        LedgerButton(R.string.ledger_find_member, { id?.let(viewModel::findMember) }, enabled && id != null)
-        state.candidate?.takeIf { it.id == id }?.let { candidate ->
-            SECard(Modifier.fillMaxWidth()) {
-                SEText(candidate.name)
-                if (state.members.none { it.id == candidate.id }) {
-                    LedgerButton(R.string.ledger_add_member, { viewModel.addMember(group, candidate.id) }, enabled,
-                        style = SEButtonStyle.Primary)
-                } else SEText(stringResource(R.string.ledger_already_member))
-            }
-        }
-    }
-    if (directory) {
-        SEBottomSheet(stringResource(R.string.ledger_user_directory), onDismissRequest = { directory = false }) { _ ->
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                state.directory.filter { candidate -> state.members.none { it.id == candidate.id } }.forEach { candidate ->
-                    SECard(Modifier.fillMaxWidth(), onClick = {
-                        directory = false
-                        viewModel.addMember(group, candidate.id)
-                    }, enabled = enabled) {
-                        SEText(candidate.name)
-                        SEText(candidate.email)
-                    }
-                }
-                if (state.moreUsers) LedgerButton(R.string.ledger_load_more, { viewModel.loadUsers() }, enabled)
-                if (state.busy) SEProgressIndicator()
-                if (state.failed) SEText(stringResource(R.string.ledger_request_failed))
-            }
-        }
-    }
-    removing?.let { id ->
-        LedgerDestructiveConfirm(
-            R.string.ledger_remove_member, memberLabel(id, state.members),
-            onCancel = { removing = null },
-            onConfirm = { removing = null; viewModel.removeMember(group, id) },
-        )
     }
 }
 
@@ -275,14 +205,18 @@ private fun GroupBalances(state: GroupLedgerState, group: GroupDTO, viewer: Long
     var undoId by rememberSaveable { mutableStateOf<Long?>(null) }
     SEText(stringResource(R.string.ledger_balances), style = SETheme.typography.titleLarge)
     balance.balances.forEach { row ->
-        SEText(stringResource(R.string.ledger_member_amount, memberLabel(row.userId, state.members),
-            formatMoney(row.net, group.currency, locale)))
+        val color=when { row.net<0 -> SETheme.feedback.moneyOwed;row.net>0 -> SETheme.feedback.moneyReceivable;else -> SETheme.colors.onSurfaceVariant }
+        SECard(Modifier.fillMaxWidth()) {
+            MemberIdentity(row.userId,state.members,
+                supportingText = stringResource(when {row.net<0 -> R.string.group_to_pay;row.net>0 -> R.string.group_to_receive;else -> R.string.group_settled}),
+                trailing = { SEText(formatMoney(kotlin.math.abs(row.net),group.currency,locale),color = color,style = SETheme.typography.labelLarge) })
+        }
     }
     SEText(stringResource(R.string.ledger_suggested_payments), style = SETheme.typography.titleLarge)
     GroupSettlementStatus(state)
     balance.suggestedPayments.forEachIndexed { index, payment ->
         SECard(Modifier.fillMaxWidth()) {
-            SEText(paymentLabel(payment, group.currency, state))
+            PaymentIdentities(payment,group.currency,state)
             if (viewer == payment.fromUserId || viewer == group.ownerId) {
                 LedgerButton(R.string.ledger_record_settlement, { paymentIndex = index }, !state.busy,
                     style = SEButtonStyle.Secondary)
@@ -292,7 +226,7 @@ private fun GroupBalances(state: GroupLedgerState, group: GroupDTO, viewer: Long
     SEText(stringResource(R.string.ledger_settlements), style = SETheme.typography.titleLarge)
     state.settlements.forEachIndexed { index, row ->
         SECard(Modifier.fillMaxWidth()) {
-            SEText(paymentLabel(PaymentDTO(row.fromUserId, row.toUserId, row.amount), group.currency, state))
+            PaymentIdentities(PaymentDTO(row.fromUserId,row.toUserId,row.amount),group.currency,state)
             if (index == 0 && (viewer == row.createdBy || viewer == group.ownerId)) {
                 LedgerButton(R.string.ledger_undo_settlement, { undoId = row.id }, !state.busy,
                     color = SEButtonColor.Danger)
@@ -356,7 +290,8 @@ private fun SettlementConfirm(
                 style = SEButtonStyle.Primary, elevated = true)
         },
     ) {
-        SEText(stringResource(R.string.ledger_confirm_external_payment, paymentLabel(payment, currency, state)))
+        SEText(stringResource(R.string.ledger_confirm_external_payment,paymentLabel(payment,currency,state)))
+        PaymentIdentities(payment,currency,state)
         LedgerField(R.string.expense_amount, input, { input = it }, true, KeyboardType.Decimal)
     }
 }
@@ -379,11 +314,7 @@ private fun GroupSettings(
     val trimmed = name.trim()
     val canDelete = state.expenses.isEmpty() && state.settlements.isEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
-        SEText(stringResource(R.string.ledger_group_details), style = SETheme.typography.titleMedium)
-        SEText(
-            stringResource(R.string.ledger_owner, memberLabel(group.ownerId, state.members)),
-            color = SETheme.colors.onSurfaceVariant,
-        )
+        MemberIdentity(group.ownerId,state.members,supportingText = stringResource(R.string.group_role_owner))
         SEText(stringResource(R.string.ledger_currency_fixed, group.currency), style = SETheme.typography.bodySmall)
         LedgerField(R.string.ledger_group_name, name, { name = it }, !state.busy)
         SEButton(
@@ -436,7 +367,7 @@ private fun GroupSettings(
 }
 
 @Composable
-private fun LedgerDestructiveConfirm(label: Int, message: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+internal fun LedgerDestructiveConfirm(label: Int, message: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
     SEModal(
         title = stringResource(label),
         onDismissRequest = onCancel,
@@ -444,4 +375,27 @@ private fun LedgerDestructiveConfirm(label: Int, message: String, onCancel: () -
             SEButton(stringResource(label), onConfirm, style = SEButtonStyle.Danger)
         },
     ) { SEText(message) }
+}
+
+
+@Composable
+private fun GroupInsightsSection(group: GroupDTO,viewer: Long,state: GroupLedgerState,model: GroupLedgerViewModel) {
+    var budgets by rememberSaveable(group.id) { mutableStateOf(false) }
+    LaunchedEffect(group.id,budgets,state.busy) {
+        if (!state.busy && !state.failed) {
+            if (budgets && state.budgets==null) model.loadBudgets(group.id,true)
+            else if (!budgets && state.analytics==null) model.loadAnalytics(group.id)
+        }
+    }
+    SETabs(listOf(SETabItem(false,stringResource(R.string.ledger_analytics)),SETabItem(true,stringResource(R.string.ledger_budgets))),
+        budgets,{budgets=it},enabled = !state.busy,modifier = Modifier.fillMaxWidth())
+    if(budgets)GroupBudgets(group,viewer,state,model)
+    else GroupAnalytics(group,state){model.loadAnalytics(group.id)}
+}
+
+@Composable
+private fun PaymentIdentities(payment: PaymentDTO,currency: String,state: GroupLedgerState) {
+    SEText(formatMoney(payment.amount,currency,LocalConfiguration.current.locales[0]),style = SETheme.typography.titleMedium)
+    MemberIdentity(payment.fromUserId,state.members,supportingText = stringResource(R.string.group_payment_from))
+    MemberIdentity(payment.toUserId,state.members,supportingText = stringResource(R.string.group_payment_to))
 }

@@ -49,7 +49,7 @@ class LedgerLiveTest {
         val group = groups.createGroup(CreateGroupRequest("Ledger Test", "USD"))
         ledger.addMember(group.id, MemberRequest(member.id))
         assertEquals(setOf(owner.id, member.id), ledger.members(group.id, 100).map { it.userId }.toSet())
-        assertEquals(member.name, ledger.user(member.id).name)
+        assertEquals(member.name, ledger.members(group.id,100).single { it.userId == member.id }.name)
 
         val request = ExpenseRequest(
             "Dinner", 1250, owner.id, "exact",

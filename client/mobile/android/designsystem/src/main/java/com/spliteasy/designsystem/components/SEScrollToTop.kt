@@ -32,3 +32,14 @@ fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
     }
     return action.takeIf { visible }
 }
+
+/** Grid counterpart, keeping the same floating-control behavior as lists. */
+@Composable
+fun rememberSEScrollToTopAction(state: androidx.compose.foundation.lazy.grid.LazyGridState): (() -> Unit)? {
+    val scope = rememberCoroutineScope()
+    val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
+    val action: () -> Unit = remember(state, scope) {
+        { scope.launch { state.animateScrollToItem(0) }; Unit }
+    }
+    return action.takeIf { visible }
+}
