@@ -347,3 +347,13 @@ Profiles are preloaded through GORM in a batch; emails and password data are not
 included. The global user directory and arbitrary user-profile lookup routes
 (`GET /api/users`, `GET /api/users/{id}`) have been removed. Registration and
 member-add/remove endpoints retain their contracts; invitations remain future work.
+
+### Friend and group invitations
+
+The API now supports separate friend invitations and owner-managed group
+invitations, selected friends during group creation, adding friends to existing
+groups, and read-only profiles scoped to friends/shared groups. Migration 011 is
+required. HTTPS invite URLs and Android domain verification use the same public
+API origin; configure `ANDROID_APP_SHA256` with the installed app's signing
+certificate fingerprint(s). See [the invitation and Atlas deployment guide](docs/INVITATIONS.md)
+for endpoints, privacy/capacity rules, reverse-proxy routes and verification.

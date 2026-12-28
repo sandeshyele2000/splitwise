@@ -9,16 +9,23 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"split-wise/internal/database"
 
 	"github.com/joho/godotenv"
+	"golang.org/x/time/rate"
 	"gorm.io/gorm"
 )
 
-type API struct{ db *gorm.DB }
+type API struct {
+	db                *gorm.DB
+	inviteLimiterOnce sync.Once
+	inviteLimiter     *rate.Limiter
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -79,7 +86,11 @@ func requestLog(next http.Handler) http.Handler {
 		defer cancel()
 		req = req.WithContext(ctx)
 		// Never log query parameters, credentials, Authorization headers or bodies.
-		defer func() { log.Printf("%s %s duration=%s", req.Method, req.URL.Path, time.Since(start)) }()
+		logPath := req.URL.Path
+		if strings.HasPrefix(logPath, "/invite/") {
+			logPath = "/invite/[redacted]"
+		}
+		defer func() { log.Printf("%s %s duration=%s", req.Method, logPath, time.Since(start)) }()
 		res.Header().Set("X-Content-Type-Options", "nosniff")
 		res.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(res, req)

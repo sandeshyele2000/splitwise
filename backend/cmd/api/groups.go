@@ -16,8 +16,9 @@ import (
 )
 
 type createGroupRequest struct {
-	Name     string `json:"name"`
-	Currency string `json:"currency"`
+	FriendIDs []uint `json:"friendIds,omitempty"`
+	Name      string `json:"name"`
+	Currency  string `json:"currency"`
 }
 type addGroupMemberRequest struct {
 	UserID uint64 `json:"userId"`
@@ -49,10 +50,13 @@ func (api *API) createGroupHandler(res http.ResponseWriter, req *http.Request) {
 	}
 	record := group.Group{Name: input.Name, Currency: input.Currency, OwnerID: currentUser(req)}
 	err = api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
+		if err := validateFriends(tx, currentUser(req), input.FriendIDs); err != nil {
+			return err
+		}
 		if err := tx.Create(&record).Error; err != nil {
 			return err
 		}
-		return tx.Create(&group.GroupMember{GroupID: record.ID, UserID: record.OwnerID, JoinedAt: time.Now()}).Error
+		return addMembers(tx, record.ID, append([]uint{record.OwnerID}, input.FriendIDs...))
 	})
 	if err != nil {
 		writeAPIError(res, err)

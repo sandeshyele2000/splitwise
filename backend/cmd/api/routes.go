@@ -13,6 +13,7 @@ func (api *API) routes() http.Handler {
 	api.registerHealthRoutes(mux)
 	api.registerAuthRoutes(mux)
 	api.registerUserRoutes(mux)
+	api.registerInvitationRoutes(mux)
 	api.registerGroupRoutes(mux)
 	api.registerExpenseRoutes(mux)
 	api.registerBalanceRoutes(mux)
@@ -87,4 +88,20 @@ func (api *API) registerBudgetRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.getBudgetHandler))
 	mux.HandleFunc("PUT /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.updateBudgetHandler))
 	mux.HandleFunc("DELETE /api/groups/{id}/budgets/{budgetID}", api.authenticated(api.deleteBudgetHandler))
+}
+
+func (api *API) registerInvitationRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/me/friend-invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("POST /api/me/friend-invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("DELETE /api/me/friend-invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("GET /api/groups/{id}/invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("POST /api/groups/{id}/invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("DELETE /api/groups/{id}/invite", api.authenticated(api.manageInvite))
+	mux.HandleFunc("POST /api/invites/preview", api.inviteWork(api.optionalInviteSession(api.previewInvite)))
+	mux.HandleFunc("POST /api/invites/accept", api.authenticated(api.inviteWork(api.acceptInvite)))
+	mux.HandleFunc("GET /api/friends", api.authenticated(api.listFriends))
+	mux.HandleFunc("GET /api/profiles/{id}", api.authenticated(api.getPublicProfile))
+	mux.HandleFunc("POST /api/groups/{id}/friends", api.authenticated(api.addFriendsToGroup))
+	mux.HandleFunc("GET /invite/{kind}/{token}", api.inviteWork(api.inviteLanding))
+	mux.HandleFunc("GET /.well-known/assetlinks.json", api.assetLinks)
 }
