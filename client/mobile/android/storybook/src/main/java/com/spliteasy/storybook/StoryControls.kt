@@ -102,6 +102,7 @@ fun StoryControls(
                             SEButtonColor.Secondary -> R.string.color_secondary
                             SEButtonColor.Tertiary -> R.string.color_tertiary
                             SEButtonColor.Danger -> R.string.color_danger
+                            SEButtonColor.Neutral -> R.string.color_neutral
                         })
                     },
                     modifier = Modifier.fillMaxWidth(),

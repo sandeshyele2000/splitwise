@@ -82,6 +82,28 @@ class SEButtonColorTest {
         assertContainsColor("delete", SEDarkColors.error)
     }
 
+    @Test
+    fun defaultActionsAreBlueAndGreenRequiresExplicitChoice() {
+        var dark by mutableStateOf(false)
+        compose.setContent {
+            SETheme(darkTheme = dark) {
+                Column {
+                    SEButton("Save", {}, modifier = Modifier.testTag("default"))
+                    SEButton("Neutral", {}, color = SEButtonColor.Neutral, modifier = Modifier.testTag("neutral-fill"))
+                    SEButton("Sign in", {}, color = SEButtonColor.Primary, modifier = Modifier.testTag("auth"))
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle { dark = isDark }
+            val colors = if (isDark) SEDarkColors else SELightColors
+            assertFace("default", colors.secondary)
+            assertFace("neutral-fill", colors.surfaceContainerHigh)
+            assertContainsColor("neutral-fill", colors.onSurface)
+            assertFace("auth", colors.primary)
+        }
+    }
+
     private fun assertBorder(tag: String, expected: Color) {
         val image = compose.onNodeWithTag(tag).captureToImage()
         val pixels = image.toPixelMap()

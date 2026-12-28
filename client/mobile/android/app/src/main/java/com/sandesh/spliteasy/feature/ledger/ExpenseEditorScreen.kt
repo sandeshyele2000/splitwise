@@ -431,7 +431,7 @@ internal fun LedgerButton(
     enabled: Boolean = true,
     style: SEButtonStyle = SEButtonStyle.Text,
     elevated: Boolean = false,
-    color: SEButtonColor = SEButtonColor.Primary,
+    color: SEButtonColor = if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
 ) {
     SEButton(stringResource(label), onClick, enabled = enabled, style = style, elevated = elevated, color = color)
 }

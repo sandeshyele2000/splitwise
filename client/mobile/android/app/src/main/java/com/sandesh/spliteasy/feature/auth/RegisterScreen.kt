@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
@@ -58,7 +59,7 @@ internal fun RegisterScreen(state: RegisterState, onRegister: (RegisterRequest) 
                     !Patterns.EMAIL_ADDRESS.matcher(request.email).matches() ||
                     request.password.encodeToByteArray().size !in 12..128
                 if (!invalid) onRegister(request)
-            }, modifier = Modifier.fillMaxWidth(), loading = state.busy)
+            }, modifier = Modifier.fillMaxWidth(), loading = state.busy, color = SEButtonColor.Primary)
         }
     }
 }

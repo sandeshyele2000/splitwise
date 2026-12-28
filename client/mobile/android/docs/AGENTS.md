@@ -27,6 +27,13 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - Simplify long components by extracting cohesive, named composables and moving state/business logic to the appropriate ViewModel or repository. Prefer focused components with explicit parameters; avoid arbitrary line-count splits and unnecessary abstraction.
 - Verify the design system in light/dark previews with large text, accessible contrast, and component states before composing feature screens.
 
+## Post-login button colors
+
+- Do not use green action buttons after login. Green (`SEButtonColor.Primary`) is an explicit opt-in only for Welcome, sign-in and registration.
+- Filled create/save/confirm/continue/apply actions use blue (`SEButtonColor.Secondary`). Preserve the existing raised/flat hierarchy and uppercase primary-style labels.
+- Routine, cancel, dismiss and supporting picker actions use neutral text or neutral outlines (`SEButtonColor.Neutral`). Prominent navigation may use blue fills or outlines; destructive actions use red. Use tertiary accents only for a deliberate feature-specific highlight, never random color rotation.
+- Shared button defaults and form helpers must preserve this rule so post-login sheets, date pickers and new screens do not inherit green fills. Keep the theme's semantic feedback colors configurable.
+
 ## Component style and teaching workflow
 
 - Use Duolingo-inspired UI components: friendly bold typography, generous spacing, rounded outlines, solid fills, and a tactile raised appearance. Buttons should have a darker lower edge and visibly depress when pressed; cards and inputs should use clear borders and consistent corner treatment.

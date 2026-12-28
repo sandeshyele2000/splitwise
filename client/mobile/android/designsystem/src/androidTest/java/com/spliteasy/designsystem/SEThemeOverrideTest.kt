@@ -33,8 +33,8 @@ class SEThemeOverrideTest {
         var dark by mutableStateOf(false)
         var style by mutableStateOf(SEButtonStyle.Primary)
         compose.setContent {
-            val colors = if (dark) darkColorScheme(primary = Color(0xFFFFAADD))
-                else lightColorScheme(primary = Color(0xFF178C72))
+            val colors = if (dark) darkColorScheme(secondary = Color(0xFFFFAADD))
+                else lightColorScheme(secondary = Color(0xFF178C72))
             SETheme(darkTheme = dark, colors = colors) {
                 SEButton("Contrast", {}, style = style, modifier = Modifier.testTag("button"))
             }

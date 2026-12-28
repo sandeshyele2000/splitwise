@@ -189,6 +189,7 @@ private fun SignInContent(
 
                     SEButton(
                         text = stringResource(if (state.isLoading) R.string.signing_in else R.string.sign_in),
+                        color = SEButtonColor.Primary,
                         onClick = submit,
                         loading = state.isLoading,
                         enabled = enabled,

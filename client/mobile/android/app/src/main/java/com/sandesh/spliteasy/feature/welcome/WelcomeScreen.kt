@@ -1,6 +1,7 @@
 package com.sandesh.spliteasy.feature.welcome
 
 import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.theme.SESpacing
@@ -70,6 +71,7 @@ fun WelcomeScreen(
                 text = stringResource(R.string.get_started),
                 onClick = onGetStarted,
                 modifier = Modifier.fillMaxWidth(),
+                color = SEButtonColor.Primary,
                 shine = true
             )
         }

@@ -29,8 +29,9 @@ import com.spliteasy.designsystem.theme.SETheme
 /** Text has no raised edge; the other variants share the same tactile press behavior. */
 enum class SEButtonStyle { Primary, Secondary, Danger, Text }
 
-enum class SEButtonColor { Primary, Secondary, Tertiary, Danger }
+enum class SEButtonColor { Primary, Secondary, Tertiary, Danger, Neutral }
 
+/** Filled actions default to blue; routine actions to neutral. Green is an explicit pre-login choice. */
 @Composable
 fun SEButton(
     text: String,
@@ -42,7 +43,7 @@ fun SEButton(
     hapticFeedback: HapticFeedbackType? = HapticFeedbackType.VirtualKey,
     elevated: Boolean = true,
     shine: Boolean = false,
-    color: SEButtonColor = SEButtonColor.Primary,
+    color: SEButtonColor = if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
     contentPadding: PaddingValues = PaddingValues(horizontal = SESpacing.extraLarge, vertical = SESpacing.medium),
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -53,9 +54,10 @@ fun SEButton(
         SEButtonColor.Secondary -> colors.secondary to colors.onSecondary
         SEButtonColor.Tertiary -> colors.tertiaryContainer to colors.onTertiaryContainer
         SEButtonColor.Danger -> colors.error to colors.onError
+        SEButtonColor.Neutral -> colors.surfaceContainerHigh to colors.onSurface
     }
     val accentText = when (color) {
-        SEButtonColor.Primary -> colors.onSurface
+        SEButtonColor.Primary, SEButtonColor.Neutral -> colors.onSurface
         SEButtonColor.Secondary -> colors.secondary
         SEButtonColor.Tertiary -> colors.tertiary
         SEButtonColor.Danger -> colors.error
@@ -79,7 +81,7 @@ fun SEButton(
     val border = when {
         isText -> Color.Transparent
         style == SEButtonStyle.Secondary && active ->
-            if (color == SEButtonColor.Primary) colors.outlineVariant else accentText
+            if (color == SEButtonColor.Primary || color == SEButtonColor.Neutral) colors.outlineVariant else accentText
         else -> fill
     }
     val edge = when {
