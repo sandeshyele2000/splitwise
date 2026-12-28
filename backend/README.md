@@ -316,5 +316,27 @@ Expressive avatars use schema `version: 2`, adding required `nose`, more face/ey
 hair/outfit choices, and optional `hairColorHex` (`#RRGGBB`, opaque sRGB). The legacy
 `hairColor` ID remains a required fallback. Responses normalize custom hex letters
 to uppercase. V1 remains valid with its original catalog and no new fields; the
-Android client reads both formats and saves V2. This additive JSONB change requires
+Android client reads these formats. This additive JSONB change requires
 no database migration. Older clients treat the newer schema as display-only.
+
+Avatar schema V3 replaces `face` with required `body` (`slim`, `regular`, `broad`),
+extends eye/mouth choices and preserves other V2 fields. V3 rejects face selection.
+V1/V2 validation and reads remain available. Older saved
+faces map to the standard head and Regular body in the current renderer. This
+change uses the existing JSONB column and does not need a database migration.
+
+V3 also supports optional `eyeColor` (`ink`, `brown`, `amber`, `green`, `teal`, `blue`);
+missing eye color resolves to ink. Only pupil masks receive this color.
+
+Avatar schema **V4** saves required `expression` instead of `eyes`, `mouth` and
+`nose`; those legacy facial fields and `face` must be absent/empty. It retains
+body, skin, hair, custom hair color, eye color, outfit, accessories and background.
+The twelve expression IDs are documented in OpenAPI. Android reads V1–V3 by
+mapping the independent facial choices to their closest coordinated expression,
+and saves V4. Fixed skin/nose color pairs are renderer tokens, not stored colors.
+This uses the existing JSONB column; no new migration is needed.
+
+V4's accessory catalog also includes `sunglasses`. V1–V3 retain their original
+accessory IDs. Sunglasses use the existing avatar revision/idempotency contract
+and JSONB storage; no migration or new field is required. Older Android clients
+that do not know the accessory ID treat that configuration as display-only.

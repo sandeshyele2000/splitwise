@@ -65,3 +65,37 @@ func TestExpressiveAvatarPersistsCustomColorAndNose(t *testing.T) {
 		t.Fatal("custom avatar did not persist")
 	}
 }
+
+func TestBodyAvatarPersistsWithoutFace(t *testing.T) {
+	api := testAPI(t)
+	_, token := fixtureUser(t, api, "BodyAvatar")
+	body := `{"version":0,"avatar":{"version":3,"body":"broad","eyeColor":"blue","skin":"brown","hair":"braids","hairColor":"ink","eyes":"round","nose":"wide","mouth":"laugh","outfit":"sari","outfitColor":"violet","accessory":"none","background":"sand"}}`
+	saved := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
+	if saved.Avatar.Body != "broad" || saved.Avatar.Face != "" || saved.Avatar.EyeColor != "blue" {
+		t.Fatal("body not persisted")
+	}
+	read := decode[user.User](t, request(t, api, token, "GET", "/api/me", "", 200))
+	if *read.Avatar != *saved.Avatar {
+		t.Fatal("body changed after read")
+	}
+	request(t, api, token, "PUT", "/api/me/avatar", strings.Replace(body, `"body":"broad"`, `"body":"unknown"`, 1), 400)
+}
+
+func TestExpressionAvatarPersistsAndReplays(t *testing.T) {
+	api := testAPI(t)
+	_, token := fixtureUser(t, api, "ExpressionAvatar")
+	body := `{"version":0,"avatar":{"version":4,"body":"regular","expression":"heart_eyes","eyeColor":"blue","skin":"peach","hair":"sweep","hairColor":"brown","outfit":"crew","outfitColor":"blue","accessory":"sunglasses","background":"sky"}}`
+	saved := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
+	if saved.Avatar.Expression != "heart_eyes" || saved.Avatar.Accessory != "sunglasses" || saved.Avatar.Nose != "" || saved.AvatarVersion != 1 {
+		t.Fatal("expression not persisted")
+	}
+	replay := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
+	if replay.AvatarVersion != 1 {
+		t.Fatal("identical replay changed revision")
+	}
+	profile := decode[user.User](t, request(t, api, token, "GET", "/api/me", "", 200))
+	if *profile.Avatar != *saved.Avatar {
+		t.Fatal("expression changed after profile read")
+	}
+	request(t, api, token, "PUT", "/api/me/avatar", strings.Replace(body, `"expression":"heart_eyes"`, `"expression":"unknown"`, 1), 400)
+}

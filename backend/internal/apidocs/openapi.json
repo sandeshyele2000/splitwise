@@ -1595,7 +1595,7 @@
         ],
         "operationId": "createBudget",
         "summary": "Create a group or category budget",
-        "description": "Owner only. Category defaults to all (whole group). Range is 1–366 days. Exact duplicates of group/category/from/to return 409; different and overlapping ranges may coexist. Progress uses current expenses and the budget's own range, excluding settlements.",
+        "description": "Owner only. Category defaults to all (whole group). Range is 1\u2013366 days. Exact duplicates of group/category/from/to return 409; different and overlapping ranges may coexist. Progress uses current expenses and the budget's own range, excluding settlements.",
         "responses": {
           "201": {
             "description": "Successful response",
@@ -2182,7 +2182,7 @@
             "format": "password",
             "minLength": 1,
             "maxLength": 128,
-            "description": "Must contain 12–128 UTF-8 bytes, which may differ from the character count.",
+            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
             "writeOnly": true
           }
         },
@@ -2207,7 +2207,7 @@
             "format": "password",
             "minLength": 1,
             "maxLength": 128,
-            "description": "Must contain 12–128 UTF-8 bytes, which may differ from the character count.",
+            "description": "Must contain 12\u2013128 UTF-8 bytes, which may differ from the character count.",
             "writeOnly": true
           }
         },
@@ -2420,7 +2420,7 @@
               {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
               }
             ],
             "description": "POST defaults to the current UTC date. PUT preserves the existing date when omitted. Explicit nulls and empty strings are rejected."
@@ -2512,7 +2512,7 @@
           "expenseDate": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "category": {
             "$ref": "#/components/schemas/Category"
@@ -2704,12 +2704,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "amount": {
             "type": "string",
@@ -2760,12 +2760,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "categories": {
             "type": "array",
@@ -2807,12 +2807,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "previousTotal": {
             "type": "string",
@@ -2960,12 +2960,12 @@
               "from": {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
               },
               "to": {
                 "type": "string",
                 "format": "date",
-                "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+                "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
               },
               "interval": {
                 "type": "string",
@@ -3017,12 +3017,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "amount": {
             "type": "integer",
@@ -3069,12 +3069,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "amount": {
             "type": "string",
@@ -3175,12 +3175,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "settlementCount": {
             "type": "integer",
@@ -3242,12 +3242,12 @@
           "periodStart": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "periodEnd": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "available": {
             "type": "boolean"
@@ -3279,12 +3279,12 @@
           "from": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+            "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
           },
           "interval": {
             "type": "string",
@@ -3673,6 +3673,12 @@
           },
           {
             "$ref": "#/components/schemas/AvatarV2"
+          },
+          {
+            "$ref": "#/components/schemas/AvatarV3"
+          },
+          {
+            "$ref": "#/components/schemas/AvatarV4"
           }
         ]
       },
@@ -3977,6 +3983,343 @@
             "description": "Optional opaque sRGB hair color. When absent, hairColor selects the legacy theme palette. Responses normalize hex letters to uppercase."
           }
         }
+      },
+      "AvatarV3": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "skin",
+          "hair",
+          "hairColor",
+          "eyes",
+          "mouth",
+          "outfit",
+          "outfitColor",
+          "accessory",
+          "background",
+          "nose",
+          "body"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              3
+            ]
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "porcelain",
+              "peach",
+              "golden",
+              "tan",
+              "brown",
+              "deep"
+            ]
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "none",
+              "crop",
+              "sweep",
+              "curls",
+              "long",
+              "bun",
+              "pixie",
+              "bob",
+              "braids",
+              "ponytail",
+              "afro",
+              "locs",
+              "mohawk",
+              "wavy"
+            ]
+          },
+          "hairColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "chestnut",
+              "gold",
+              "silver",
+              "coral"
+            ]
+          },
+          "eyes": {
+            "type": "string",
+            "enum": [
+              "bright",
+              "almond",
+              "happy",
+              "wide",
+              "wink",
+              "sleepy",
+              "focused",
+              "sparkle",
+              "round",
+              "gentle",
+              "curious",
+              "side_glance",
+              "surprised"
+            ]
+          },
+          "mouth": {
+            "type": "string",
+            "enum": [
+              "smile",
+              "grin",
+              "soft",
+              "neutral",
+              "pout",
+              "laugh",
+              "ooh"
+            ]
+          },
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "crew",
+              "hoodie",
+              "collar",
+              "kurta",
+              "sari",
+              "sherwani",
+              "kimono",
+              "hanbok",
+              "agbada",
+              "blazer",
+              "denim_jacket",
+              "athleisure"
+            ]
+          },
+          "outfitColor": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "pink",
+              "yellow",
+              "violet",
+              "slate"
+            ]
+          },
+          "accessory": {
+            "type": "string",
+            "enum": [
+              "none",
+              "round_glasses",
+              "square_glasses",
+              "hoops"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "sky",
+              "mint",
+              "rose",
+              "sand",
+              "lilac",
+              "cloud"
+            ]
+          },
+          "nose": {
+            "type": "string",
+            "enum": [
+              "button",
+              "round",
+              "wide",
+              "pointed",
+              "bridge",
+              "small"
+            ]
+          },
+          "hairColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Optional opaque sRGB hair color. When absent, hairColor selects the legacy theme palette. Responses normalize hex letters to uppercase."
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "slim",
+              "regular",
+              "broad"
+            ]
+          },
+          "eyeColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "amber",
+              "green",
+              "teal",
+              "blue"
+            ],
+            "description": "Pupil color, default ink for earlier configurations."
+          }
+        }
+      },
+      "AvatarV4": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "skin",
+          "hair",
+          "hairColor",
+          "outfit",
+          "outfitColor",
+          "accessory",
+          "background",
+          "body",
+          "expression"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              4
+            ]
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "porcelain",
+              "peach",
+              "golden",
+              "tan",
+              "brown",
+              "deep"
+            ]
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "none",
+              "crop",
+              "sweep",
+              "curls",
+              "long",
+              "bun",
+              "pixie",
+              "bob",
+              "braids",
+              "ponytail",
+              "afro",
+              "locs",
+              "mohawk",
+              "wavy"
+            ]
+          },
+          "hairColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "chestnut",
+              "gold",
+              "silver",
+              "coral"
+            ]
+          },
+          "outfit": {
+            "type": "string",
+            "enum": [
+              "crew",
+              "hoodie",
+              "collar",
+              "kurta",
+              "sari",
+              "sherwani",
+              "kimono",
+              "hanbok",
+              "agbada",
+              "blazer",
+              "denim_jacket",
+              "athleisure"
+            ]
+          },
+          "outfitColor": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "green",
+              "pink",
+              "yellow",
+              "violet",
+              "slate"
+            ]
+          },
+          "accessory": {
+            "type": "string",
+            "enum": [
+              "none",
+              "round_glasses",
+              "square_glasses",
+              "hoops",
+              "sunglasses"
+            ]
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "sky",
+              "mint",
+              "rose",
+              "sand",
+              "lilac",
+              "cloud"
+            ]
+          },
+          "hairColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Optional opaque sRGB hair color. When absent, hairColor selects the legacy theme palette. Responses normalize hex letters to uppercase."
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "slim",
+              "regular",
+              "broad"
+            ]
+          },
+          "eyeColor": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "brown",
+              "amber",
+              "green",
+              "teal",
+              "blue"
+            ],
+            "description": "Pupil color, default ink for earlier configurations."
+          },
+          "expression": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "soft_smile",
+              "unimpressed",
+              "side_eye",
+              "curious",
+              "surprised",
+              "wink",
+              "laugh",
+              "worried",
+              "starstruck",
+              "happy_tears",
+              "heart_eyes"
+            ]
+          }
+        }
       }
     },
     "parameters": {
@@ -4008,10 +4351,10 @@
         "schema": {
           "type": "string",
           "format": "date",
-          "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
         },
         "example": "2026-12-01",
-        "description": "Inclusive date. The range must contain 1–366 calendar days."
+        "description": "Inclusive date. The range must contain 1\u2013366 calendar days."
       },
       "To": {
         "name": "to",
@@ -4020,7 +4363,7 @@
         "schema": {
           "type": "string",
           "format": "date",
-          "description": "Calendar date YYYY-MM-DD, years 0001–9999."
+          "description": "Calendar date YYYY-MM-DD, years 0001\u20139999."
         },
         "example": "2026-12-09",
         "description": "Exclusive date, after from. Balance history cannot extend beyond tomorrow's UTC date."
