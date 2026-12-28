@@ -1,36 +1,29 @@
 package com.sandesh.spliteasy.feature.account
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.components.SEAvatar
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.Instant
 import java.time.format.DateTimeParseException
-
-private const val ProfileHeroHeightFraction = 0.30f
 
 @Composable
 fun AccountScreen(
@@ -43,56 +36,64 @@ fun AccountScreen(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     onEditAvatar: (() -> Unit)? = null,
-    avatar: @Composable (Modifier) -> Unit = { SEAvatar(user.avatar?.toConfig() ?: SEAvatarConfig(), it, null) },
+    onViewGroups: (() -> Unit)? = null,
+    onViewActivity: (() -> Unit)? = null,
+    avatar: @Composable (Modifier) -> Unit = {
+        SEAvatar(user.avatar?.toConfig() ?: SEAvatarConfig(), it, null, RectangleShape)
+    },
 ) {
-    SEScreen(
-        title = stringResource(R.string.account_title),
-        topBar = {},
-        modifier = modifier,
-        onRefresh = onRefresh,
-        isRefreshing = isRefreshing,
-        refreshEnabled = !isSigningOut,
-    ) {
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    SEScreen(title = stringResource(R.string.account_title), topBar = {}, modifier = modifier,
+        onRefresh = onRefresh, isRefreshing = isRefreshing, refreshEnabled = !isSigningOut) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val viewportHeight = maxHeight
-            val padding = SESpacing.screenPadding
-            val contentWidth = (maxWidth - padding * 2).coerceAtLeast(SESpacing.none)
-            val heroHeight = minOf(viewportHeight * ProfileHeroHeightFraction, contentWidth)
-
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = viewportHeight)
-                    .padding(padding),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(
-                    modifier = Modifier.padding(bottom = SESpacing.sectionGap),
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.large),
-                ) {
-                    ProfileHero(height = heroHeight, avatar = avatar)
-                    if (onEditAvatar != null) {
-                        SEButton(stringResource(R.string.avatar_edit), onEditAvatar,
-                            style = SEButtonStyle.Text, elevated = false,
-                            enabled = !isSigningOut && !isRefreshing && user.avatar?.supported != false,
-                            modifier = Modifier.fillMaxWidth())
+            val heroHeight = minOf(maxWidth, maxHeight * SETheme.appearance.avatarProfileHeightFraction)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                SEAvatarStage(user.avatar?.toConfig() ?: SEAvatarConfig(),
+                    modifier = Modifier.fillMaxWidth().height(heroHeight),
+                    onClick = onEditAvatar,
+                    enabled = !isSigningOut && !isRefreshing && user.avatar?.supported != false,
+                    avatar = avatar,
+                    overlay = {
+                        SEIconButton(painterResource(R.drawable.ic_settings), stringResource(R.string.profile_settings),
+                            { settingsOpen = true }, modifier = Modifier.align(Alignment.TopEnd).padding(SESpacing.small),
+                            enabled = !isSigningOut, elevated = false, outlined = false,
+                            contentColor = SETheme.avatarColors.ink)
+                    })
+                Column(Modifier.fillMaxWidth().padding(SESpacing.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap)) {
+                    ProfileIdentity(user)
+                    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
+                        SEText(stringResource(R.string.email_label), style = SETheme.typography.labelLarge,
+                            color = SETheme.colors.onSurfaceVariant)
+                        SEText(user.email, style = SETheme.typography.bodyMedium)
                     }
                     if (user.avatar?.supported == false) {
                         SEText(stringResource(R.string.avatar_update_required), style = SETheme.typography.bodySmall)
                     }
-                    ProfileIdentity(user)
-                    SECard(Modifier.fillMaxWidth()) {
-                        SEText(
-                            stringResource(R.string.email_label),
-                            style = SETheme.typography.labelLarge,
-                            color = SETheme.colors.onSurfaceVariant,
-                        )
-                        SEText(user.email, style = SETheme.typography.bodyLarge)
-                    }
                     if (profileRefreshFailed) {
                         SEText(stringResource(R.string.profile_refresh_failed), color = SETheme.colors.onSurfaceVariant)
                     }
+                    if (onViewGroups != null || onViewActivity != null) {
+                        SEText(stringResource(R.string.profile_shortcuts), style = SETheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+                            if (onViewGroups != null) SEButton(stringResource(R.string.groups_title), onViewGroups,
+                                Modifier.weight(1f), style = SEButtonStyle.Secondary, color = SEButtonColor.Secondary,
+                                elevated = false, enabled = !isSigningOut)
+                            if (onViewActivity != null) SEButton(stringResource(R.string.history_title), onViewActivity,
+                                Modifier.weight(1f), style = SEButtonStyle.Secondary, color = SEButtonColor.Secondary,
+                                elevated = false, enabled = !isSigningOut)
+                        }
+                    }
                 }
+            }
+        }
+    }
+    if (settingsOpen) {
+        SEBottomSheet(stringResource(R.string.profile_settings), { settingsOpen = false }) {
+            Column(Modifier.heightIn(max = SETheme.dimensions.profileSheetMaxHeight)
+                .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SESpacing.large)) {
+                SEText(user.name, style = SETheme.typography.titleLarge)
+                SEText(user.email, style = SETheme.typography.bodyMedium)
                 AccountSignOut(isSigningOut, logoutFailed, onSignOut)
             }
         }
@@ -110,7 +111,7 @@ private fun ProfileIdentity(user: UserDTO) {
         SEText(
             user.name,
             modifier = Modifier.semantics { heading() },
-            style = SETheme.typography.headlineLarge,
+            style = SETheme.typography.headlineMedium,
         )
         if (joinedAt != null) {
             val monthAndYear = DateUtils.formatDateTime(
@@ -138,7 +139,7 @@ private fun AccountSignOut(isSigningOut: Boolean, logoutFailed: Boolean, onSignO
             text = stringResource(if (isSigningOut) R.string.signing_out else R.string.sign_out),
             onClick = onSignOut,
             loading = isSigningOut,
-            style = SEButtonStyle.Secondary,
+            style = SEButtonStyle.Danger,
             elevated = false,
             modifier = Modifier.fillMaxWidth(),
         )

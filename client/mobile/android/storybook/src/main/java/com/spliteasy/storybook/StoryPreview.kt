@@ -37,8 +37,10 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
                 colorHex = String.format(java.util.Locale.ROOT, "#%06X", it.toArgb() and 0xFFFFFF); onActivate()
             }, Modifier.fillMaxWidth(), options.enabled)
         }
+        ComponentStory.AvatarStage -> SEAvatarStage(SEAvatarConfig(),
+            Modifier.fillMaxWidth().height(StorybookTokens.viewportHeight), onClick = onActivate, enabled = options.enabled)
         ComponentStory.Avatar -> {
-            val config = SEAvatarConfig(hair = SEAvatarHair.entries[options.selection % SEAvatarHair.entries.size])
+            val config = SEAvatarConfig(expression = SEAvatarExpression.entries[options.selection % SEAvatarExpression.entries.size])
             SEAvatar(config, Modifier.size(SETheme.dimensions.avatarPreview))
         }
         ComponentStory.AvatarBuilder -> {
@@ -117,13 +119,17 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-        ComponentStory.Tabs -> {
+        ComponentStory.Tabs, ComponentStory.IconTabs -> {
             val labels = listOf(
                 stringResource(R.string.components),
                 stringResource(R.string.foundations),
                 stringResource(R.string.more_tab),
             )
-            SETabs(
+            if (story == ComponentStory.IconTabs) SEIconTabs(
+                items = labels.mapIndexed { index, label -> SEIconTabItem(index, label, primaryIcon, index != 2 || !options.disableLastTab) },
+                selected = options.selection, onSelect = { onChange(options.copy(selection = it)); onActivate() },
+                enabled = options.enabled, modifier = Modifier.fillMaxWidth())
+            else SETabs(
                 items = labels.mapIndexed { index, label ->
                     SETabItem(index, label, enabled = index != 2 || !options.disableLastTab)
                 },

@@ -219,11 +219,12 @@
         <item quantity="one">%1$d filter active</item>
         <item quantity="other">%1$d filters active</item>
     </plurals>
-    <string name="avatar_edit">Edit avatar</string>
-    <string name="avatar_title">Your avatar</string>
-    <string name="avatar_save">Save avatar</string>
-    <string name="avatar_cancel">Cancel</string>
+    <string name="avatar_title">Edit Avatar</string>
     <string name="avatar_save_failed">Couldn’t save your avatar. Your changes are still here. Try again.</string>
     <string name="avatar_conflict">Your avatar changed on another device. Close this editor, refresh Account, then edit again.</string>
     <string name="avatar_update_required">Update the app to edit this avatar.</string>
+    <string name="avatar_done">DONE</string>
+    <string name="avatar_close">Close avatar editor</string>
+    <string name="profile_settings">Account settings</string>
+    <string name="profile_shortcuts">Your space</string>
 </resources>

@@ -8,13 +8,10 @@ import com.spliteasy.designsystem.R
 /** Stable IDs form the persistence contract. Resource IDs never leave the renderer. */
 interface SEAvatarChoice { val id: String; @get:StringRes val label: Int }
 
-enum class SEAvatarFace(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
-    Round("round", R.string.se_avatar_face_round),
-    Oval("oval", R.string.se_avatar_face_oval),
-    Angular("angular", R.string.se_avatar_face_angular),
-    Square("square", R.string.se_avatar_face_square),
-    Heart("heart", R.string.se_avatar_face_heart),
-    Wide("wide", R.string.se_avatar_face_wide),
+enum class SEAvatarBody(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
+    Slim("slim", R.string.se_avatar_body_slim),
+    Regular("regular", R.string.se_avatar_body_regular),
+    Broad("broad", R.string.se_avatar_body_broad),
 }
 
 enum class SEAvatarSkin(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
@@ -52,23 +49,6 @@ enum class SEAvatarHairColor(override val id: String, @get:StringRes override va
     Coral("coral", R.string.se_avatar_haircolor_coral),
 }
 
-enum class SEAvatarEyes(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
-    Bright("bright", R.string.se_avatar_eyes_bright),
-    Almond("almond", R.string.se_avatar_eyes_almond),
-    Happy("happy", R.string.se_avatar_eyes_happy),
-    Wide("wide", R.string.se_avatar_eyes_wide),
-    Wink("wink", R.string.se_avatar_eyes_wink),
-    Sleepy("sleepy", R.string.se_avatar_eyes_sleepy),
-    Focused("focused", R.string.se_avatar_eyes_focused),
-    Sparkle("sparkle", R.string.se_avatar_eyes_sparkle),
-}
-
-enum class SEAvatarMouth(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
-    Smile("smile", R.string.se_avatar_mouth_smile),
-    Grin("grin", R.string.se_avatar_mouth_grin),
-    Soft("soft", R.string.se_avatar_mouth_soft),
-}
-
 enum class SEAvatarOutfit(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
     Crew("crew", R.string.se_avatar_outfit_crew),
     Hoodie("hoodie", R.string.se_avatar_outfit_hoodie),
@@ -81,7 +61,12 @@ enum class SEAvatarOutfit(override val id: String, @get:StringRes override val l
     Agbada("agbada", R.string.se_avatar_outfit_agbada),
     Blazer("blazer", R.string.se_avatar_outfit_blazer),
     DenimJacket("denim_jacket", R.string.se_avatar_outfit_denim_jacket),
-    Athleisure("athleisure", R.string.se_avatar_outfit_athleisure),
+    Athleisure("athleisure", R.string.se_avatar_outfit_athleisure);
+
+    companion object {
+        // Retain legacy IDs for saved profiles, but retire them from new selections.
+        val selectableEntries = entries.filterNot { it == Sari || it == Sherwani }
+    }
 }
 
 enum class SEAvatarOutfitColor(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
@@ -98,6 +83,7 @@ enum class SEAvatarAccessory(override val id: String, @get:StringRes override va
     RoundGlasses("round_glasses", R.string.se_avatar_accessory_round_glasses),
     SquareGlasses("square_glasses", R.string.se_avatar_accessory_square_glasses),
     Hoops("hoops", R.string.se_avatar_accessory_hoops),
+    Sunglasses("sunglasses", R.string.se_avatar_accessory_sunglasses),
 }
 
 enum class SEAvatarBackground(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
@@ -109,33 +95,73 @@ enum class SEAvatarBackground(override val id: String, @get:StringRes override v
     Cloud("cloud", R.string.se_avatar_background_cloud),
 }
 
-enum class SEAvatarNose(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
-    Button("button", R.string.se_avatar_nose_button),
-    Round("round", R.string.se_avatar_nose_round),
-    Wide("wide", R.string.se_avatar_nose_wide),
-    Pointed("pointed", R.string.se_avatar_nose_pointed),
-    Bridge("bridge", R.string.se_avatar_nose_bridge),
-    Small("small", R.string.se_avatar_nose_small),
+enum class SEAvatarEyeColor(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
+    Ink("ink", R.string.se_avatar_eye_color_ink),
+    Brown("brown", R.string.se_avatar_eye_color_brown),
+    Amber("amber", R.string.se_avatar_eye_color_amber),
+    Green("green", R.string.se_avatar_eye_color_green),
+    Teal("teal", R.string.se_avatar_eye_color_teal),
+    Blue("blue", R.string.se_avatar_eye_color_blue),
+}
+
+enum class SEAvatarExpression(override val id: String, @get:StringRes override val label: Int) : SEAvatarChoice {
+    Neutral("neutral", R.string.se_avatar_expression_neutral),
+    SoftSmile("soft_smile", R.string.se_avatar_expression_soft_smile),
+    Unimpressed("unimpressed", R.string.se_avatar_expression_unimpressed),
+    SideEye("side_eye", R.string.se_avatar_expression_side_eye),
+    Curious("curious", R.string.se_avatar_expression_curious),
+    Surprised("surprised", R.string.se_avatar_expression_surprised),
+    Wink("wink", R.string.se_avatar_expression_wink),
+    Laugh("laugh", R.string.se_avatar_expression_laugh),
+    Worried("worried", R.string.se_avatar_expression_worried),
+    Starstruck("starstruck", R.string.se_avatar_expression_starstruck),
+    HappyTears("happy_tears", R.string.se_avatar_expression_happy_tears),
+    HeartEyes("heart_eyes", R.string.se_avatar_expression_heart_eyes);
+
+    companion object {
+        /** Old per-feature configurations are mapped once to the closest complete expression. */
+        fun fromLegacy(eyes: String?, mouth: String?): SEAvatarExpression? {
+            if (mouth !in setOf("smile", "grin", "soft", "neutral", "pout", "laugh", "ooh")) return null
+            return when (eyes) {
+                "almond", "sleepy" -> Unimpressed
+                "happy" -> Laugh
+                "wide", "surprised" -> Surprised
+                "wink" -> Wink
+                "focused" -> Worried
+                "sparkle" -> Starstruck
+                "curious" -> Curious
+                "side_glance" -> SideEye
+                "gentle" -> SoftSmile
+                "bright", "round" -> when (mouth) {
+                    "neutral" -> Neutral
+                    "pout" -> Worried
+                    "laugh" -> Laugh
+                    "ooh" -> Surprised
+                    else -> SoftSmile
+                }
+                else -> null
+            }
+        }
+    }
 }
 
 @Immutable
 data class SEAvatarConfig(
-    val face: SEAvatarFace = SEAvatarFace.Round,
-    val skin: SEAvatarSkin = SEAvatarSkin.Golden,
+    val skin: SEAvatarSkin = SEAvatarSkin.Peach,
     val hair: SEAvatarHair = SEAvatarHair.Sweep,
-    val hairColor: SEAvatarHairColor = SEAvatarHairColor.Ink,
-    val eyes: SEAvatarEyes = SEAvatarEyes.Bright,
-    val mouth: SEAvatarMouth = SEAvatarMouth.Grin,
-    val outfit: SEAvatarOutfit = SEAvatarOutfit.Hoodie,
+    val hairColor: SEAvatarHairColor = SEAvatarHairColor.Brown,
+    val outfit: SEAvatarOutfit = SEAvatarOutfit.Crew,
     val outfitColor: SEAvatarOutfitColor = SEAvatarOutfitColor.Blue,
     val accessory: SEAvatarAccessory = SEAvatarAccessory.None,
     val background: SEAvatarBackground = SEAvatarBackground.Sky,
-    val nose: SEAvatarNose = SEAvatarNose.Button,
     val hairColorHex: String? = null,
+    val body: SEAvatarBody = SEAvatarBody.Regular,
+    val eyeColor: SEAvatarEyeColor = SEAvatarEyeColor.Ink,
+    val expression: SEAvatarExpression = SEAvatarExpression.SoftSmile,
 ) {
     init { require(hairColorHex == null || isHairColorHex(hairColorHex)) }
 
-    fun toIds(): List<String> = listOf(face.id, skin.id, hair.id, hairColor.id, eyes.id, mouth.id, outfit.id, outfitColor.id, accessory.id, background.id, nose.id, hairColorHex.orEmpty())
+    fun toIds(): List<String> = listOf("", skin.id, hair.id, hairColor.id, "", "", outfit.id, outfitColor.id, accessory.id, background.id, "", hairColorHex.orEmpty(), body.id, eyeColor.id, expression.id)
 
     companion object {
         fun isHairColorHex(value: String): Boolean = value.matches(Regex("#[0-9a-fA-F]{6}"))
@@ -144,18 +170,18 @@ data class SEAvatarConfig(
 
         /** Unknown IDs fall back per field, so old clients can still display newer profiles. */
         fun fromIds(ids: List<String>): SEAvatarConfig = SEAvatarConfig(
-            face = SEAvatarFace.entries.firstOrNull { it.id == ids.getOrNull(0) } ?: SEAvatarFace.Round,
-            skin = SEAvatarSkin.entries.firstOrNull { it.id == ids.getOrNull(1) } ?: SEAvatarSkin.Golden,
+            skin = SEAvatarSkin.entries.firstOrNull { it.id == ids.getOrNull(1) } ?: SEAvatarSkin.Peach,
             hair = SEAvatarHair.entries.firstOrNull { it.id == ids.getOrNull(2) } ?: SEAvatarHair.Sweep,
-            hairColor = SEAvatarHairColor.entries.firstOrNull { it.id == ids.getOrNull(3) } ?: SEAvatarHairColor.Ink,
-            eyes = SEAvatarEyes.entries.firstOrNull { it.id == ids.getOrNull(4) } ?: SEAvatarEyes.Bright,
-            mouth = SEAvatarMouth.entries.firstOrNull { it.id == ids.getOrNull(5) } ?: SEAvatarMouth.Grin,
-            outfit = SEAvatarOutfit.entries.firstOrNull { it.id == ids.getOrNull(6) } ?: SEAvatarOutfit.Hoodie,
+            hairColor = SEAvatarHairColor.entries.firstOrNull { it.id == ids.getOrNull(3) } ?: SEAvatarHairColor.Brown,
+            outfit = SEAvatarOutfit.entries.firstOrNull { it.id == ids.getOrNull(6) } ?: SEAvatarOutfit.Crew,
             outfitColor = SEAvatarOutfitColor.entries.firstOrNull { it.id == ids.getOrNull(7) } ?: SEAvatarOutfitColor.Blue,
             accessory = SEAvatarAccessory.entries.firstOrNull { it.id == ids.getOrNull(8) } ?: SEAvatarAccessory.None,
             background = SEAvatarBackground.entries.firstOrNull { it.id == ids.getOrNull(9) } ?: SEAvatarBackground.Sky,
-            nose = SEAvatarNose.entries.firstOrNull { it.id == ids.getOrNull(10) } ?: SEAvatarNose.Button,
             hairColorHex = ids.getOrNull(11)?.takeIf { isHairColorHex(it) },
+            body = SEAvatarBody.entries.firstOrNull { it.id == ids.getOrNull(12) } ?: SEAvatarBody.Regular,
+            eyeColor = SEAvatarEyeColor.entries.firstOrNull { it.id == ids.getOrNull(13) } ?: SEAvatarEyeColor.Ink,
+            expression = SEAvatarExpression.entries.firstOrNull { it.id == ids.getOrNull(14) }
+                ?: SEAvatarExpression.fromLegacy(ids.getOrNull(4), ids.getOrNull(5)) ?: SEAvatarExpression.SoftSmile,
         )
     }
 }

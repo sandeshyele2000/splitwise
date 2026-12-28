@@ -1,0 +1,394 @@
+{
+  "assetCount": 97,
+  "roundedJoins": 305,
+  "assets": {
+    "outfit_crew": {
+      "roundedJoins": 8,
+      "maximumJoinAngleDegrees": 0.0009
+    },
+    "outfit_crew_detail": {
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 1.4393
+    },
+    "outfit_hoodie": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_hoodie_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "outfit_collar": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_collar_detail": {
+      "roundedJoins": 5,
+      "maximumJoinAngleDegrees": 0.0014
+    },
+    "outfit_kurta": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_kurta_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "outfit_sari": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_sari_detail": {
+      "roundedJoins": 5,
+      "maximumJoinAngleDegrees": 0.0009
+    },
+    "outfit_sherwani": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_sherwani_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "outfit_kimono": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_kimono_detail": {
+      "roundedJoins": 9,
+      "maximumJoinAngleDegrees": 0.0013
+    },
+    "outfit_hanbok": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_hanbok_detail": {
+      "roundedJoins": 7,
+      "maximumJoinAngleDegrees": 3.7119
+    },
+    "outfit_agbada": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_agbada_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "outfit_blazer": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_blazer_detail": {
+      "roundedJoins": 12,
+      "maximumJoinAngleDegrees": 0.0008
+    },
+    "outfit_denim_jacket": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_denim_jacket_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "outfit_athleisure": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 3.1416
+    },
+    "outfit_athleisure_detail": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_crop_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_curls_front": {
+      "roundedJoins": 19,
+      "maximumJoinAngleDegrees": 0.0011
+    },
+    "hair_pixie_front": {
+      "roundedJoins": 9,
+      "maximumJoinAngleDegrees": 3.8061
+    },
+    "hair_mohawk_front": {
+      "roundedJoins": 7,
+      "maximumJoinAngleDegrees": 2.9724
+    },
+    "hair_long_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_long_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_bun_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_bun_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_bob_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_bob_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_braids_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_braids_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_ponytail_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_ponytail_back": {
+      "roundedJoins": 3,
+      "maximumJoinAngleDegrees": 2.0158
+    },
+    "hair_afro_front": {
+      "roundedJoins": 19,
+      "maximumJoinAngleDegrees": 0.0011
+    },
+    "hair_afro_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_locs_front": {
+      "roundedJoins": 11,
+      "maximumJoinAngleDegrees": 2.8054
+    },
+    "hair_locs_back": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "hair_wavy_front": {
+      "roundedJoins": 19,
+      "maximumJoinAngleDegrees": 0.0011
+    },
+    "hair_wavy_back": {
+      "roundedJoins": 12,
+      "maximumJoinAngleDegrees": 0.0008
+    },
+    "accessory_round_glasses": {
+      "roundedJoins": 12,
+      "maximumJoinAngleDegrees": 0.0014
+    },
+    "accessory_square_glasses": {
+      "roundedJoins": 12,
+      "maximumJoinAngleDegrees": 0.0008
+    },
+    "accessory_hoops": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "expression_neutral_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0483
+    },
+    "expression_neutral_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0898
+    },
+    "expression_neutral_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1129
+    },
+    "expression_soft_smile_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0675
+    },
+    "expression_soft_smile_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1119
+    },
+    "expression_soft_smile_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0678
+    },
+    "face_round": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "ears": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "nose": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0982
+    },
+    "hair_sweep_front": {
+      "roundedJoins": 4,
+      "maximumJoinAngleDegrees": 0.0483
+    },
+    "outfit_waist_loops": {
+      "roundedJoins": 4,
+      "maximumJoinAngleDegrees": 0.1372
+    },
+    "expression_unimpressed_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0711
+    },
+    "expression_unimpressed_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0869
+    },
+    "expression_unimpressed_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1161
+    },
+    "expression_side_eye_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.2241
+    },
+    "expression_side_eye_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0868
+    },
+    "expression_side_eye_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1481
+    },
+    "expression_curious_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0467
+    },
+    "expression_curious_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0971
+    },
+    "expression_curious_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0786
+    },
+    "expression_surprised_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0416
+    },
+    "expression_surprised_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0859
+    },
+    "expression_surprised_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.062
+    },
+    "expression_wink_white": {
+      "roundedJoins": 2,
+      "maximumJoinAngleDegrees": 0.0678
+    },
+    "expression_wink_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0758
+    },
+    "expression_wink_marks": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1094
+    },
+    "expression_wink_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0971
+    },
+    "expression_laugh_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0563
+    },
+    "expression_laugh_marks": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1339
+    },
+    "expression_laugh_mouth": {
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 2.9767
+    },
+    "expression_worried_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0657
+    },
+    "expression_worried_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1195
+    },
+    "expression_worried_mouth": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0625
+    },
+    "expression_starstruck_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0404
+    },
+    "expression_starstruck_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1084
+    },
+    "expression_starstruck_mouth": {
+      "roundedJoins": 2,
+      "maximumJoinAngleDegrees": 0.0553
+    },
+    "expression_starstruck_sparkle": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.143
+    },
+    "expression_happy_tears_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0952
+    },
+    "expression_happy_tears_marks": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1036
+    },
+    "expression_happy_tears_mouth": {
+      "roundedJoins": 2,
+      "maximumJoinAngleDegrees": 0.0567
+    },
+    "expression_happy_tears_tears": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1213
+    },
+    "expression_heart_eyes_white": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0464
+    },
+    "expression_heart_eyes_iris": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.127
+    },
+    "expression_heart_eyes_mouth": {
+      "roundedJoins": 2,
+      "maximumJoinAngleDegrees": 0.0445
+    },
+    "expression_heart_eyes_sparkle": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.1144
+    },
+    "face_sweep": {
+      "roundedJoins": 4,
+      "maximumJoinAngleDegrees": 0.0005
+    },
+    "neck": {
+      "roundedJoins": 0,
+      "maximumJoinAngleDegrees": 0.0
+    },
+    "accessory_sunglasses_lenses": {
+      "roundedJoins": 10,
+      "maximumJoinAngleDegrees": 0.0013
+    },
+    "accessory_sunglasses_reflection": {
+      "roundedJoins": 8,
+      "maximumJoinAngleDegrees": 0.001
+    },
+    "accessory_sunglasses_frame": {
+      "roundedJoins": 30,
+      "maximumJoinAngleDegrees": 2.7264
+    }
+  }
+}

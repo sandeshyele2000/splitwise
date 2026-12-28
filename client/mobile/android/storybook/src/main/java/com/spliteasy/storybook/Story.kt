@@ -17,6 +17,8 @@ enum class ComponentStory(val title: String, val description: Int) {
     BottomSheet("SEBottomSheet", R.string.story_sheet),
     Modal("SEModal", R.string.story_modal),
     BottomBar("SEBottomBar", R.string.story_bottom_bar),
+    IconTabs("SEIconTabs", R.string.story_icon_tabs),
+    AvatarStage("SEAvatarStage", R.string.story_avatar_stage),
     Tabs("SETabs", R.string.story_tabs),
     BarChart("SEBarChart", R.string.story_bar_chart),
     TopBar("SETopBar", R.string.story_top_bar),
@@ -79,7 +81,7 @@ data class StoryOptions(
     val disableLastTab: Boolean = false,
     val elevated: Boolean = true,
     val shine: Boolean = false,
-    val buttonColor: SEButtonColor = SEButtonColor.Primary,
+    val buttonColor: SEButtonColor = SEButtonColor.Secondary,
 ) {
     companion object {
         val Saver = listSaver<StoryOptions, Any>(

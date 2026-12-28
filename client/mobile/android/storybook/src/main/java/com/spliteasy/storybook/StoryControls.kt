@@ -36,12 +36,12 @@ fun StoryControls(
             onTextScaleChange, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
         SEDivider()
 
-        if (story !in setOf(ComponentStory.ColorPicker, ComponentStory.Avatar, ComponentStory.AvatarBuilder, ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.BarChart, ComponentStory.Calendar)) {
+        if (story !in setOf(ComponentStory.IconTabs, ComponentStory.AvatarStage, ComponentStory.ColorPicker, ComponentStory.Avatar, ComponentStory.AvatarBuilder, ComponentStory.Progress, ComponentStory.Divider, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.BarChart, ComponentStory.Calendar)) {
             SETextField(options.text, { onChange(options.copy(text = it)) },
                 labelText = stringResource(R.string.content_label),
                 modifier = Modifier.fillMaxWidth(), singleLine = false)
         }
-        if (story in setOf(ComponentStory.ColorPicker, ComponentStory.AvatarBuilder, ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
+        if (story in setOf(ComponentStory.IconTabs, ComponentStory.AvatarStage, ComponentStory.ColorPicker, ComponentStory.AvatarBuilder, ComponentStory.Button, ComponentStory.Checkbox, ComponentStory.TextField,
                 ComponentStory.Select, ComponentStory.Switch, ComponentStory.Card, ComponentStory.IconButton, ComponentStory.BottomBar, ComponentStory.Tabs, ComponentStory.TopBar)) {
             SECheckbox(options.enabled, { onChange(options.copy(enabled = it)) }, label = stringResource(R.string.enabled))
         }
@@ -49,8 +49,8 @@ fun StoryControls(
             SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
         }
         when (story) {
-            ComponentStory.Avatar -> SESelect(stringResource(com.spliteasy.designsystem.R.string.se_avatar_hair),
-                com.spliteasy.designsystem.components.SEAvatarHair.entries, com.spliteasy.designsystem.components.SEAvatarHair.entries[options.selection % com.spliteasy.designsystem.components.SEAvatarHair.entries.size],
+            ComponentStory.Avatar -> SESelect(stringResource(com.spliteasy.designsystem.R.string.se_avatar_expression),
+                com.spliteasy.designsystem.components.SEAvatarExpression.entries, com.spliteasy.designsystem.components.SEAvatarExpression.entries[options.selection % com.spliteasy.designsystem.components.SEAvatarExpression.entries.size],
                 { onChange(options.copy(selection = it.ordinal)) }, { stringResource(it.label) }, modifier = Modifier.fillMaxWidth())
             ComponentStory.Calendar -> SECheckbox(options.interactive, { onChange(options.copy(interactive = it)) }, label = stringResource(R.string.calendar_month_mode))
             ComponentStory.Illustration -> {
@@ -141,7 +141,7 @@ fun StoryControls(
                 SECheckbox(options.showRight, { onChange(options.copy(showRight = it)) }, label = stringResource(R.string.show_right_slot))
                 SECheckbox(options.customCenter, { onChange(options.copy(customCenter = it)) }, label = stringResource(R.string.custom_center_slot))
             }
-            ComponentStory.Tabs -> {
+            ComponentStory.Tabs, ComponentStory.IconTabs -> {
                 SECheckbox(options.disableLastTab, { onChange(options.copy(disableLastTab = it)) },
                     label = stringResource(R.string.disable_last_tab))
             }

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -51,10 +52,11 @@ class AccountScreenTest {
         compose.onNodeWithText("Account").assertDoesNotExist()
         val screen = compose.onNodeWithTag("account").fetchSemanticsNode().boundsInRoot
         val avatar = compose.onNodeWithTag("avatar").fetchSemanticsNode().boundsInRoot
-        assertTrue(avatar.height > 0f && avatar.height <= screen.height * 0.30f)
+        assertTrue(avatar.height > 0f && avatar.height <= screen.height * 0.38f)
         assertEquals(screen.center.x, avatar.center.x, 1f)
         compose.onNodeWithText("Morgan Avery").assertIsDisplayed()
         compose.onNodeWithText("morgan.avery@example.test").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Account settings").performClick()
         compose.onNodeWithText("Log out").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, signOuts) }
     }
@@ -78,4 +80,23 @@ class AccountScreenTest {
         compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
         compose.waitUntil { refreshes == 1 }
     }
+    @Test fun avatarOpensEditorWithoutAnEditButtonAndShortcutsWork() {
+        var edits = 0
+        var groups = 0
+        var activity = 0
+        compose.setContent {
+            SETheme(darkTheme = false) {
+                AccountScreen(UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
+                    false, false, false, false, {}, {},
+                    onEditAvatar = { edits++ }, onViewGroups = { groups++ }, onViewActivity = { activity++ })
+            }
+        }
+        saveAvatarScreenshot(compose, "profile-reference.png")
+        compose.onNodeWithText("Edit avatar").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edit avatar").performClick()
+        compose.onNodeWithText("Groups").performScrollTo().performClick()
+        compose.onNodeWithText("Activity").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, edits); assertEquals(1, groups); assertEquals(1, activity) }
+    }
+
 }

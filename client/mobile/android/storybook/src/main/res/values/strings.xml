@@ -139,5 +139,7 @@
     <string name="story_avatar">Original layered profile avatar</string>
     <string name="story_avatar_builder">Live avatar preview, feature tabs and selectable styles and colors</string>
     <string name="story_color_picker">Opaque color picker with hue, saturation, brightness and validated hex input</string>
+    <string name="story_icon_tabs">Icon category rail with spoken labels and selected states</string>
+    <string name="story_avatar_stage">Full-width profile artwork with optional tap action</string>
     <string name="color_neutral">Neutral</string>
 </resources>

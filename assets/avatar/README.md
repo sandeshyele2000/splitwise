@@ -1,67 +1,75 @@
 # SplitEasy avatars
 
-Original flat vector artwork for the reusable Android design-system avatar builder.
-The editing pattern is inspired by Duolingo's live preview and feature selectors:
-https://blog.duolingo.com/avatar-creator/
-No Duolingo artwork is included. This human profile avatar is separate from the purple octopus mascot.
+[Native expression sheet](previews/body-expressions.svg) · [Approved visual target](reference/approved-expression-study.png)
 
-## Assets and coordinates
+The approved expression study is the visual target. Runtime artwork consists of
+97 tintable SVG/VectorDrawable masks, bundled in the standalone design system.
+The purple octopus remains the separate app mascot.
 
-- Editable sources: these SVG files; all use a **200 × 200** artboard, transparent background, and `currentColor` masks.
-- Packaged Android assets: `client/mobile/android/designsystem/src/main/res/drawable/se_avatar_*.xml`.
-- Catalog and stable IDs: `SEAvatarConfig.kt` in `designsystem/components/avatar`.
-- Colors: `SEAvatarColors.kt`; override `SETheme(avatarColors = …)` at runtime.
-- Artwork geometry is fixed; never crop individual layers or give them different viewports.
-- Background → rear hair → neck → outfit/detail → ears → face → nose/blush → brows → eyes → mouth/detail → front hair → accessory.
-- `accessory_*` uses a 3.5-unit round stroke. All other layers are solid masks. The renderer applies palette tints.
+Run `python3 assets/avatar/generate.py` from the repository root to regenerate
+aligned editable SVGs, Android resources and the preview from the same paths.
+Every mask uses a transparent **200 × 182** waist-up viewport. The fixed head is
+**100 × 102** units; body width scales the clothing without changing the face.
+Source paths are original native artwork based on the approved study, rather than
+extracted Duolingo production assets.
 
-## Starter catalog
+- Twelve complete expressions: Neutral, Soft smile, Unimpressed, Side-eye,
+  Curious, Surprised, Wink, Laugh, Worried, Starstruck, Happy tears and Heart eyes.
+- Large close eyes, with a connected white notch at the upper-left of each open
+  pupil. Closed lids stay ink; open pupils support six eye colors.
+- One fixed teardrop nose. Six skin/nose pairs are defined explicitly in
+  `SEAvatarColors`; no dynamic light/dark mixing. No eyebrows or nose/mouth tabs.
+- Three body widths, fourteen softly rounded hairstyles with an HSV/hex picker,
+  ten selectable outfits (plus two legacy outfits), six clothing colors, five accessories and six backgrounds.
+- Six icon categories: Body, Hair, Expression, Outfit, Accessories, Background.
 
-| Feature | Choices |
-| --- | --- |
-| Face | Round, oval, angular |
-| Skin | Porcelain, peach, golden, tan, brown, deep |
-| Hair | None, crop, sweep, curls, long, bun |
-| Hair color | Ink, brown, chestnut, gold, silver, coral |
-| Eyes | Bright, almond, happy |
-| Smile | Smile, grin, soft smile |
-| Outfit | Crew neck, hoodie, collared; six colors |
-| Accessory | None, round glasses, square glasses, hoops |
-| Background | Sky, mint, rose, sand, lilac, cloud |
+The app and Storybook consume `:designsystem` resources directly, so Android APKs
+include all artwork without downloads or access to this source directory.
+`SEAvatarStage` frames the waist-up character in the profile and editor;
+`SEAvatarFraming.Head` provides enlarged feature thumbnails.
 
-V1 has one accessory slot. Extending this catalog requires matching stable IDs in the
-Go whitelist, OpenAPI and Kotlin catalog, new vector/SVG layers, renderer mappings,
-localized labels and Storybook coverage. Never persist Android resource IDs or enum ordinals.
-Unknown IDs display safe defaults; the app prevents editing unsupported configurations.
+Schema **V4** saves a coordinated expression and omits eyes, mouth and nose.
+Backend validation and OpenAPI retain V1–V3. Android maps their independent facial
+choices to the closest preset; skin, hair, outfit, accessories and colors survive.
+The Saver retains reserved legacy slots and appends the new expression ID.
 
-## Bundling
+## Measured reference fidelity
 
-The design-system Android library owns the vector resources. Both the standalone
-app and Storybook depend on that library, so Gradle includes the assets automatically.
-The root SVG sources are design files, not runtime dependencies. No CDN, download,
-Rive runtime, image-generation service or additional dependency is needed.
+`reference/traced-study.json` stores contours measured directly from the approved
+sheet, rather than hand approximations. The Soft smile face is 139 source pixels
+wide; all paths normalize this to 100 units, with the face bottom at y=129. The
+viewport ends at y=182. The waist-up torso is therefore 53 units tall, instead of
+the previous 76. Eye, nose, mouth, hair and waist contours follow the source. Broad head, ear and shirt curves fit the measured anchors to avoid magnifying pixel noise.
+The iris contours include their connected white notches directly.
 
-## Revised visual direction
+`trace_reference.py` is an optional authoring tool requiring Pillow, NumPy and
+OpenCV in a temporary environment. Normal generation uses only Python's standard
+library and the checked-in contour data. The Android reference test compares the
+actual Compose render to an independent raster crop of the approved sheet.
+Native paths preserve editable colors; the reference's subtle raster texture is
+flattened to fixed palette colors.
 
-See [STYLE.md](STYLE.md) for the reference comparison. The regenerated set uses
-33 flat geometric masks, closely paired pill eyes and rounded rectangular heads.
-Builder previews use a proportional rounded square (`avatarCornerPercent`), so
-small thumbnails keep the same geometry; profile hosts can clip
-them to a circle. Existing saved choice IDs and schema version are unchanged.
+## Glasses and contour smoothing
 
-## Expressive catalog
+Round and square frames paint each lens counter independently from the bridge and
+side arms, preventing overlapping even-odd paths from punching holes in the rims.
+Sunglasses add opaque lenses, separate frame/reflection masks and hide the eye
+layers underneath. The Extras tab exposes all five accessory choices.
 
-[View all twelve outfits and varied features](previews/expressive.svg).
+`curves.py` converts authoring contours to cubic Beziers and rounds sharp joins
+with tangent-matched fillets. It retains contour winding and lens holes. The
+small facial-feature radius preserves the reference; hair and clothing use a
+larger radius. Rounded rectangles and ovals use circular cubic arcs. Generation
+asserts a maximum remaining join angle below 4.1 degrees and records every mask
+in [the curve audit](previews/curve-audit.json). All 97 masks are checked, including
+alternate hairstyles and clothing.
 
-The expanded set has **85 aligned vector masks**, six faces, eight eye styles,
-six noses, fourteen hairstyles and twelve upper-body outfits. Shape choices remain
-independent, so expressions can combine eyes, nose, face and smile. Sleepy and
-focused eyes also change the eyebrows. New rear-hair masks sit behind the body;
-long hair, braids, locs and ponytails stay aligned to the same shared artboard.
+## Current outfit selection and stage scale
 
-Outfit details use the theme's `outfitDetailBlend` for contrast. Clothing represents
-stylized upper-body silhouettes and trims: Kurta, Sari, Sherwani, Kimono, Hanbok,
-Agbada, Blazer, Denim Jacket and Athleisure join the original three tops.
-Custom hair color is a validated opaque sRGB hex value and tints brows consistently.
-Avatar schema V2 persists the nose and optional hex; V1 reads retain their default
-button nose and named hair palette color.
+The builder offers ten outfits. Sari and Sherwani are retired from selection;
+their stable IDs and render masks remain readable for previously saved profiles.
+`SEAvatarOutfit.selectableEntries` is the active picker/catalog list.
+
+Builder and Account use `SEAvatarStage` at `avatarStageScale = 0.95`. The character
+is bottom-aligned to keep the waist at the stage edge. The full-width background,
+settings overlay and touch area keep their original sizes.

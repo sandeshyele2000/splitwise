@@ -1,36 +1,31 @@
-# Avatar style comparison
+# Approved avatar style
 
-![Regenerated vector catalog](previews/catalog.svg)
+![Native expression sheet](previews/body-expressions.svg)
 
-Reference examined: [Duolingo's avatar article](https://blog.duolingo.com/avatar-creator/),
-including its avatar grid and builder screenshots. This compares those screenshots,
-not every feature in the current Duolingo app.
+The [approved sample](reference/approved-expression-study.png) guides the native
+artwork: broad rounded head, large close eyes, connected white iris notches,
+rounded hair masses, small teardrop nose, coordinated expressions and waist-up
+clothing. There are no eyebrows or independent nose/mouth selectors.
 
-| Aspect | Previous SplitEasy artwork | Duolingo reference | Regenerated SplitEasy artwork |
-| --- | --- | --- | --- |
-| Head | Tall oval portrait, tapered chin | Broad rounded rectangles, short geometric jaw | Broad rounded box, curved-bottom and angular variants |
-| Eyes | Far apart, large pupils with white highlights | Close paired vertical pills; solid pupils and expressive lids | Close pill pair, solid pupils, open/half-lidded/happy options |
-| Expression | Broad default open grin, pink cheeks, prominent nose | Small curved marks; expression comes mainly from eyes/brows | Small mouth/nose marks, restrained grin; no glossy glints or cheek masks |
-| Hair | Portrait-style sweep | Large, simplified graphic masses | Chunky crop, sweep, scalloped curls, wavy long hair and bun |
-| Body | Wide shoulders and detailed hoodie/shirt | Minimal trapezoids or broad blocks | Simple trapezoid tops and reduced clothing details |
-| Frame/color | Circular portrait, subdued pastel backgrounds | Square or rounded-square tiles, flat contrasting colors | Theme-rounded square builder tiles, stronger flat backgrounds; Account's host still crops its portrait to a circle |
-| Editor | Text tabs, large labeled color cards, complete-avatar thumbnails | Compact feature icons, small swatches, dense feature-specific tiles | Existing accessible editor retained; its controls are still different from the reference |
-| Catalog | Three eye styles and three mouths, single accessory slot | Coordinated expressions, body choices, facial hair/headwear and more | Same saved-choice catalog retained; no new expression/body/headwear categories in this artwork pass |
+The six skin/nose pairs are fixed (Peach is sampled from the painted reference rather than its printed swatch label) in `SEAvatarColors`:
 
-The earlier implementation matched the broad interaction pattern, but the artwork
-was a generic cartoon portrait. The revised masks address that difference directly.
-They are manually authored vectors based on the reference's visual proportions,
-not extracted Duolingo production assets, so pixel identity is not claimed.
+| Skin | Face | Nose |
+| --- | --- | --- |
+| Porcelain | #FFE0D3 | #E8AE98 |
+| Peach | #F8AD97 | #D9795B |
+| Golden | #DE8E73 | #B85F45 |
+| Tan | #B97656 | #8F4B34 |
+| Brown | #95543C | #69331F |
+| Deep | #70443E | #47231D |
 
-Saved string IDs, schema version, API and account persistence remain compatible.
-That redraw used 33 masks; four obsolete gloss/cheek/teeth layers were removed.
+References informing the approved study:
+[Duolingo avatar creator](https://blog.duolingo.com/avatar-creator/) and
+[Duolingo shape language](https://blog.duolingo.com/shape-language-duolingos-art-style/).
+The native masks implement the approved study; they are not claimed to be
+pixel-identical to Duolingo production assets.
 
-## Expanded catalog follow-up
-
-The current implementation now has 85 masks: six faces, eight eyes, six noses,
-fourteen hairstyles and twelve outfits. See [the expanded vector catalog](previews/expressive.svg).
-Hair uses a custom HSV/hex color sheet, and the builder has a full-width rectangular
-preview stage. The comparison table above records the initial redraw baseline;
-its starter-catalog and large-color-card descriptions no longer describe the hair
-editor. Text category tabs and independent expression choices remain distinct from
-Duolingo’s icon rail and coordinated expression presets.
+The current paths are traced from the approved sheet and normalized to a 100-unit
+face width. The torso is 53 units from face bottom to waist crop. Default brown
+hair is #7F392B, the shirt #41A4C6, waist band #2381A5 and loops #227495.
+The seven-part Android reference check measures geometry against the original
+raster crop; functional editor tests remain separate.

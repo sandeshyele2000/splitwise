@@ -13,11 +13,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -40,10 +45,13 @@ import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.theme.SETheme
 
-private enum class AvatarCategory(val label: Int) {
-    Face(R.string.se_avatar_face), Hair(R.string.se_avatar_hair), Eyes(R.string.se_avatar_eyes),
-    Nose(R.string.se_avatar_nose), Mouth(R.string.se_avatar_mouth), Outfit(R.string.se_avatar_outfit),
-    Extras(R.string.se_avatar_accessory), Background(R.string.se_avatar_background),
+private enum class AvatarCategory(val label: Int, val icon: Int) {
+    Body(R.string.se_avatar_body, R.drawable.se_ic_avatar_body),
+    Hair(R.string.se_avatar_hair, R.drawable.se_ic_avatar_hair),
+    Eyes(R.string.se_avatar_expression, R.drawable.se_ic_avatar_eyes),
+    Outfit(R.string.se_avatar_outfit, R.drawable.se_ic_avatar_outfit),
+    Extras(R.string.se_avatar_accessory, R.drawable.se_ic_avatar_extras),
+    Background(R.string.se_avatar_background, R.drawable.se_ic_avatar_background),
 }
 
 /** Controlled editor: the host owns draft persistence, Save, Cancel, and networking. */
@@ -55,7 +63,7 @@ fun SEAvatarBuilder(
     enabled: Boolean = true,
 ) {
     var colorPickerOpen by rememberSaveable { mutableStateOf(false) }
-    var category by rememberSaveable { mutableStateOf(AvatarCategory.Face) }
+    var category by rememberSaveable { mutableStateOf(AvatarCategory.Body) }
     val spacing = SETheme.spacing
     val dimensions = SETheme.dimensions
     val colors = SETheme.avatarColors
@@ -64,16 +72,13 @@ fun SEAvatarBuilder(
             maxHeight * SETheme.appearance.avatarPreviewHeightFraction)
             .coerceAtLeast(dimensions.avatarPreviewMinimum)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(previewHeight)
-                .background(colors.background.getValue(config.background)).testTag("se_avatar_preview"),
-                contentAlignment = Alignment.Center) {
-                SEAvatar(config, Modifier.fillMaxHeight(), shape = RectangleShape)
-            }
-            SETabs(AvatarCategory.entries.map { SETabItem(it, stringResource(it.label)) },
+            SEAvatarStage(config, Modifier.fillMaxWidth().height(previewHeight).testTag("se_avatar_preview"))
+            SEIconTabs(AvatarCategory.entries.map { SEIconTabItem(it, stringResource(it.label), painterResource(it.icon)) },
                 category, { category = it }, enabled = enabled, modifier = Modifier.fillMaxWidth())
             val options = avatarOptions(category, config)
             val colorOptions = when (category) {
-                AvatarCategory.Face -> SEAvatarSkin.entries.map { it to config.copy(skin = it) }
+                AvatarCategory.Body -> SEAvatarSkin.entries.map { it to config.copy(skin = it) }
+                AvatarCategory.Eyes -> SEAvatarEyeColor.entries.map { it to config.copy(eyeColor = it) }
                 AvatarCategory.Outfit -> SEAvatarOutfitColor.entries.map { it to config.copy(outfitColor = it) }
                 else -> emptyList()
             }
@@ -101,29 +106,34 @@ fun SEAvatarBuilder(
                     if (colorOptions.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             SEText(stringResource(when (category) {
-                                AvatarCategory.Face -> R.string.se_avatar_skin_color
+                                AvatarCategory.Body -> R.string.se_avatar_skin_color
+                                AvatarCategory.Eyes -> R.string.se_avatar_eye_color
                                 else -> R.string.se_avatar_outfit_color
                             }), style = SETheme.typography.labelLarge)
                         }
-                        items(colorOptions, key = { "color_${it.first.id}" }) { (choice, candidate) ->
-                            AvatarOption(choice, candidate == config, enabled, { onConfigChange(candidate) }) {
-                                val color = when (choice) {
-                                    is SEAvatarSkin -> colors.skin.getValue(choice)
-                                    is SEAvatarOutfitColor -> colors.outfit.getValue(choice)
-                                    else -> colors.ink
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                                rowItems(colorOptions, key = { it.first.id }) { (choice, candidate) ->
+                                    val color = when (choice) {
+                                        is SEAvatarSkin -> colors.skin.getValue(choice)
+                                        is SEAvatarEyeColor -> colors.eyes.getValue(choice)
+                                        is SEAvatarOutfitColor -> colors.outfit.getValue(choice)
+                                        else -> colors.ink
+                                    }
+                                    AvatarSwatch(choice, color, candidate == config, enabled) { onConfigChange(candidate) }
                                 }
-                                Box(Modifier.size(dimensions.touchTarget)
-                                    .background(color, SETheme.shapes.small))
                             }
                         }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        SEText(stringResource(category.label), style = SETheme.typography.labelLarge,
+                        SEText(stringResource(if (category == AvatarCategory.Eyes) R.string.se_avatar_expression else category.label), style = SETheme.typography.labelLarge,
                             modifier = Modifier.padding(top = spacing.small))
                     }
                     items(options, key = { "style_${it.first.id}" }) { (choice, candidate) ->
-                        AvatarOption(choice, candidate == config, enabled, { onConfigChange(candidate) }) {
-                            SEAvatar(candidate, Modifier.size(dimensions.avatarThumbnail), contentDescription = null)
+                        AvatarOption(choice, candidate == config, enabled, category == AvatarCategory.Outfit, { onConfigChange(candidate) }) {
+                            SEAvatar(candidate, Modifier.width(dimensions.avatarThumbnail), contentDescription = null,
+                                framing = if (category in setOf(AvatarCategory.Body, AvatarCategory.Outfit, AvatarCategory.Background))
+                                    SEAvatarFraming.Full else SEAvatarFraming.Head)
                         }
                     }
                 }
@@ -143,12 +153,10 @@ fun SEAvatarBuilder(
 
 private fun avatarOptions(category: AvatarCategory, config: SEAvatarConfig): List<Pair<SEAvatarChoice, SEAvatarConfig>> =
     when (category) {
-        AvatarCategory.Face -> SEAvatarFace.entries.map { it to config.copy(face = it) }
+        AvatarCategory.Body -> SEAvatarBody.entries.map { it to config.copy(body = it) }
         AvatarCategory.Hair -> SEAvatarHair.entries.map { it to config.copy(hair = it) }
-        AvatarCategory.Eyes -> SEAvatarEyes.entries.map { it to config.copy(eyes = it) }
-        AvatarCategory.Nose -> SEAvatarNose.entries.map { it to config.copy(nose = it) }
-        AvatarCategory.Mouth -> SEAvatarMouth.entries.map { it to config.copy(mouth = it) }
-        AvatarCategory.Outfit -> SEAvatarOutfit.entries.map { it to config.copy(outfit = it) }
+        AvatarCategory.Eyes -> SEAvatarExpression.entries.map { it to config.copy(expression = it) }
+        AvatarCategory.Outfit -> SEAvatarOutfit.selectableEntries.map { it to config.copy(outfit = it) }
         AvatarCategory.Extras -> SEAvatarAccessory.entries.map { it to config.copy(accessory = it) }
         AvatarCategory.Background -> SEAvatarBackground.entries.map { it to config.copy(background = it) }
     }
@@ -158,9 +166,11 @@ private fun AvatarOption(
     choice: SEAvatarChoice,
     selected: Boolean,
     enabled: Boolean,
+    showLabel: Boolean,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val label = stringResource(choice.label)
     val colors = SETheme.colors
     SEPressable(
         onClick = onClick, enabled = enabled, role = Role.RadioButton,
@@ -168,14 +178,28 @@ private fun AvatarOption(
         edge = Color.Transparent,
         border = if (selected) colors.secondary else Color.Transparent,
         shape = SETheme.shapes.medium, depth = SETheme.spacing.none,
-        modifier = Modifier.fillMaxWidth().semantics { this.selected = selected },
+        modifier = Modifier.fillMaxWidth().semantics { this.selected = selected; contentDescription = label },
     ) {
         Column(Modifier.padding(SETheme.spacing.small), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small)) {
             content()
-            SEText(stringResource(choice.label), textAlign = TextAlign.Center,
+            if (showLabel) SEText(label, textAlign = TextAlign.Center,
                 style = SETheme.typography.labelMedium,
                 color = if (selected) colors.onSecondaryContainer else colors.onSurface)
         }
+    }
+}
+
+@Composable
+private fun AvatarSwatch(choice: SEAvatarChoice, color: Color, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(choice.label)
+    SEPressable(onClick = onClick, enabled = enabled, role = Role.RadioButton,
+        face = if (selected) SETheme.colors.secondaryContainer else SETheme.colors.surfaceContainerLowest,
+        edge = Color.Transparent, border = if (selected) SETheme.colors.secondary else SETheme.colors.outlineVariant,
+        shape = SETheme.shapes.small, depth = SETheme.spacing.none,
+        modifier = Modifier.size(SETheme.dimensions.touchTarget).semantics {
+            this.selected = selected; contentDescription = label
+        }) {
+        Box(Modifier.size(SETheme.dimensions.avatarSwatch).background(color, SETheme.shapes.extraSmall))
     }
 }

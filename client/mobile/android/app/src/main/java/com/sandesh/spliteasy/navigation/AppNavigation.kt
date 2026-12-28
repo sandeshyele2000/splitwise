@@ -350,6 +350,8 @@ fun AppNavigation(
                                 onRefresh = signInViewModel::refreshProfile,
                                 onSignOut = signInViewModel::logout,
                                 onEditAvatar = { backStack.add(AvatarEditor) },
+                                onViewGroups = { selectTab(backStack, Groups) },
+                                onViewActivity = { selectTab(backStack, History) },
                             )
                         }
                     }

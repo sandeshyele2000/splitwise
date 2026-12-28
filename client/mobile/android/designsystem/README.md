@@ -173,7 +173,7 @@ Button appearance follows the action's role. Keep one dominant action in each sc
 
 `SEButtonStyle.Primary` is filled, `Secondary` is outlined, and `Text` is transparent. `elevated` controls raised depth for filled and outlined buttons. Text buttons stay flat. The default filled color is the theme primary, while default text and outlined labels use neutral `onSurface`. `Primary` labels render uppercase using the active locale; secondary, text and danger variants preserve their supplied casing.
 
-`SEButtonColor.Danger` gives a text or outlined action an explicit destructive foreground. `SEButtonStyle.Danger` provides the final filled destructive action. Use `SEButtonColor.Secondary` for prominent navigation and exploration. Explicit accent colors also tint outlined borders and lower edges. Tertiary highlights remain available for feature-specific uses. Routine controls retain neutral labels. Green primary fills identify commit and continuation actions.
+`SEButtonColor.Danger` gives a text or outlined action an explicit destructive foreground. `SEButtonStyle.Danger` provides the final filled destructive action. Use `SEButtonColor.Secondary` for prominent navigation and exploration. Explicit accent colors also tint outlined borders and lower edges. Tertiary highlights remain available for feature-specific uses. Routine controls retain neutral labels. Green fills are reserved for explicit Welcome/sign-in/registration actions. After login, commit and continuation actions use blue; routine/cancel actions use neutral text or outlines, and destructive actions use red. `SEButtonStyle.Primary` controls emphasis and casing, independently of the palette.
 
 `SEFab` presents multiple actions as equally weighted blue outlined navigation choices in two columns. An odd final action retains one column's width. Long lists scroll within the sheet. A single action runs directly.
 
@@ -225,22 +225,47 @@ See [the source-art catalog](../../../../assets/avatar/README.md) for layer alig
 asset locations and extension rules. Artwork colors intentionally stay consistent
 across light/dark themes while the editor uses the active theme's surface colors.
 
-### Expressive avatars and color picker
+### Approved avatar expression study
 
-The catalog now includes six faces, eight eyes, six noses, fourteen hairstyles and
-twelve outfits. Ethnic clothing options are Kurta, Sari, Sherwani, Kimono, Hanbok
-and Agbada; fashion additions include Blazer, Denim Jacket and Athleisure.
-`SEAvatarConfig.nose` defaults to Button for old saved configurations. The optional
-`hairColorHex` overrides the legacy hair-palette choice with opaque `#RRGGBB`.
-The config Saver retains both new fields and restores older ten-field drafts.
+The [approved sheet](../../../../assets/avatar/reference/approved-expression-study.png)
+is implemented as bundled native masks. The current catalog replaces independent
+facial selectors with twelve complete `SEAvatarExpression` presets. Eyes are large
+and close, with a connected white notch in each open pupil. Six eye colors remain
+available. One fixed teardrop nose uses explicit skin/nose color pairs; eyebrows,
+face selection and nose/mouth tabs are removed.
 
-`SEColorPicker(color, onColorChange, modifier, enabled)` is an independent controlled
-component using accessible Compose sliders with Android HSV conversion and a validated hex field.
-Partial/invalid hex edits stay local. Hue remains selectable when saturation or
-brightness is zero. The avatar editor opens it in a scrolling color sheet, keeping
-hairstyle options visible in the main grid. Storybook has its own ColorPicker story.
+The artboard is 200 × 182 with a 100 × 102 fixed head and waist-up clothing.
+Three body widths, fourteen rounded hairstyles, twelve outfits, HSV/hex hair
+coloring, accessories and backgrounds remain. `SEAvatarFraming.Head` enlarges
+feature thumbnails. `SEAvatarStage` provides the shared full-width profile/editor
+preview. The host owns close/DONE, save state, navigation and networking.
 
-The builder preview is a full-width rectangular stage with the character centered;
-its height adapts to the viewport. Standalone avatars retain their rounded tile,
-with an optional `shape` override for hosts. No network or app dependencies were
-added to the library.
+Schema V4 stores an expression. Backend V1–V3 remain valid and Android maps old
+independent facial choices to their closest preset. The Saver preserves legacy
+positions and appends the expression ID. All source SVGs, packaged masks and the
+native catalog regenerate together via `assets/avatar/generate.py`.
+
+The builder rail contains six accessible icon tabs and compact color swatches.
+`SEColorPicker` uses HSV sliders and a validated hex field; partial edits remain
+local. Standalone Avatar Storybook controls now select all twelve expressions;
+Builder, Stage and ColorPicker retain dark/large-text controls.
+
+`SEButton` defaults to `Secondary` (blue) for Primary-style fills and `Neutral`
+for text/outlined styles. `SEButtonColor.Primary` remains available as an explicit
+pre-login choice. The neutral palette also supports deliberate neutral fills.
+
+The approved study now supplies traced contours in `reference/traced-study.json`:
+53-unit torso, higher eye line, shorter teardrop nose, measured hair and waist
+shapes. Default colors are sampled from the painted sheet. Waist band and loops
+have independent `outfitDetail` and `outfitSeam` palette maps. The native render
+is checked against an independent reference crop in `SEAvatarReferenceTest`.
+
+Glasses use independent lens counters plus bridge and temple paths. The accessory
+catalog now includes Sunglasses, with separate opaque lens, frame and reflection
+colors (`SEAvatarColors.sunglassesLens` / `sunglassesReflection`). Eye masks are
+hidden behind this opaque accessory, while mouth and external tears remain.
+
+All authoring paths pass through the tangent-matched corner rounding in
+`assets/avatar/curves.py`. The generated curve audit covers every mask. Native
+instrumentation captures the complete hair/outfit/expression/accessory/body
+catalog for visual review, alongside bridge/counter and reference tests.

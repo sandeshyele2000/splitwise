@@ -381,3 +381,118 @@ Use the roadmap above to sequence delivery. Complete and verify the online ledge
 - Avatar schema V2 adds required nose and optional `hairColorHex` plus expanded enum choices. Backend validates/normalizes hex and preserves V1’s original validation, optimistic revisions and safe retries. Android reads both versions and saves V2; older clients already treat unknown schema versions as display-only. The JSONB column needs no migration. The config Saver restores legacy drafts with the default button nose and palette hair color.
 - Verification passed the full PostgreSQL-backed backend suite, including legacy/V2 configs, enum validation, invalid custom colors, read-after-save, normalized idempotent retries, ownership and revision conflicts. The final app/Storybook builds, app unit tests and app/design-system lint passed. All 20 emulator checks passed: seven avatar/picker checks and thirteen Account/editor/session checks, including custom nose/color/outfit preservation on Save/Cancel and cached profile restoration.
 - Visually rendered and inspected the twelve-outfit SVG catalog. Small nose/mouth marks now choose a light or dark blend target from skin luminance for darker skin tones. Verified all 85 source SVGs, VectorDrawables and renderer references match and the feature catalogs match OpenAPI. Updated the workspace API on port 8090; no additional migration was needed for V2.
+
+
+## Profile, button policy and approved avatars, 2026-12-27
+
+- Replaced face selection with Slim/Regular/Broad body widths and a fixed 100 × 102
+  head. Removed eyebrows. Added six eye colors and enlarged feature thumbnails.
+- Profile and editor share `SEAvatarStage`: full-width artwork, tappable profile
+  avatar, settings overlay, and real Groups/Activity shortcuts. The editor has
+  top-left close and top-right blue DONE; removed Save/Cancel and Edit avatar buttons.
+  Save failures retain the draft and dismissal remains disabled during submission.
+- Added accessible `SEIconTabs`, compact swatches and bundled category glyphs.
+  Builder, Stage and icon tabs have independent Storybook coverage.
+- Post-login buttons use blue for filled create/save/confirm/continue actions,
+  neutrals for routine/cancel actions and red for destructive actions. Shared
+  defaults and form helpers enforce this; green is explicit only in pre-login
+  Welcome/SignIn/Register. The policy is also recorded in AGENTS.md.
+- The user approved the expression study in `assets/avatar/reference`. It is now
+  the visual target for 102 native SVG/VectorDrawable masks, with large close eyes,
+  connected white iris notches, softly rounded hair/outfits, a fixed teardrop nose
+  and explicit skin/nose pairs. Artwork frames the character through the waist on
+  a 200 × 220 artboard. The octopus remains the separate app mascot.
+- Replaced independent eyes/nose/mouth selectors with twelve coordinated presets:
+  Neutral, Soft smile, Unimpressed, Side-eye, Curious, Surprised, Wink, Laugh,
+  Worried, Starstruck, Happy tears and Heart eyes. The rail now has six categories.
+  Hair coloring, body widths, outfits, accessories and backgrounds remain available.
+- Schema V4 saves `expression` and rejects legacy facial overrides. Backend V1–V3
+  remain supported; Android maps their eyes/mouth choices to the closest preset
+  and preserves remaining choices. The Saver keeps its legacy positions. No new
+  migration is required. OpenAPI and the local development API support V4.
+- Source SVGs, Android masks and the native expression sheet regenerate together
+  with `python3 assets/avatar/generate.py`. Artwork remains bundled in the library
+  and both APKs, without asset downloads or an app dependency in the design system.
+
+- Verification passed the full PostgreSQL-backed Go suite (including V4 save,
+  read-after-save, strict validation and idempotent replay), Android app/Storybook
+  builds, unit tests and app/design-system lint. Twenty-four distinct emulator
+  checks passed across avatar/picker, editor/profile and session suites; final
+  follow-up runs passed all ten design-system and five editor/profile checks.
+  Inspected real screen captures and verified all 102 source paths match runtime
+  masks/references and are packaged in both standalone APKs. The local V4 API is
+  ready on port 8090; the isolated test database is stopped.
+
+
+## Approved sheet fidelity correction, 2026-12-27
+
+- Replaced the hand-approximated default and expression geometry with contours
+  traced from the approved expression study. The default face measures 139 source
+  pixels across and normalizes to 100 units; its bottom is y=129 and the waist crop
+  y=182. The torso is now 53 units rather than 76. Raised eyes, shortened nose,
+  measured smile and hair shape, and matched the shirt, band and belt-loop details.
+- Kept fixed skin/nose pairs and sampled the painted default colors directly.
+  Waist band and loops have separate palette maps. Alternative hair, glasses and
+  clothing align with the new frame. Saved IDs and schema V4 are unchanged.
+- The authoring tool writes checked-in contour data and an independent reference
+  crop. Regular generation still uses only the standard library. Native vectors
+  flatten the original raster's subtle texture; geometry is checked separately
+  from editor functionality using a real Compose screenshot against that crop.
+
+- Final verification passed app/Storybook debug builds, app unit tests and both
+  lint tasks. All 11 avatar/picker/reference emulator checks and five editor/profile
+  integration checks passed. Independent raster-mask overlap measured hair 97.3%,
+  pupils 95.8%, eyes 92.6%, nose 93.8%, mouth 90.5%, torso 97.8% and waist 96.0%.
+  These measure geometric fidelity, not pixel identity or raster texture. Inspected
+  the normalized approved/native comparison and final profile/editor screenshots.
+  All 94 source paths, packaged masks and runtime references match, and both APKs
+  include them. Saved configuration IDs and backend contracts remain compatible.
+
+- Final contour polish fits the broad head, ears and collar through measured
+  anchors to keep raster edge noise out of the native vectors. The full eleven
+  design-system checks passed again, including independent reference geometry.
+
+
+## Phased accessories and smooth contours, 2026-12-27
+
+1. Fixed round/square glasses fit, rim thickness, bridge and side arms. Independent
+   lens counters prevent even-odd overlaps from cutting through the frame. Native
+   phase-1 screenshots and solid-bridge/clear-lens checks passed.
+2. Added Sunglasses to Extras, with opaque lenses, reflections and frame masks.
+   Hide eye layers underneath to prevent white caps above the lenses. Android
+   round trips and native coverage checks passed. V4 accepts the new ID while
+   V1–V3 keep their catalog; full PostgreSQL-backed Go validation/save/read/replay
+   tests passed. Updated OpenAPI and the local development API; no migration.
+3. Converted ovals and rounded rectangles to circular cubic arcs and rounded
+   sharp joins with tangent-matched fillets in every mask. Generation audited
+   97 masks and rounded 305 sharp joins; maximum remaining join angle is under
+   4.1 degrees. Facial radii stay small to preserve the approved reference.
+
+- Native review rendered all 46 catalog combinations. Corrected the bun's top
+  margin and added a top-edge clipping check across the full catalog. All fourteen
+  distinct avatar/picker/accessory/reference/catalog emulator tests passed, with
+  the final follow-up confirming all catalog styles, both frame types, sunglasses
+  coverage and the approved-reference geometry. The source/Android multi-path
+  parity check covers all 97 masks, including every lens counter and bridge.
+
+- Final app/Storybook debug builds, app unit tests, and app/design-system lint
+  passed. All five editor/profile integration checks passed after the changes.
+  Both standalone APKs contain all 97 masks; source and packaged path parity is
+  verified. Installed both builds on the emulator. Full Go integration tests
+  passed, the workspace API supports sunglasses, and the isolated database is off.
+
+
+## Outfit selection and avatar stage scale, 2026-12-27
+
+- Removed Sari and Sherwani from the builder's selectable outfits. Kept their
+  enum IDs and renderer assets for compatible existing profiles; the active
+  catalog uses `SEAvatarOutfit.selectableEntries` with ten choices.
+- Added runtime-overridable `avatarStageScale = 0.95` and applied it in the shared
+  stage used by Builder and Account. Scale the artwork proportionally and anchor
+  it at the bottom so the waist crop stays aligned. Background, overlay controls,
+  stage size and tap area are preserved.
+
+- Verification passed app/Storybook debug builds, app unit tests (including legacy
+  outfit round trips), both lint tasks, four builder emulator checks and five
+  editor/profile checks. Reviewed the final 95% preview captures and installed
+  the updated app and Storybook builds.
