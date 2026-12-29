@@ -35,7 +35,8 @@ func (api *API) createUserHandler(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if utf8.RuneCountInString(input.Name) > 100 || utf8.RuneCountInString(input.Email) > 255 {
-		httputil.WriteError(res, http.StatusBadRequest, "Name must be at most 100 characters and email at most 255 characters")
+		httputil.WriteError(res, http.StatusBadRequest, ("Name must be at most 100 characters and email at most 255 " +
+			"characters"))
 		return
 	}
 	address, err := mail.ParseAddress(input.Email)

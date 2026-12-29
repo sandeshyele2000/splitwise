@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.rememberSEHapticFeedback
 import com.spliteasy.designsystem.theme.SETheme
@@ -34,20 +34,40 @@ fun SEAvatarStage(
     overlay: @Composable BoxScope.() -> Unit = {},
     avatar: @Composable (Modifier) -> Unit = { SEAvatar(config, it, null, RectangleShape) },
 ) {
-    val description = stringResource(if (onClick == null) R.string.se_avatar_preview else R.string.se_avatar_edit)
+    val description =
+        stringResource(if (onClick == null) R.string.se_avatar_preview else R.string.se_avatar_edit)
     val feedback = rememberSEHapticFeedback()
-    val click = if (onClick == null) Modifier else Modifier.clickable(
-        enabled = enabled, role = Role.Button,
-        onClickLabel = stringResource(R.string.se_avatar_edit),
-        onClick = { feedback.performHapticFeedback(HapticFeedbackType.VirtualKey); onClick() },
-    )
-    Box(modifier.fillMaxWidth().clipToBounds()
-        .background(SETheme.avatarColors.background.getValue(config.background)).then(click)
-        .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center) {
+    val click =
+        if (onClick == null) Modifier
+        else
+            Modifier.clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.se_avatar_edit),
+                onClick = {
+                    feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onClick()
+                },
+            )
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .background(SETheme.avatarColors.background.getValue(config.background))
+            .then(click)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
         val scale = SETheme.appearance.avatarStageScale
-        avatar(Modifier.fillMaxHeight().aspectRatio(SEAvatarArtwork.AspectRatio)
-            .graphicsLayer(scaleX = scale, scaleY = scale, transformOrigin = TransformOrigin(.5f, 1f)))
+        avatar(
+            Modifier.fillMaxHeight()
+                .aspectRatio(SEAvatarArtwork.AspectRatio)
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    transformOrigin = TransformOrigin(.5f, 1f),
+                )
+        )
         overlay()
     }
 }

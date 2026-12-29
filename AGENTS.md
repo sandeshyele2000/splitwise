@@ -29,3 +29,7 @@ committing; a successful build alone is not sufficient.
   exclude secrets, temporary artifacts and unrelated user changes.
 
 This review does not itself authorize a commit or push.
+
+Follow `.editorconfig` and `docs/CODE_STYLE.md` for source formatting. Run
+`python3 scripts/check-line-length.py` before completion and commits that change
+code. Keep repository-wide formatting separate from feature changes when possible.

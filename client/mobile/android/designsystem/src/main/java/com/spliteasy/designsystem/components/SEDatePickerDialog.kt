@@ -15,10 +15,11 @@ fun SEDatePickerDialog(
     onDismissRequest: () -> Unit,
     yearRange: IntRange = 1900..2100,
 ) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDateMillis,
-        yearRange = yearRange,
-    )
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = selectedDateMillis,
+            yearRange = yearRange,
+        )
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {

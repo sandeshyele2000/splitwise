@@ -19,8 +19,17 @@ import com.spliteasy.designsystem.theme.SEDimensions
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
-enum class SESnackbarTone { Neutral, Success, Error }
-enum class SESnackbarDuration { Short, Long, Indefinite }
+enum class SESnackbarTone {
+    Neutral,
+    Success,
+    Error,
+}
+
+enum class SESnackbarDuration {
+    Short,
+    Long,
+    Indefinite,
+}
 
 class SESnackbarState {
     internal val hostState = SnackbarHostState()
@@ -30,20 +39,23 @@ class SESnackbarState {
         message: String,
         tone: SESnackbarTone = SESnackbarTone.Neutral,
         actionLabel: String? = null,
-        duration: SESnackbarDuration = if (actionLabel == null) SESnackbarDuration.Short else SESnackbarDuration.Long,
+        duration: SESnackbarDuration =
+            if (actionLabel == null) SESnackbarDuration.Short else SESnackbarDuration.Long,
         dismissible: Boolean = duration == SESnackbarDuration.Indefinite,
     ): Boolean {
-        val visuals = SEMessage(
-            message = message,
-            tone = tone,
-            actionLabel = actionLabel,
-            duration = when (duration) {
-                SESnackbarDuration.Short -> SnackbarDuration.Short
-                SESnackbarDuration.Long -> SnackbarDuration.Long
-                SESnackbarDuration.Indefinite -> SnackbarDuration.Indefinite
-            },
-            withDismissAction = dismissible,
-        )
+        val visuals =
+            SEMessage(
+                message = message,
+                tone = tone,
+                actionLabel = actionLabel,
+                duration =
+                    when (duration) {
+                        SESnackbarDuration.Short -> SnackbarDuration.Short
+                        SESnackbarDuration.Long -> SnackbarDuration.Long
+                        SESnackbarDuration.Indefinite -> SnackbarDuration.Indefinite
+                    },
+                withDismissAction = dismissible,
+            )
         return hostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed
     }
 }
@@ -56,8 +68,7 @@ private data class SEMessage(
     override val withDismissAction: Boolean,
 ) : SnackbarVisuals
 
-@Composable
-fun rememberSESnackbarState(): SESnackbarState = remember { SESnackbarState() }
+@Composable fun rememberSESnackbarState(): SESnackbarState = remember { SESnackbarState() }
 
 @Composable
 fun SESnackbarHost(state: SESnackbarState, modifier: Modifier = Modifier) {
@@ -83,36 +94,48 @@ fun SESnackbar(
     onDismiss: (() -> Unit)? = null,
     shape: Shape = SETheme.shapes.medium,
 ) {
-    val (fill, foreground, outline) = when (tone) {
-        SESnackbarTone.Neutral -> Triple(
-            SETheme.colors.surfaceContainerLowest, SETheme.colors.onSurface, SETheme.colors.outlineVariant,
-        )
-        SESnackbarTone.Success -> Triple(
-            SETheme.feedback.successContainer, SETheme.feedback.onSuccessContainer, SETheme.feedback.success,
-        )
-        SESnackbarTone.Error -> Triple(
-            SETheme.colors.errorContainer, SETheme.colors.onErrorContainer, SETheme.colors.error,
-        )
-    }
+    val (fill, foreground, outline) =
+        when (tone) {
+            SESnackbarTone.Neutral ->
+                Triple(
+                    SETheme.colors.surfaceContainerLowest,
+                    SETheme.colors.onSurface,
+                    SETheme.colors.outlineVariant,
+                )
+            SESnackbarTone.Success ->
+                Triple(
+                    SETheme.feedback.successContainer,
+                    SETheme.feedback.onSuccessContainer,
+                    SETheme.feedback.success,
+                )
+            SESnackbarTone.Error ->
+                Triple(
+                    SETheme.colors.errorContainer,
+                    SETheme.colors.onErrorContainer,
+                    SETheme.colors.error,
+                )
+        }
     Snackbar(
         modifier = modifier.border(SEDimensions.border, outline, shape),
         shape = shape,
         containerColor = fill,
         contentColor = foreground,
         actionOnNewLine = actionLabel != null,
-        action = if (actionLabel != null && onAction != null) {
-            { SEButton(actionLabel, onAction, style = SEButtonStyle.Text) }
-        } else null,
-        dismissAction = onDismiss?.let { dismiss ->
-            {
-                SEIconButton(
-                    painterResource(R.drawable.se_ic_close),
-                    stringResource(R.string.se_close),
-                    dismiss,
-                    elevated = false,
-                )
-            }
-        },
+        action =
+            if (actionLabel != null && onAction != null) {
+                { SEButton(actionLabel, onAction, style = SEButtonStyle.Text) }
+            } else null,
+        dismissAction =
+            onDismiss?.let { dismiss ->
+                {
+                    SEIconButton(
+                        painterResource(R.drawable.se_ic_close),
+                        stringResource(R.string.se_close),
+                        dismiss,
+                        elevated = false,
+                    )
+                }
+            },
     ) {
         SEText(message, color = foreground, style = SETheme.typography.bodyMedium)
     }

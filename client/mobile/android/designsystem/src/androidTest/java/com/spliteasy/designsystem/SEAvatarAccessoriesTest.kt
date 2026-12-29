@@ -18,66 +18,79 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SETheme
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 class SEAvatarAccessoriesTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun existingFramesHaveSolidBridgesAndClearLenses() {
+    @Test
+    fun existingFramesHaveSolidBridgesAndClearLenses() {
         var accessory by mutableStateOf(SEAvatarAccessory.RoundGlasses)
-        var ink=0
-        var white=0
+        var ink = 0
+        var white = 0
         compose.setContent {
             SETheme(darkTheme = false) {
-                ink=SETheme.avatarColors.ink.toArgb()
-                white=SETheme.avatarColors.white.toArgb()
-                SEAvatar(SEAvatarConfig(accessory = accessory, background = SEAvatarBackground.Sand),
-                    Modifier.size(200.dp,182.dp).testTag("avatar"),shape = RectangleShape)
+                ink = SETheme.avatarColors.ink.toArgb()
+                white = SETheme.avatarColors.white.toArgb()
+                SEAvatar(
+                    SEAvatarConfig(accessory = accessory, background = SEAvatarBackground.Sand),
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    shape = RectangleShape,
+                )
             }
         }
-        for (choice in listOf(SEAvatarAccessory.RoundGlasses,SEAvatarAccessory.SquareGlasses)) {
-            compose.runOnIdle { accessory=choice }
-            val capture=compose.onNodeWithTag("avatar").captureToImage()
-            val pixels=capture.toPixelMap()
-            fun pixel(x: Int,y: Int)=pixels[pixels.width*x/200,pixels.height*y/182].toArgb()
+        for (choice in listOf(SEAvatarAccessory.RoundGlasses, SEAvatarAccessory.SquareGlasses)) {
+            compose.runOnIdle { accessory = choice }
+            val capture = compose.onNodeWithTag("avatar").captureToImage()
+            val pixels = capture.toPixelMap()
+            fun pixel(x: Int, y: Int) =
+                pixels[pixels.width * x / 200, pixels.height * y / 182].toArgb()
             // Counters in separate lenses must not cut holes through the bridge.
-            assertEquals(ink,pixel(100,77))
-            assertEquals(white,pixel(78,68))
-            saveAccessoryCapture(capture.asAndroidBitmap(),"avatar-${choice.id}-phase1.png")
+            assertEquals(ink, pixel(100, 77))
+            assertEquals(white, pixel(78, 68))
+            saveAccessoryCapture(capture.asAndroidBitmap(), "avatar-${choice.id}-phase1.png")
         }
-    }
-    @Test fun sunglassesCoverEyesAndPreserveTheBridge() {
-        var lens=0
-        var frame=0
-        var skin=0
-        compose.setContent {
-            SETheme(darkTheme = false) {
-                lens=SETheme.avatarColors.sunglassesLens.toArgb()
-                frame=SETheme.avatarColors.ink.toArgb()
-                skin=SETheme.avatarColors.skin.getValue(SEAvatarSkin.Peach).toArgb()
-                SEAvatar(SEAvatarConfig(accessory = SEAvatarAccessory.Sunglasses,background = SEAvatarBackground.Sand),
-                    Modifier.size(200.dp,182.dp).testTag("avatar"),shape = RectangleShape)
-            }
-        }
-        val capture=compose.onNodeWithTag("avatar").captureToImage()
-        val pixels=capture.toPixelMap()
-        fun pixel(x: Int,y: Int)=pixels[pixels.width*x/200,pixels.height*y/182].toArgb()
-        assertEquals(lens,pixel(85,83))
-        assertEquals(lens,pixel(115,83))
-        assertEquals(frame,pixel(100,68))
-        assertEquals(skin,pixel(83,59))
-        assertEquals(skin,pixel(117,59))
-        saveAccessoryCapture(capture.asAndroidBitmap(),"avatar-sunglasses-phase2.png")
     }
 
+    @Test
+    fun sunglassesCoverEyesAndPreserveTheBridge() {
+        var lens = 0
+        var frame = 0
+        var skin = 0
+        compose.setContent {
+            SETheme(darkTheme = false) {
+                lens = SETheme.avatarColors.sunglassesLens.toArgb()
+                frame = SETheme.avatarColors.ink.toArgb()
+                skin = SETheme.avatarColors.skin.getValue(SEAvatarSkin.Peach).toArgb()
+                SEAvatar(
+                    SEAvatarConfig(
+                        accessory = SEAvatarAccessory.Sunglasses,
+                        background = SEAvatarBackground.Sand,
+                    ),
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    shape = RectangleShape,
+                )
+            }
+        }
+        val capture = compose.onNodeWithTag("avatar").captureToImage()
+        val pixels = capture.toPixelMap()
+        fun pixel(x: Int, y: Int) = pixels[pixels.width * x / 200, pixels.height * y / 182].toArgb()
+        assertEquals(lens, pixel(85, 83))
+        assertEquals(lens, pixel(115, 83))
+        assertEquals(frame, pixel(100, 68))
+        assertEquals(skin, pixel(83, 59))
+        assertEquals(skin, pixel(117, 59))
+        saveAccessoryCapture(capture.asAndroidBitmap(), "avatar-sunglasses-phase2.png")
+    }
 }
 
-internal fun saveAccessoryCapture(bitmap: Bitmap,name: String) {
-    val output=InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
-    val file=File(output,name)
+internal fun saveAccessoryCapture(bitmap: Bitmap, name: String) {
+    val output =
+        InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+    val file = File(output, name)
     file.parentFile?.mkdirs()
-    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }

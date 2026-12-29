@@ -1,9 +1,9 @@
 package com.spliteasy.designsystem.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.R
+import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
 /** Screen chrome only. Loading remains owned by the host; entry/resume never calls onRefresh. */
@@ -61,14 +61,20 @@ fun SEScreen(
             }
         },
     ) { padding ->
-        val refreshModifier = if (onRefresh == null) Modifier else Modifier.pullToRefresh(
-            isRefreshing = isRefreshing,
-            state = refreshState,
-            enabled = refreshEnabled && !isRefreshing,
-            onRefresh = { if (refreshEnabled && !isRefreshing) onRefresh() },
-        )
+        val refreshModifier =
+            if (onRefresh == null) Modifier
+            else
+                Modifier.pullToRefresh(
+                    isRefreshing = isRefreshing,
+                    state = refreshState,
+                    enabled = refreshEnabled && !isRefreshing,
+                    onRefresh = { if (refreshEnabled && !isRefreshing) onRefresh() },
+                )
         Box(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).then(refreshModifier),
+            Modifier.fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .then(refreshModifier)
         ) {
             content()
             if (onRefresh != null) {
@@ -80,9 +86,12 @@ fun SEScreen(
                 ) {
                     SEProgressIndicator(
                         color = SETheme.colors.onPrimaryContainer,
-                        progress = if (isRefreshing) null else ({
-                            refreshState.distanceFraction.coerceIn(0f, 1f)
-                        }),
+                        progress =
+                            if (isRefreshing) null
+                            else
+                                ({
+                                    refreshState.distanceFraction.coerceIn(0f, 1f)
+                                }),
                     )
                 }
             }

@@ -66,6 +66,7 @@ class SEInteractionTest {
 
     private class HapticRecorder : HapticFeedback {
         val events = mutableListOf<HapticFeedbackType>()
+
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
             events += hapticFeedbackType
         }
@@ -78,19 +79,33 @@ class SEInteractionTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                SETheme { SEButton("Quick tap", { clicks++ }, modifier = Modifier.background(Color.Magenta)) }
+                SETheme {
+                    SEButton(
+                        "Quick tap",
+                        { clicks++ },
+                        modifier = Modifier.background(Color.Magenta),
+                    )
+                }
             }
         }
         compose.mainClock.advanceTimeByFrame()
         val button = compose.onNodeWithText("Quick tap", ignoreCase = true)
         val resting = button.captureToImage().toPixelMap()
-        val restingTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
+        val restingTop =
+            compose
+                .onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .top
 
         compose.onNodeWithText("Quick tap", ignoreCase = true).performTouchInput { click() }
         compose.mainClock.advanceTimeBy(32)
-        val pressedTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
+        val pressedTop =
+            compose
+                .onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .top
         val pressed = button.captureToImage().toPixelMap()
         val center = resting.width / 2
         assertTrue("A fast tap must move the face down", pressedTop > restingTop)
@@ -98,8 +113,12 @@ class SEInteractionTest {
         assertTrue(resting[center, resting.height - 2] != pressed[center, pressed.height - 2])
 
         compose.mainClock.advanceTimeBy(300)
-        val releasedTop = compose.onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
+        val releasedTop =
+            compose
+                .onNodeWithText("Quick tap", ignoreCase = true, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .top
         assertEquals(restingTop, releasedTop, 0.5f)
         compose.runOnIdle {
             assertEquals(1, clicks)
@@ -112,7 +131,12 @@ class SEInteractionTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SETheme(darkTheme = false) {
-                SEButton("Shine", {}, modifier = Modifier.width(240.dp).testTag("shine"), shine = true)
+                SEButton(
+                    "Shine",
+                    {},
+                    modifier = Modifier.width(240.dp).testTag("shine"),
+                    shine = true,
+                )
             }
         }
         val button = compose.onNodeWithTag("shine")
@@ -134,13 +158,19 @@ class SEInteractionTest {
         val lowerStripes = shineStarts(early, lowerY, idle[left, y])
         assertEquals("Two stripes separated by the original fill", 2, earlyStripes.size)
         assertEquals(2, lowerStripes.size)
-        assertTrue("Each stripe tilts to the right at the top", earlyStripes.zip(lowerStripes).all { (top, bottom) -> top > bottom })
+        assertTrue(
+            "Each stripe tilts to the right at the top",
+            earlyStripes.zip(lowerStripes).all { (top, bottom) -> top > bottom },
+        )
 
         compose.mainClock.advanceTimeBy(150)
         val later = button.captureToImage().toPixelMap()
         val laterStripes = shineStarts(later, y, idle[left, y])
         assertEquals(2, laterStripes.size)
-        assertTrue("Both stripes move right", laterStripes.zip(earlyStripes).all { (laterX, earlyX) -> laterX > earlyX })
+        assertTrue(
+            "Both stripes move right",
+            laterStripes.zip(earlyStripes).all { (laterX, earlyX) -> laterX > earlyX },
+        )
 
         button.performTouchInput { up() }
         compose.mainClock.advanceTimeBy(120)
@@ -151,8 +181,9 @@ class SEInteractionTest {
     private fun shineStarts(pixels: PixelMap, y: Int, base: Color): List<Int> {
         val brightness = base.luminance()
         fun isLit(x: Int) = pixels[x, y].luminance() > brightness + 0.02f
-        return (pixels.width / 16 until pixels.width * 15 / 16)
-            .filter { x -> isLit(x) && !isLit(x - 1) }
+        return (pixels.width / 16 until pixels.width * 15 / 16).filter { x ->
+            isLit(x) && !isLit(x - 1)
+        }
     }
 
     @Test
@@ -183,17 +214,27 @@ class SEInteractionTest {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 SETheme {
                     Column {
-                        SEButton("Disabled", { clicks++ }, enabled = false, modifier = Modifier.testTag("disabled"))
-                        SEButton("Saving", { clicks++ }, loading = true, modifier = Modifier.testTag("loading"))
+                        SEButton(
+                            "Disabled",
+                            { clicks++ },
+                            enabled = false,
+                            modifier = Modifier.testTag("disabled"),
+                        )
+                        SEButton(
+                            "Saving",
+                            { clicks++ },
+                            loading = true,
+                            modifier = Modifier.testTag("loading"),
+                        )
                     }
                 }
             }
         }
         compose.onNodeWithTag("disabled").assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithTag("loading").assertIsNotEnabled().performTouchInput { click() }
-        compose.onNodeWithTag("loading").assert(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
-        )
+        compose
+            .onNodeWithTag("loading")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         compose.runOnIdle {
             assertEquals(0, clicks)
             assertTrue(haptics.events.isEmpty())
@@ -210,7 +251,10 @@ class SEInteractionTest {
                 SETheme {
                     SECheckbox(
                         checked = checked,
-                        onCheckedChange = { checked = it; changes++ },
+                        onCheckedChange = {
+                            checked = it
+                            changes++
+                        },
                         label = "Choose me",
                     )
                 }
@@ -232,20 +276,47 @@ class SEInteractionTest {
             var choice by remember { mutableStateOf("First") }
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 SETheme {
-                    SESelect("Choice", listOf("First", "Second"), choice, {
-                        choice = it
-                        changes++
-                    }, { it })
+                    SESelect(
+                        "Choice",
+                        listOf("First", "Second"),
+                        choice,
+                        {
+                            choice = it
+                            changes++
+                        },
+                        { it },
+                    )
                 }
             }
         }
         compose.onNodeWithContentDescription("Choice").performClick()
-        compose.onNode(hasText("First") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assertIsSelected()
+        compose
+            .onNode(
+                hasText("First") and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            )
+            .assertIsSelected()
         compose.onNodeWithText("Second").performClick()
-        compose.onNode(hasText("Second") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assertDoesNotExist()
+        compose
+            .onNode(
+                hasText("Second") and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            )
+            .assertDoesNotExist()
         compose.onNodeWithContentDescription("Choice").performClick()
-        compose.onNode(hasText("Second") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assertIsSelected().performClick()
-        compose.onNode(hasText("Second") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).assertDoesNotExist()
+        compose
+            .onNode(
+                hasText("Second") and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            )
+            .assertIsSelected()
+            .performClick()
+        compose
+            .onNode(
+                hasText("Second") and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            )
+            .assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, changes)
             assertEquals(1, haptics.events.count { it == HapticFeedbackType.SegmentTick })
@@ -261,7 +332,14 @@ class SEInteractionTest {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 SETheme {
                     Column {
-                        SESwitch(checked, { checked = it; changes++ }, label = "Notifications")
+                        SESwitch(
+                            checked,
+                            {
+                                checked = it
+                                changes++
+                            },
+                            label = "Notifications",
+                        )
                         SESwitch(true, { changes++ }, label = "Unavailable", enabled = false)
                     }
                 }
@@ -272,7 +350,10 @@ class SEInteractionTest {
         compose.onNodeWithText("Unavailable").assertIsNotEnabled().performTouchInput { click() }
         compose.runOnIdle {
             assertEquals(2, changes)
-            assertEquals(listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff), haptics.events)
+            assertEquals(
+                listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff),
+                haptics.events,
+            )
         }
     }
 
@@ -307,8 +388,11 @@ class SEInteractionTest {
                 }
             }
         }
-        compose.onNodeWithText("Keyboard", ignoreCase = true)
-            .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        compose.onNodeWithText("Keyboard", ignoreCase = true).performSemanticsAction(
+            SemanticsActions.RequestFocus
+        ) {
+            it()
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Keyboard", ignoreCase = true).assertIsFocused().performKeyInput {
             keyDown(Key.Enter)
@@ -328,7 +412,13 @@ class SEInteractionTest {
             var open by remember { mutableStateOf(true) }
             SETheme {
                 if (open) {
-                    SEBottomSheet("Details", onDismissRequest = { open = false; dismissals++ }) { dismiss ->
+                    SEBottomSheet(
+                        "Details",
+                        onDismissRequest = {
+                            open = false
+                            dismissals++
+                        },
+                    ) { dismiss ->
                         SEButton("Done", dismiss)
                     }
                 }
@@ -344,7 +434,9 @@ class SEInteractionTest {
     fun largeTextRemainsInsideButtonInDarkTheme() {
         compose.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale = 2f)
+            ) {
                 SETheme(darkTheme = true) {
                     SEButton(
                         "A longer action that wraps",
@@ -355,19 +447,24 @@ class SEInteractionTest {
             }
         }
         val button = compose.onNodeWithTag("large").fetchSemanticsNode().boundsInRoot
-        val text = compose.onNodeWithText("A longer action that wraps", ignoreCase = true, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
+        val text =
+            compose
+                .onNodeWithText(
+                    "A longer action that wraps",
+                    ignoreCase = true,
+                    useUnmergedTree = true,
+                )
+                .fetchSemanticsNode()
+                .boundsInRoot
         assertTrue(text.top >= button.top)
         assertTrue(text.bottom <= button.bottom)
         assertTrue(text.left >= button.left)
         assertTrue(text.right <= button.right)
     }
 
-    @Test
-    fun flatButtonDoesNotMoveAndStillActivatesWithHaptics() = assertFlatPress(icon = false)
+    @Test fun flatButtonDoesNotMoveAndStillActivatesWithHaptics() = assertFlatPress(icon = false)
 
-    @Test
-    fun flatIconButtonDoesNotMoveAndStillActivatesWithHaptics() = assertFlatPress(icon = true)
+    @Test fun flatIconButtonDoesNotMoveAndStillActivatesWithHaptics() = assertFlatPress(icon = true)
 
     private fun assertFlatPress(icon: Boolean) {
         var clicks = 0
@@ -379,16 +476,25 @@ class SEInteractionTest {
                     if (icon) {
                         SEIconButton(
                             ColorPainter(Color.Blue),
-                            "Flat icon", { clicks++ }, modifier = Modifier.testTag("flat"), elevated = false,
+                            "Flat icon",
+                            { clicks++ },
+                            modifier = Modifier.testTag("flat"),
+                            elevated = false,
                         )
                     } else {
-                        SEButton("Flat", { clicks++ }, modifier = Modifier.testTag("flat"), elevated = false)
+                        SEButton(
+                            "Flat",
+                            { clicks++ },
+                            modifier = Modifier.testTag("flat"),
+                            elevated = false,
+                        )
                     }
                 }
             }
         }
         compose.mainClock.advanceTimeByFrame()
-        val face = if (icon) compose.onNodeWithContentDescription("Flat icon", useUnmergedTree = true)
+        val face =
+            if (icon) compose.onNodeWithContentDescription("Flat icon", useUnmergedTree = true)
             else compose.onNodeWithText("Flat", ignoreCase = true, useUnmergedTree = true)
         val before = face.fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("flat").performTouchInput { down(center) }
@@ -403,5 +509,4 @@ class SEInteractionTest {
             assertEquals(1, haptics.events.size)
         }
     }
-
 }

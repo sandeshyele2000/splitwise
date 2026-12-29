@@ -10,16 +10,14 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import com.sandesh.spliteasy.feature.social.*
-import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -41,9 +39,9 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import androidx.navigation3.ui.NavDisplay
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.feature.account.AccountScreen
 import com.sandesh.spliteasy.feature.account.AvatarEditorScreen
 import com.sandesh.spliteasy.feature.account.AvatarEditorViewModel
-import com.sandesh.spliteasy.feature.account.AccountScreen
 import com.sandesh.spliteasy.feature.auth.RegisterScreen
 import com.sandesh.spliteasy.feature.auth.RegisterViewModel
 import com.sandesh.spliteasy.feature.auth.SessionStartupScreen
@@ -57,11 +55,13 @@ import com.sandesh.spliteasy.feature.history.ActivityScreen
 import com.sandesh.spliteasy.feature.history.HistoryViewModel
 import com.sandesh.spliteasy.feature.home.HomeScreen
 import com.sandesh.spliteasy.feature.home.HomeViewModel
-import com.sandesh.spliteasy.feature.ledger.LocalViewerId
 import com.sandesh.spliteasy.feature.ledger.ExpenseEditorScreen
 import com.sandesh.spliteasy.feature.ledger.ExpenseEditorViewModel
 import com.sandesh.spliteasy.feature.ledger.GroupLedgerScreen
 import com.sandesh.spliteasy.feature.ledger.GroupLedgerViewModel
+import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
+import com.sandesh.spliteasy.feature.ledger.LocalViewerId
+import com.sandesh.spliteasy.feature.social.*
 import com.sandesh.spliteasy.feature.welcome.WelcomeScreen
 import com.spliteasy.designsystem.components.SEBottomBar
 import com.spliteasy.designsystem.components.SEFab
@@ -86,25 +86,32 @@ fun AppNavigation(
     val incoming by inbox.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.user?.id) { inbox.sessionChanged(state.user?.id) }
     LaunchedEffect(incomingLink) {
-        incomingLink?.let { inbox.receive(it); onIncomingConsumed() }
+        incomingLink?.let {
+            inbox.receive(it)
+            onIncomingConsumed()
+        }
     }
     val snackbar = rememberSESnackbarState()
     val expiredMessage = stringResource(R.string.session_expired)
     LaunchedEffect(signInViewModel, expiredMessage) {
         signInViewModel.sessionExpired.collect {
-            snackbar.show(expiredMessage, SESnackbarTone.Error, duration = SESnackbarDuration.Long, dismissible = true)
+            snackbar.show(
+                expiredMessage,
+                SESnackbarTone.Error,
+                duration = SESnackbarDuration.Long,
+                dismissible = true,
+            )
         }
     }
 
     if (state.isRestoring || state.restoreFailed) {
-        SEScaffold(modifier = modifier, snackbarHost = { SESnackbarHost(snackbar) }) { innerPadding ->
+        SEScaffold(modifier = modifier, snackbarHost = { SESnackbarHost(snackbar) }) { innerPadding
+            ->
             SessionStartupScreen(
                 hasError = state.restoreFailed,
                 isRestoring = state.isRestoring,
                 onRefresh = signInViewModel::restoreSession,
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
             )
         }
         return
@@ -121,11 +128,10 @@ fun AppNavigation(
         var ledgerRevision by rememberSaveable { mutableIntStateOf(0) }
         var membershipRevision by rememberSaveable { mutableIntStateOf(0) }
         var friendsRevision by rememberSaveable { mutableIntStateOf(0) }
-        val backStack = rememberNavBackStack(
-            if (isSignedIn) Home else Welcome,
-        )
+        val backStack = rememberNavBackStack(if (isSignedIn) Home else Welcome)
         val current = backStack.lastOrNull()
-        val social: SocialViewModel? = if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
+        val social: SocialViewModel? =
+            if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
         val socialState = social?.state?.collectAsStateWithLifecycle()?.value ?: SocialState()
         var pasteOpen by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(incoming.accepted) {
@@ -151,7 +157,10 @@ fun AppNavigation(
             bottomBar = {
                 if (
                     isSignedIn &&
-                    (current == Home || current == Groups || current == History || current == Account)
+                        (current == Home ||
+                            current == Groups ||
+                            current == History ||
+                            current == Account)
                 ) {
                     AppBottomBar(
                         selected = current,
@@ -161,306 +170,451 @@ fun AppNavigation(
                 }
             },
         ) { innerPadding ->
-            CompositionLocalProvider(LocalViewerId provides state.user?.id, LocalMemberProfile provides (if (isSignedIn) { userId: Long ->
-                val target = MemberProfile(userId)
-                if (backStack.lastOrNull() != target) backStack.add(target)
-            } else null)) {
-            NavDisplay(
-                backStack = backStack,
-                transitionSpec = { screenSlide(slideDirection, slideAnimation) },
-                popTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
-                predictivePopTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
-                onBack = {
-                    if (backStack.size > 1) {
-                        backStack.removeLastOrNull()
-                    }
-                },
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
-                    .clipToBounds(),
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                    rememberResultEventBusNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    entry<Welcome> {
-                        WelcomeScreen(
-                            onGetStarted = {
-                                if (backStack.lastOrNull() != Signin) {
-                                    backStack.add(Signin)
-                                }
-                            },
-                        )
-                    }
-
-                    entry<Signin> {
-                        SignInScreen(
-                            viewModel = signInViewModel,
-                            onBack = { backStack.removeLastOrNull() },
-                            onRegister = { if (backStack.lastOrNull() == Signin) backStack.add(Register) },
-                        )
-                    }
-
-                    entry<Register> {
-                        val viewModel: RegisterViewModel = hiltViewModel()
-                        val registration by viewModel.state.collectAsStateWithLifecycle()
-                        LaunchedEffect(registration.email) {
-                            registration.email?.let { email ->
-                                signInViewModel.onEmailChange(email)
-                                signInViewModel.onPasswordChange("")
-                                if (backStack.lastOrNull() == Register) backStack.removeLastOrNull()
+            CompositionLocalProvider(
+                LocalViewerId provides state.user?.id,
+                LocalMemberProfile provides
+                    (if (isSignedIn)
+                        { userId: Long ->
+                            val target = MemberProfile(userId)
+                            if (backStack.lastOrNull() != target) backStack.add(target)
+                        }
+                    else null),
+            ) {
+                NavDisplay(
+                    backStack = backStack,
+                    transitionSpec = { screenSlide(slideDirection, slideAnimation) },
+                    popTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
+                    predictivePopTransitionSpec = { screenSlide(-slideDirection, slideAnimation) },
+                    onBack = {
+                        if (backStack.size > 1) {
+                            backStack.removeLastOrNull()
+                        }
+                    },
+                    modifier =
+                        Modifier.padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                            .clipToBounds(),
+                    entryDecorators =
+                        listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                            rememberResultEventBusNavEntryDecorator(),
+                        ),
+                    entryProvider =
+                        entryProvider {
+                            entry<Welcome> {
+                                WelcomeScreen(
+                                    onGetStarted = {
+                                        if (backStack.lastOrNull() != Signin) {
+                                            backStack.add(Signin)
+                                        }
+                                    }
+                                )
                             }
-                        }
-                        RegisterScreen(registration, viewModel::register) {
-                            if (backStack.lastOrNull() == Register) backStack.removeLastOrNull()
-                        }
-                    }
 
-                    entry<Home> {
-                        val viewModel: HomeViewModel = hiltViewModel(checkNotNull(sessionOwner))
-                        val homeState by viewModel.uiState.collectAsStateWithLifecycle()
-                        LaunchedEffect(ledgerRevision, membershipRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision, membershipRevision) }
-                        HomeScreen(
-                            name = state.signedInName.orEmpty(),
-                            state = homeState,
-                            onRefresh = viewModel::refresh,
-                            onGroups = { selectTab(backStack, Groups) },
-                            onHistory = { selectTab(backStack, History) },
-                            onOpenGroup = { backStack.add(GroupDetails(it)) },
-                            onMoreGroups = viewModel::loadMoreGroups,
-                            floatingActionButton = {
-                                LedgerActionFab(
+                            entry<Signin> {
+                                SignInScreen(
+                                    viewModel = signInViewModel,
+                                    onBack = { backStack.removeLastOrNull() },
+                                    onRegister = {
+                                        if (backStack.lastOrNull() == Signin)
+                                            backStack.add(Register)
+                                    },
+                                )
+                            }
+
+                            entry<Register> {
+                                val viewModel: RegisterViewModel = hiltViewModel()
+                                val registration by viewModel.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(registration.email) {
+                                    registration.email?.let { email ->
+                                        signInViewModel.onEmailChange(email)
+                                        signInViewModel.onPasswordChange("")
+                                        if (backStack.lastOrNull() == Register)
+                                            backStack.removeLastOrNull()
+                                    }
+                                }
+                                RegisterScreen(registration, viewModel::register) {
+                                    if (backStack.lastOrNull() == Register)
+                                        backStack.removeLastOrNull()
+                                }
+                            }
+
+                            entry<Home> {
+                                val viewModel: HomeViewModel =
+                                    hiltViewModel(checkNotNull(sessionOwner))
+                                val homeState by viewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(ledgerRevision, membershipRevision) {
+                                    viewModel.refreshIfLedgerChanged(
+                                        ledgerRevision,
+                                        membershipRevision,
+                                    )
+                                }
+                                HomeScreen(
+                                    name = state.signedInName.orEmpty(),
+                                    state = homeState,
+                                    onRefresh = viewModel::refresh,
+                                    onGroups = { selectTab(backStack, Groups) },
+                                    onHistory = { selectTab(backStack, History) },
+                                    onOpenGroup = { backStack.add(GroupDetails(it)) },
+                                    onMoreGroups = viewModel::loadMoreGroups,
+                                    floatingActionButton = {
+                                        LedgerActionFab(
+                                            onGroup = {
+                                                if (backStack.lastOrNull() == Home) {
+                                                    selectTab(backStack, Groups)
+                                                    backStack.add(CreateGroup)
+                                                }
+                                            },
+                                            onExpense = {
+                                                if (backStack.lastOrNull() == Home)
+                                                    backStack.add(ExpenseEditor())
+                                            },
+                                        )
+                                    },
+                                )
+                            }
+
+                            entry<Groups> {
+                                val groupsViewModel: GroupsViewModel =
+                                    hiltViewModel(checkNotNull(sessionOwner))
+                                val groupsState by
+                                    groupsViewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(membershipRevision) {
+                                    groupsViewModel.refreshIfMembershipChanged(membershipRevision)
+                                }
+                                ResultEffect<GroupCreationResult> { result ->
+                                    val group = result.group
+                                    if (group != null) {
+                                        ledgerRevision++
+                                        groupsViewModel.onGroupCreated(group)
+                                    } else groupsViewModel.loadGroups()
+                                }
+                                ResultEffect<GroupsChanged> { groupsViewModel.loadGroups() }
+                                tabStateHolder.SaveableStateProvider("groups") {
+                                    GroupsScreen(
+                                        state = groupsState,
+                                        onJoinInvite = { pasteOpen = true },
+                                        onRefresh = groupsViewModel::loadGroups,
+                                        onLoadMore = groupsViewModel::loadMore,
+                                        onDismissConfirmation =
+                                            groupsViewModel::dismissConfirmation,
+                                        onOpenGroup = {
+                                            if (backStack.lastOrNull() == Groups)
+                                                backStack.add(GroupDetails(it))
+                                        },
+                                        floatingActionButton = {
+                                            LedgerActionFab(
+                                                onGroup = {
+                                                    if (backStack.lastOrNull() == Groups)
+                                                        backStack.add(CreateGroup)
+                                                },
+                                                onExpense = {
+                                                    if (backStack.lastOrNull() == Groups)
+                                                        backStack.add(ExpenseEditor())
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+
+                            entry<GroupDetails> { destination ->
+                                val viewModel: GroupLedgerViewModel = hiltViewModel()
+                                val ledger by viewModel.state.collectAsStateWithLifecycle()
+                                val results = LocalResultEventBus.current
+                                LaunchedEffect(destination.groupId) {
+                                    viewModel.ensureLoaded(destination.groupId)
+                                }
+                                ResultEffect<ExpenseSaved> {
+                                    viewModel.refreshAfterChange(destination.groupId)
+                                }
+                                ResultEffect<MembersChanged> {
+                                    membershipRevision++
+                                    viewModel.refreshAfterChange(destination.groupId)
+                                }
+                                LaunchedEffect(
+                                    ledger.revision,
+                                    ledger.metadataRevision,
+                                    ledger.deleted,
+                                ) {
+                                    if (viewModel.consumeLedgerChange()) ledgerRevision++
+                                    if (viewModel.consumeMetadataChange())
+                                        results.sendResult(result = GroupsChanged)
+                                    if (ledger.deleted && backStack.lastOrNull() == destination)
+                                        backStack.removeLastOrNull()
+                                }
+                                GroupLedgerScreen(
+                                    id = destination.groupId,
+                                    viewer = state.user?.id ?: 0,
+                                    state = ledger,
+                                    viewModel = viewModel,
+                                    onBack = {
+                                        if (backStack.lastOrNull() == destination)
+                                            backStack.removeLastOrNull()
+                                    },
+                                    onInvite = { social?.manage(destination.groupId) },
+                                    onAddFriends = {
+                                        backStack.add(FriendPicker(destination.groupId))
+                                    },
+                                    onAddExpense = {
+                                        if (backStack.lastOrNull() == destination)
+                                            backStack.add(ExpenseEditor(destination.groupId))
+                                    },
+                                    onEditExpense = {
+                                        if (backStack.lastOrNull() == destination)
+                                            backStack.add(ExpenseEditor(destination.groupId, it))
+                                    },
+                                )
+                            }
+
+                            entry<ExpenseEditor> { destination ->
+                                val viewModel: ExpenseEditorViewModel = hiltViewModel()
+                                val editor by viewModel.state.collectAsStateWithLifecycle()
+                                val results = LocalResultEventBus.current
+                                LaunchedEffect(destination) {
+                                    viewModel.ensureLoaded(
+                                        destination.groupId,
+                                        destination.expenseId,
+                                    )
+                                }
+                                LaunchedEffect(editor.done) {
+                                    if (editor.done && backStack.lastOrNull() == destination) {
+                                        ledgerRevision++
+                                        results.sendResult(result = ExpenseSaved)
+                                        backStack.removeLastOrNull()
+                                    }
+                                }
+                                ExpenseEditorScreen(
+                                    state = editor,
+                                    editing = destination.expenseId != null,
+                                    viewerId = state.user?.id ?: 0,
+                                    onBack = {
+                                        if (backStack.lastOrNull() == destination)
+                                            backStack.removeLastOrNull()
+                                    },
                                     onGroup = {
-                                        if (backStack.lastOrNull() == Home) {
-                                            selectTab(backStack, Groups)
-                                            backStack.add(CreateGroup)
+                                        if (editor.group?.id != it) viewModel.selectGroup(it)
+                                    },
+                                    onLoadMore = { viewModel.loadGroups() },
+                                    onReload = {
+                                        viewModel.load(
+                                            destination.groupId,
+                                            destination.expenseId,
+                                            refreshing = true,
+                                        )
+                                    },
+                                    onSave = viewModel::save,
+                                )
+                            }
+
+                            entry<CreateGroup> {
+                                val viewModel: CreateGroupViewModel = hiltViewModel()
+                                val createState by viewModel.uiState.collectAsStateWithLifecycle()
+                                val resultBus = LocalResultEventBus.current
+                                LaunchedEffect(createState.createdGroup) {
+                                    createState.createdGroup?.let { group ->
+                                        resultBus.sendResult(result = GroupCreationResult(group))
+                                        if (backStack.lastOrNull() == CreateGroup)
+                                            backStack.removeLastOrNull()
+                                    }
+                                }
+                                LaunchedEffect(friendsRevision) {
+                                    viewModel.ensureFriendsLoaded(friendsRevision)
+                                }
+                                CreateGroupScreen(
+                                    state = createState,
+                                    onFriendToggle = viewModel::toggleFriend,
+                                    onLoadFriends = { viewModel.loadFriends() },
+                                    onMoreFriends = { viewModel.loadFriends(true) },
+                                    onNameChange = viewModel::onNameChange,
+                                    onCurrencyChange = viewModel::onCurrencyChange,
+                                    onCreate = viewModel::createGroup,
+                                    onCancel = {
+                                        val currentCreateState = viewModel.uiState.value
+                                        if (
+                                            backStack.lastOrNull() == CreateGroup &&
+                                                !currentCreateState.isSaving &&
+                                                currentCreateState.createdGroup == null
+                                        ) {
+                                            if (currentCreateState.createRequested) {
+                                                resultBus.sendResult(
+                                                    result = GroupCreationResult(null)
+                                                )
+                                            }
+                                            backStack.removeLastOrNull()
                                         }
                                     },
-                                    onExpense = { if (backStack.lastOrNull() == Home) backStack.add(ExpenseEditor()) },
                                 )
-                            },
-                        )
-                    }
-
-                    entry<Groups> {
-                        val groupsViewModel: GroupsViewModel = hiltViewModel(checkNotNull(sessionOwner))
-                        val groupsState by groupsViewModel.uiState.collectAsStateWithLifecycle()
-                        LaunchedEffect(membershipRevision) { groupsViewModel.refreshIfMembershipChanged(membershipRevision) }
-                        ResultEffect<GroupCreationResult> { result ->
-                            val group = result.group
-                            if (group != null) { ledgerRevision++; groupsViewModel.onGroupCreated(group) }
-                            else groupsViewModel.loadGroups()
-                        }
-                        ResultEffect<GroupsChanged> { groupsViewModel.loadGroups() }
-                        tabStateHolder.SaveableStateProvider("groups") {
-                            GroupsScreen(
-                                state = groupsState,
-                                onJoinInvite = { pasteOpen = true },
-                                onRefresh = groupsViewModel::loadGroups,
-                                onLoadMore = groupsViewModel::loadMore,
-                                onDismissConfirmation = groupsViewModel::dismissConfirmation,
-                                onOpenGroup = { if (backStack.lastOrNull() == Groups) backStack.add(GroupDetails(it)) },
-                                floatingActionButton = {
-                                    LedgerActionFab(
-                                        onGroup = { if (backStack.lastOrNull() == Groups) backStack.add(CreateGroup) },
-                                        onExpense = { if (backStack.lastOrNull() == Groups) backStack.add(ExpenseEditor()) },
-                                    )
-                                },
-                            )
-                        }
-                    }
-
-                    entry<GroupDetails> { destination ->
-                        val viewModel: GroupLedgerViewModel = hiltViewModel()
-                        val ledger by viewModel.state.collectAsStateWithLifecycle()
-                        val results = LocalResultEventBus.current
-                        LaunchedEffect(destination.groupId) { viewModel.ensureLoaded(destination.groupId) }
-                        ResultEffect<ExpenseSaved> { viewModel.refreshAfterChange(destination.groupId) }
-                        ResultEffect<MembersChanged> { membershipRevision++; viewModel.refreshAfterChange(destination.groupId) }
-                        LaunchedEffect(ledger.revision, ledger.metadataRevision, ledger.deleted) {
-                            if (viewModel.consumeLedgerChange()) ledgerRevision++
-                            if (viewModel.consumeMetadataChange()) results.sendResult(result = GroupsChanged)
-                            if (ledger.deleted && backStack.lastOrNull() == destination) backStack.removeLastOrNull()
-                        }
-                        GroupLedgerScreen(
-                            id = destination.groupId,
-                            viewer = state.user?.id ?: 0,
-                            state = ledger,
-                            viewModel = viewModel,
-                            onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
-                            onInvite = { social?.manage(destination.groupId) },
-                            onAddFriends = { backStack.add(FriendPicker(destination.groupId)) },
-                            onAddExpense = {
-                                if (backStack.lastOrNull() == destination) backStack.add(ExpenseEditor(destination.groupId))
-                            },
-                            onEditExpense = {
-                                if (backStack.lastOrNull() == destination) backStack.add(ExpenseEditor(destination.groupId, it))
-                            },
-                        )
-                    }
-
-                    entry<ExpenseEditor> { destination ->
-                        val viewModel: ExpenseEditorViewModel = hiltViewModel()
-                        val editor by viewModel.state.collectAsStateWithLifecycle()
-                        val results = LocalResultEventBus.current
-                        LaunchedEffect(destination) { viewModel.ensureLoaded(destination.groupId, destination.expenseId) }
-                        LaunchedEffect(editor.done) {
-                            if (editor.done && backStack.lastOrNull() == destination) {
-                                ledgerRevision++
-                                results.sendResult(result = ExpenseSaved)
-                                backStack.removeLastOrNull()
                             }
-                        }
-                        ExpenseEditorScreen(
-                            state = editor,
-                            editing = destination.expenseId != null,
-                            viewerId = state.user?.id ?: 0,
-                            onBack = { if (backStack.lastOrNull() == destination) backStack.removeLastOrNull() },
-                            onGroup = { if (editor.group?.id != it) viewModel.selectGroup(it) },
-                            onLoadMore = { viewModel.loadGroups() },
-                            onReload = { viewModel.load(destination.groupId, destination.expenseId, refreshing = true) },
-                            onSave = viewModel::save,
-                        )
-                    }
 
-                    entry<CreateGroup> {
-                        val viewModel: CreateGroupViewModel = hiltViewModel()
-                        val createState by viewModel.uiState.collectAsStateWithLifecycle()
-                        val resultBus = LocalResultEventBus.current
-                        LaunchedEffect(createState.createdGroup) {
-                            createState.createdGroup?.let { group ->
-                                resultBus.sendResult(result = GroupCreationResult(group))
-                                if (backStack.lastOrNull() == CreateGroup) backStack.removeLastOrNull()
-                            }
-                        }
-                        LaunchedEffect(friendsRevision) { viewModel.ensureFriendsLoaded(friendsRevision) }
-                        CreateGroupScreen(
-                            state = createState,
-                            onFriendToggle = viewModel::toggleFriend,
-                            onLoadFriends = { viewModel.loadFriends() },
-                            onMoreFriends = { viewModel.loadFriends(true) },
-                            onNameChange = viewModel::onNameChange,
-                            onCurrencyChange = viewModel::onCurrencyChange,
-                            onCreate = viewModel::createGroup,
-                            onCancel = {
-                                val currentCreateState = viewModel.uiState.value
-                                if (
-                                    backStack.lastOrNull() == CreateGroup &&
-                                    !currentCreateState.isSaving && currentCreateState.createdGroup == null
-                                ) {
-                                    if (currentCreateState.createRequested) {
-                                        resultBus.sendResult(result = GroupCreationResult(null))
-                                    }
-                                    backStack.removeLastOrNull()
+                            entry<History> {
+                                val viewModel: HistoryViewModel =
+                                    hiltViewModel(checkNotNull(sessionOwner))
+                                val historyState by viewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(ledgerRevision) {
+                                    viewModel.refreshIfLedgerChanged(ledgerRevision)
                                 }
-                            },
-                        )
-                    }
-
-                    entry<History> {
-                        val viewModel: HistoryViewModel = hiltViewModel(checkNotNull(sessionOwner))
-                        val historyState by viewModel.uiState.collectAsStateWithLifecycle()
-                        LaunchedEffect(ledgerRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision) }
-                        tabStateHolder.SaveableStateProvider("history") {
-                            ActivityScreen(
-                                state = historyState,
-                                onDateSelected = viewModel::onDateSelected,
-                                onApplyFilters = viewModel::applyFilters,
-                                onRefresh = viewModel::refresh,
-                                onLoadMore = viewModel::loadMore,
-                            )
-                        }
-                    }
-
-                    entry<AvatarEditor> {
-                        val viewModel: AvatarEditorViewModel = hiltViewModel()
-                        val editorState by viewModel.uiState.collectAsStateWithLifecycle()
-                        state.user?.let { user ->
-                            AvatarEditorScreen(user, editorState, viewModel::save,
-                                onBack = { if (backStack.lastOrNull() == AvatarEditor) backStack.removeLastOrNull() })
-                        }
-                    }
-
-                    entry<Friends> {
-                        val model = checkNotNull(social)
-                        LaunchedEffect(Unit) { model.ensureFriendsLoaded() }
-                        FriendsScreen(socialState, { backStack.removeLastOrNull() }, model::refreshFriends,
-                            { model.loadFriends(true) }, { model.manage(null) },
-                            { backStack.add(MemberProfile(it)) }, { pasteOpen = true })
-                    }
-                    entry<FriendPicker> { destination ->
-                        val model = checkNotNull(social)
-                        val results = LocalResultEventBus.current
-                        LaunchedEffect(destination.groupId) { model.resetSelection(); model.ensureFriendsLoaded() }
-                        LaunchedEffect(socialState.addedGroup) {
-                            if (socialState.addedGroup == destination.groupId) {
-                                results.sendResult(result = MembersChanged)
-                                model.resetSelection()
-                                backStack.removeLastOrNull()
+                                tabStateHolder.SaveableStateProvider("history") {
+                                    ActivityScreen(
+                                        state = historyState,
+                                        onDateSelected = viewModel::onDateSelected,
+                                        onApplyFilters = viewModel::applyFilters,
+                                        onRefresh = viewModel::refresh,
+                                        onLoadMore = viewModel::loadMore,
+                                    )
+                                }
                             }
-                        }
-                        FriendsScreen(socialState, { backStack.removeLastOrNull() }, model::refreshFriends,
-                            { model.loadFriends(true) }, {}, {}, {}, destination.groupId,
-                            socialState.selected, model::toggle, { model.addToGroup(destination.groupId) })
-                    }
-                    entry<MemberProfile> { destination ->
-                        val model: ProfileViewModel = hiltViewModel()
-                        val profile by model.state.collectAsStateWithLifecycle()
-                        LaunchedEffect(destination.userId) { model.ensureLoaded(destination.userId) }
-                        MemberProfileScreen(profile, state.user?.id ?: 0, { backStack.removeLastOrNull() }, { model.load(destination.userId) })
-                    }
 
-                    entry<Account> {
-                        state.user?.let { user ->
-                            LaunchedEffect(user.id) { signInViewModel.loadProfile() }
-                            AccountScreen(
-                                user = user,
-                                isSigningOut = state.isLoading,
-                                isRefreshing = state.isRefreshingProfile,
-                                isLoadingProfile = state.isLoadingProfile,
-                                profileRefreshFailed = state.profileRefreshFailed,
-                                logoutFailed = state.logoutFailed,
-                                onRefresh = signInViewModel::refreshProfile,
-                                onSignOut = signInViewModel::logout,
-                                onEditAvatar = { backStack.add(AvatarEditor) },
-                                onViewGroups = { selectTab(backStack, Groups) },
-                                onViewActivity = { selectTab(backStack, History) },
-                                onViewFriends = { backStack.add(Friends) },
-                            )
-                        }
-                    }
-                },
-            )
+                            entry<AvatarEditor> {
+                                val viewModel: AvatarEditorViewModel = hiltViewModel()
+                                val editorState by viewModel.uiState.collectAsStateWithLifecycle()
+                                state.user?.let { user ->
+                                    AvatarEditorScreen(
+                                        user,
+                                        editorState,
+                                        viewModel::save,
+                                        onBack = {
+                                            if (backStack.lastOrNull() == AvatarEditor)
+                                                backStack.removeLastOrNull()
+                                        },
+                                    )
+                                }
+                            }
+
+                            entry<Friends> {
+                                val model = checkNotNull(social)
+                                LaunchedEffect(Unit) { model.ensureFriendsLoaded() }
+                                FriendsScreen(
+                                    socialState,
+                                    { backStack.removeLastOrNull() },
+                                    model::refreshFriends,
+                                    { model.loadFriends(true) },
+                                    { model.manage(null) },
+                                    { backStack.add(MemberProfile(it)) },
+                                    { pasteOpen = true },
+                                )
+                            }
+                            entry<FriendPicker> { destination ->
+                                val model = checkNotNull(social)
+                                val results = LocalResultEventBus.current
+                                LaunchedEffect(destination.groupId) {
+                                    model.resetSelection()
+                                    model.ensureFriendsLoaded()
+                                }
+                                LaunchedEffect(socialState.addedGroup) {
+                                    if (socialState.addedGroup == destination.groupId) {
+                                        results.sendResult(result = MembersChanged)
+                                        model.resetSelection()
+                                        backStack.removeLastOrNull()
+                                    }
+                                }
+                                FriendsScreen(
+                                    socialState,
+                                    { backStack.removeLastOrNull() },
+                                    model::refreshFriends,
+                                    { model.loadFriends(true) },
+                                    {},
+                                    {},
+                                    {},
+                                    destination.groupId,
+                                    socialState.selected,
+                                    model::toggle,
+                                    { model.addToGroup(destination.groupId) },
+                                )
+                            }
+                            entry<MemberProfile> { destination ->
+                                val model: ProfileViewModel = hiltViewModel()
+                                val profile by model.state.collectAsStateWithLifecycle()
+                                LaunchedEffect(destination.userId) {
+                                    model.ensureLoaded(destination.userId)
+                                }
+                                MemberProfileScreen(
+                                    profile,
+                                    state.user?.id ?: 0,
+                                    { backStack.removeLastOrNull() },
+                                    { model.load(destination.userId) },
+                                )
+                            }
+
+                            entry<Account> {
+                                state.user?.let { user ->
+                                    LaunchedEffect(user.id) { signInViewModel.loadProfile() }
+                                    AccountScreen(
+                                        user = user,
+                                        isSigningOut = state.isLoading,
+                                        isRefreshing = state.isRefreshingProfile,
+                                        isLoadingProfile = state.isLoadingProfile,
+                                        profileRefreshFailed = state.profileRefreshFailed,
+                                        logoutFailed = state.logoutFailed,
+                                        onRefresh = signInViewModel::refreshProfile,
+                                        onSignOut = signInViewModel::logout,
+                                        onEditAvatar = { backStack.add(AvatarEditor) },
+                                        onViewGroups = { selectTab(backStack, Groups) },
+                                        onViewActivity = { selectTab(backStack, History) },
+                                        onViewFriends = { backStack.add(Friends) },
+                                    )
+                                }
+                            }
+                        },
+                )
             }
-            if (pasteOpen) PasteInviteSheet({ pasteOpen = false }, { pasteOpen = false; inbox.receive(it) })
-            if (socialState.sharing) ShareInviteSheet(socialState, { social?.closeSharing() },
-                { social?.issue() }, { social?.revoke() }, { social?.manage(socialState.group) })
-            if (incoming.link != null && incoming.accepted == null && (isSignedIn || current !in listOf(Signin, Register))) {
-                IncomingInviteSheet(incoming, isSignedIn, inbox::dismiss,
-                    { if (backStack.lastOrNull() != Signin) backStack.add(Signin) }, inbox::accept, inbox::retry)
+            if (pasteOpen)
+                PasteInviteSheet(
+                    { pasteOpen = false },
+                    {
+                        pasteOpen = false
+                        inbox.receive(it)
+                    },
+                )
+            if (socialState.sharing)
+                ShareInviteSheet(
+                    socialState,
+                    { social?.closeSharing() },
+                    { social?.issue() },
+                    { social?.revoke() },
+                    { social?.manage(socialState.group) },
+                )
+            if (
+                incoming.link != null &&
+                    incoming.accepted == null &&
+                    (isSignedIn || current !in listOf(Signin, Register))
+            ) {
+                IncomingInviteSheet(
+                    incoming,
+                    isSignedIn,
+                    inbox::dismiss,
+                    { if (backStack.lastOrNull() != Signin) backStack.add(Signin) },
+                    inbox::accept,
+                    inbox::retry,
+                )
             }
         }
     }
 }
 
-private fun screenSlide(direction: Int, animation: FiniteAnimationSpec<IntOffset>): ContentTransform =
+private fun screenSlide(
+    direction: Int,
+    animation: FiniteAnimationSpec<IntOffset>,
+): ContentTransform =
     slideInHorizontally(animationSpec = animation) { width -> direction * width } togetherWith
         slideOutHorizontally(animationSpec = animation) { width -> -direction * width }
 
 private data object ExpenseSaved
+
 private data object MembersChanged
+
 private data object GroupsChanged
 
 @Composable
 private fun LedgerActionFab(onGroup: () -> Unit, onExpense: () -> Unit) {
     SEFab(
         label = stringResource(R.string.ledger_add_action),
-        actions = listOf(
-            SEFabAction(stringResource(R.string.create_group), onGroup),
-            SEFabAction(stringResource(R.string.add_expense), onExpense),
-        ),
+        actions =
+            listOf(
+                SEFabAction(stringResource(R.string.create_group), onGroup),
+                SEFabAction(stringResource(R.string.add_expense), onExpense),
+            ),
     )
 }
 
@@ -483,12 +637,29 @@ private fun AppBottomBar(
     onSelect: (NavKey) -> Unit,
 ) {
     SEBottomBar(
-        items = listOf(
-            SENavigationItem<NavKey>(Home, stringResource(R.string.home_title), painterResource(R.drawable.ic_home)),
-            SENavigationItem<NavKey>(Groups, stringResource(R.string.groups_title), painterResource(R.drawable.ic_groups)),
-            SENavigationItem<NavKey>(History, stringResource(R.string.history_title), painterResource(R.drawable.ic_history)),
-            SENavigationItem<NavKey>(Account, stringResource(R.string.account_title), painterResource(R.drawable.ic_account)),
-        ),
+        items =
+            listOf(
+                SENavigationItem<NavKey>(
+                    Home,
+                    stringResource(R.string.home_title),
+                    painterResource(R.drawable.ic_home),
+                ),
+                SENavigationItem<NavKey>(
+                    Groups,
+                    stringResource(R.string.groups_title),
+                    painterResource(R.drawable.ic_groups),
+                ),
+                SENavigationItem<NavKey>(
+                    History,
+                    stringResource(R.string.history_title),
+                    painterResource(R.drawable.ic_history),
+                ),
+                SENavigationItem<NavKey>(
+                    Account,
+                    stringResource(R.string.account_title),
+                    painterResource(R.drawable.ic_account),
+                ),
+            ),
         selected = selected,
         enabled = enabled,
         showLabels = false,

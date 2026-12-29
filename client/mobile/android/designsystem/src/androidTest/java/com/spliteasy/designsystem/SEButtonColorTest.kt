@@ -34,12 +34,32 @@ class SEButtonColorTest {
         compose.setContent {
             SETheme(darkTheme = dark) {
                 Column {
-                    SEButton("Blue", {}, color = SEButtonColor.Secondary, modifier = Modifier.testTag("blue"))
-                    SEButton("Yellow", {}, color = SEButtonColor.Tertiary, modifier = Modifier.testTag("yellow"))
-                    SEButton("Delete", {}, style = SEButtonStyle.Danger, color = SEButtonColor.Secondary,
-                        modifier = Modifier.testTag("danger"))
-                    SEButton("Loading", {}, loading = true, color = SEButtonColor.Tertiary,
-                        modifier = Modifier.testTag("loading"))
+                    SEButton(
+                        "Blue",
+                        {},
+                        color = SEButtonColor.Secondary,
+                        modifier = Modifier.testTag("blue"),
+                    )
+                    SEButton(
+                        "Yellow",
+                        {},
+                        color = SEButtonColor.Tertiary,
+                        modifier = Modifier.testTag("yellow"),
+                    )
+                    SEButton(
+                        "Delete",
+                        {},
+                        style = SEButtonStyle.Danger,
+                        color = SEButtonColor.Secondary,
+                        modifier = Modifier.testTag("danger"),
+                    )
+                    SEButton(
+                        "Loading",
+                        {},
+                        loading = true,
+                        color = SEButtonColor.Tertiary,
+                        modifier = Modifier.testTag("loading"),
+                    )
                 }
             }
         }
@@ -62,12 +82,32 @@ class SEButtonColorTest {
         compose.setContent {
             SETheme(darkTheme = dark) {
                 Column(Modifier.background(SETheme.colors.surfaceContainerLowest)) {
-                    SEButton("Manage", {}, style = SEButtonStyle.Text, modifier = Modifier.testTag("routine"))
-                    SEButton("Choose", {}, style = SEButtonStyle.Secondary, modifier = Modifier.testTag("choice"))
-                    SEButton("Explore", {}, style = SEButtonStyle.Secondary, color = SEButtonColor.Secondary,
-                        modifier = Modifier.testTag("explore"))
-                    SEButton("Delete", {}, style = SEButtonStyle.Text, color = SEButtonColor.Danger,
-                        modifier = Modifier.testTag("delete"))
+                    SEButton(
+                        "Manage",
+                        {},
+                        style = SEButtonStyle.Text,
+                        modifier = Modifier.testTag("routine"),
+                    )
+                    SEButton(
+                        "Choose",
+                        {},
+                        style = SEButtonStyle.Secondary,
+                        modifier = Modifier.testTag("choice"),
+                    )
+                    SEButton(
+                        "Explore",
+                        {},
+                        style = SEButtonStyle.Secondary,
+                        color = SEButtonColor.Secondary,
+                        modifier = Modifier.testTag("explore"),
+                    )
+                    SEButton(
+                        "Delete",
+                        {},
+                        style = SEButtonStyle.Text,
+                        color = SEButtonColor.Danger,
+                        modifier = Modifier.testTag("delete"),
+                    )
                 }
             }
         }
@@ -89,8 +129,18 @@ class SEButtonColorTest {
             SETheme(darkTheme = dark) {
                 Column {
                     SEButton("Save", {}, modifier = Modifier.testTag("default"))
-                    SEButton("Neutral", {}, color = SEButtonColor.Neutral, modifier = Modifier.testTag("neutral-fill"))
-                    SEButton("Sign in", {}, color = SEButtonColor.Primary, modifier = Modifier.testTag("auth"))
+                    SEButton(
+                        "Neutral",
+                        {},
+                        color = SEButtonColor.Neutral,
+                        modifier = Modifier.testTag("neutral-fill"),
+                    )
+                    SEButton(
+                        "Sign in",
+                        {},
+                        color = SEButtonColor.Primary,
+                        modifier = Modifier.testTag("auth"),
+                    )
                 }
             }
         }
@@ -114,7 +164,10 @@ class SEButtonColorTest {
         val image = compose.onNodeWithTag(tag).captureToImage()
         val pixels = IntArray(image.width * image.height)
         image.readPixels(pixels)
-        assertTrue("$tag should contain the semantic foreground color", pixels.contains(expected.toArgb()))
+        assertTrue(
+            "$tag should contain the semantic foreground color",
+            pixels.contains(expected.toArgb()),
+        )
     }
 
     private fun assertFace(tag: String, expected: Color) {

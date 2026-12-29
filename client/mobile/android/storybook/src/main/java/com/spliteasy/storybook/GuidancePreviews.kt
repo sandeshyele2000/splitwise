@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.spliteasy.designsystem.components.SEButton
@@ -33,18 +33,24 @@ internal fun SnackBarPreview(options: StoryOptions, onActivate: () -> Unit) {
     val scope = rememberCoroutineScope()
     val actionLabel = stringResource(R.string.snackbar_action)
     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-        SEButton(stringResource(R.string.show_snackbar), {
-            scope.launch {
-                val acted = snackBar.show(
-                    message = options.text,
-                    tone = if (options.error) SESnackbarTone.Error else SESnackbarTone.Success,
-                    actionLabel = actionLabel.takeIf { options.showRight },
-                    duration = SESnackbarDuration.Long,
-                    dismissible = options.showClose,
-                )
-                if (acted) onActivate()
-            }
-        }, elevated = false)
+        SEButton(
+            stringResource(R.string.show_snackbar),
+            {
+                scope.launch {
+                    val acted =
+                        snackBar.show(
+                            message = options.text,
+                            tone =
+                                if (options.error) SESnackbarTone.Error else SESnackbarTone.Success,
+                            actionLabel = actionLabel.takeIf { options.showRight },
+                            duration = SESnackbarDuration.Long,
+                            dismissible = options.showClose,
+                        )
+                    if (acted) onActivate()
+                }
+            },
+            elevated = false,
+        )
         SESnackbarHost(snackBar)
     }
 }
@@ -57,7 +63,9 @@ internal fun CarouselPreview(options: StoryOptions, onActivate: () -> Unit) {
             onFinish = onActivate,
             showPageCount = options.showLabel,
             swipeEnabled = options.interactive,
-        ) { GuidePage(it) }
+        ) {
+            GuidePage(it)
+        }
     }
 }
 
@@ -71,10 +79,15 @@ internal fun TooltipPreview(options: StoryOptions, onActivate: () -> Unit) {
             items = guidePages(options.text),
             placement = if (options.showLeft) SETooltipPlacement.Above else SETooltipPlacement.Auto,
             onDismissRequest = { open = false },
-            onFinish = { open = false; onActivate() },
+            onFinish = {
+                open = false
+                onActivate()
+            },
             showPageCount = options.showLabel,
             dismissOnOutsideClick = options.dismissOnOutside,
-        ) { GuidePage(it) }
+        ) {
+            GuidePage(it)
+        }
     }
 }
 
@@ -93,12 +106,18 @@ internal fun FtujPreview(options: StoryOptions, onActivate: () -> Unit) {
             instructions = guidePages(options.text),
             placement = if (options.showLeft) SETooltipPlacement.Above else SETooltipPlacement.Auto,
             onDismissRequest = { open = false },
-            onFinish = { open = false; onActivate() },
+            onFinish = {
+                open = false
+                onActivate()
+            },
             dismissOnOutsideClick = options.dismissOnOutside,
             instructionContent = { GuidePage(it) },
         ) {
             SECard(modifier = Modifier.fillMaxWidth()) {
-                SEText(stringResource(R.string.guide_anchor), style = SETheme.typography.titleMedium)
+                SEText(
+                    stringResource(R.string.guide_anchor),
+                    style = SETheme.typography.titleMedium,
+                )
                 SEText(stringResource(R.string.guide_anchor_description))
             }
         }
@@ -108,10 +127,14 @@ internal fun FtujPreview(options: StoryOptions, onActivate: () -> Unit) {
 private data class GuideInstruction(val title: String, val body: String)
 
 @Composable
-private fun guidePages(text: String): List<GuideInstruction> = listOf(
-    GuideInstruction(stringResource(R.string.guide_start_title), text),
-    GuideInstruction(stringResource(R.string.guide_next_title), stringResource(R.string.guide_next_body)),
-)
+private fun guidePages(text: String): List<GuideInstruction> =
+    listOf(
+        GuideInstruction(stringResource(R.string.guide_start_title), text),
+        GuideInstruction(
+            stringResource(R.string.guide_next_title),
+            stringResource(R.string.guide_next_body),
+        ),
+    )
 
 @Composable
 private fun GuidePage(page: GuideInstruction) {

@@ -37,14 +37,21 @@ data class GroupLedgerState(
     val deleted: Boolean = false,
 ) {
     val showSettledIllustration: Boolean
-        get() = !busy && !failed && balances?.let { balance ->
-            balance.balances.isNotEmpty() && balance.balances.all { it.net == 0L } &&
-                balance.suggestedPayments.isEmpty() && (expenses.isNotEmpty() || settlements.isNotEmpty())
-        } == true
+        get() =
+            !busy &&
+                !failed &&
+                balances?.let { balance ->
+                    balance.balances.isNotEmpty() &&
+                        balance.balances.all { it.net == 0L } &&
+                        balance.suggestedPayments.isEmpty() &&
+                        (expenses.isNotEmpty() || settlements.isNotEmpty())
+                } == true
 }
 
 @HiltViewModel
-class GroupLedgerViewModel @Inject constructor(
+class GroupLedgerViewModel
+@Inject
+constructor(
     private val groups: GroupsRepository,
     private val ledger: LedgerRepository,
 ) : ViewModel() {
@@ -78,7 +85,10 @@ class GroupLedgerViewModel @Inject constructor(
     fun refresh(id: Long) = reload(id, refreshing = true)
 
     fun refreshAfterChange(id: Long) {
-        if (_state.value.busy) { pendingChange = id; return }
+        if (_state.value.busy) {
+            pendingChange = id
+            return
+        }
         reload(id)
     }
 
@@ -120,33 +130,57 @@ class GroupLedgerViewModel @Inject constructor(
 
     fun moreExpenses(id: Long) = request {
         val page = ledger.expenses(id, _state.value.expenses.size)
-        _state.update { it.copy(expenses = it.expenses + page, moreExpenses = page.size == PageSize) }
+        _state.update {
+            it.copy(expenses = it.expenses + page, moreExpenses = page.size == PageSize)
+        }
     }
 
     fun moreSettlements(id: Long) = request {
         val page = ledger.settlements(id, _state.value.settlements.size)
-        _state.update { it.copy(settlements = it.settlements + page, moreSettlements = page.size == PageSize) }
+        _state.update {
+            it.copy(settlements = it.settlements + page, moreSettlements = page.size == PageSize)
+        }
     }
 
-    fun removeMember(group: Long, user: Long) = change(group, metadataChanged = true) { ledger.removeMember(group, user) }
-    fun rename(group: Long, name: String) = change(group, metadataChanged = true) { ledger.rename(group, name) }
+    fun removeMember(group: Long, user: Long) =
+        change(group, metadataChanged = true) { ledger.removeMember(group, user) }
+
+    fun rename(group: Long, name: String) =
+        change(group, metadataChanged = true) { ledger.rename(group, name) }
+
     fun settle(group: Long, payment: PaymentDTO) = change(group) { ledger.settle(group, payment) }
+
     fun undo(group: Long, id: Long) = change(group) { ledger.undoSettlement(group, id) }
-    fun deleteExpense(group: Long, expense: ExpenseDTO) = change(group) {
-        ledger.deleteExpense(group, expense.id, expense.version)
-    }
+
+    fun deleteExpense(group: Long, expense: ExpenseDTO) =
+        change(group) {
+            ledger.deleteExpense(group, expense.id, expense.version)
+        }
+
     fun deleteGroup(group: Long) = request {
         ledger.deleteGroup(group)
-        _state.update { it.copy(deleted = true, revision = it.revision + 1, metadataRevision = it.metadataRevision + 1) }
+        _state.update {
+            it.copy(
+                deleted = true,
+                revision = it.revision + 1,
+                metadataRevision = it.metadataRevision + 1,
+            )
+        }
     }
 
-    private fun change(group: Long, metadataChanged: Boolean = false, action: suspend () -> Unit) = request {
-        action()
-        _state.update { it.copy(revision = it.revision + 1, metadataRevision = it.metadataRevision + if (metadataChanged) 1 else 0) }
-        load(group)
-        if (_state.value.analytics != null) readAnalytics(group)
-        if (_state.value.budgets != null) readBudgets(group, reset = true)
-    }
+    private fun change(group: Long, metadataChanged: Boolean = false, action: suspend () -> Unit) =
+        request {
+            action()
+            _state.update {
+                it.copy(
+                    revision = it.revision + 1,
+                    metadataRevision = it.metadataRevision + if (metadataChanged) 1 else 0,
+                )
+            }
+            load(group)
+            if (_state.value.analytics != null) readAnalytics(group)
+            if (_state.value.budgets != null) readBudgets(group, reset = true)
+        }
 
     private fun request(refreshing: Boolean = false, action: suspend () -> Unit) {
         if (_state.value.busy) return
@@ -161,7 +195,10 @@ class GroupLedgerViewModel @Inject constructor(
             } finally {
                 if (isActive) {
                     _state.update { it.copy(busy = false, refreshing = false) }
-                    pendingChange?.let { id -> pendingChange = null; refreshAfterChange(id) }
+                    pendingChange?.let { id ->
+                        pendingChange = null
+                        refreshAfterChange(id)
+                    }
                 }
             }
         }
@@ -180,9 +217,13 @@ class GroupLedgerViewModel @Inject constructor(
         val loadedBalances = balances.await()
         _state.update {
             it.copy(
-                group = loadedGroup, members = loadedMembers, expenses = loadedExpenses,
-                balances = loadedBalances, settlements = loadedSettlements,
-                moreExpenses = loadedExpenses.size == PageSize, moreSettlements = loadedSettlements.size == PageSize,
+                group = loadedGroup,
+                members = loadedMembers,
+                expenses = loadedExpenses,
+                balances = loadedBalances,
+                settlements = loadedSettlements,
+                moreExpenses = loadedExpenses.size == PageSize,
+                moreSettlements = loadedSettlements.size == PageSize,
             )
         }
     }

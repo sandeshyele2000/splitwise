@@ -40,7 +40,12 @@ import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
 /** Host-owned keys and icons; no dependency on a particular navigation framework. */
-data class SENavigationItem<T>(val key: T, val label: String, val icon: Painter, val enabled: Boolean = true)
+data class SENavigationItem<T>(
+    val key: T,
+    val label: String,
+    val icon: Painter,
+    val enabled: Boolean = true,
+)
 
 @Composable
 fun <T> SEBottomBar(
@@ -58,52 +63,78 @@ fun <T> SEBottomBar(
     val gap = SESpacing.small
     val indicatorShape = SETheme.shapes.small
     val selectedIndex = items.indexOfFirst { it.key == selected }
-    val indicatorPosition by animateFloatAsState(
-        targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
-        animationSpec = tween(motion.bottomBarSelectionMillis, easing = motion.easing),
-        label = "Bottom bar indicator",
-    )
+    val indicatorPosition by
+        animateFloatAsState(
+            targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
+            animationSpec = tween(motion.bottomBarSelectionMillis, easing = motion.easing),
+            label = "Bottom bar indicator",
+        )
     val borderWidth = SEDimensions.border
-    Column(modifier.fillMaxWidth().background(colors.surfaceContainerLowest).navigationBarsPadding()) {
+    Column(
+        modifier.fillMaxWidth().background(colors.surfaceContainerLowest).navigationBarsPadding()
+    ) {
         SEDivider()
         Row(
-            modifier = Modifier.fillMaxWidth().selectableGroup().padding(gap).height(IntrinsicSize.Min)
-                .drawBehind {
-                    if (selectedIndex >= 0) {
-                        val itemWidth = ((size.width - gap.toPx() * (items.size - 1)) / items.size).coerceAtLeast(0f)
-                        val position = if (layoutDirection == LayoutDirection.Rtl) items.lastIndex - indicatorPosition else indicatorPosition
-                        val strokeWidth = borderWidth.toPx()
-                        val indicatorSize = (minOf(itemWidth, size.height) - strokeWidth).coerceAtLeast(0f)
-                        translate(
-                            left = position * (itemWidth + gap.toPx()) + (itemWidth - indicatorSize) / 2,
-                            top = (size.height - indicatorSize) / 2,
-                        ) {
-                            drawOutline(
-                                outline = indicatorShape.createOutline(
-                                    Size(indicatorSize, indicatorSize),
-                                    layoutDirection,
-                                    this,
-                                ),
-                                color = colors.primary,
-                                style = Stroke(width = strokeWidth),
-                            )
+            modifier =
+                Modifier.fillMaxWidth()
+                    .selectableGroup()
+                    .padding(gap)
+                    .height(IntrinsicSize.Min)
+                    .drawBehind {
+                        if (selectedIndex >= 0) {
+                            val itemWidth =
+                                ((size.width - gap.toPx() * (items.size - 1)) / items.size)
+                                    .coerceAtLeast(0f)
+                            val position =
+                                if (layoutDirection == LayoutDirection.Rtl)
+                                    items.lastIndex - indicatorPosition
+                                else indicatorPosition
+                            val strokeWidth = borderWidth.toPx()
+                            val indicatorSize =
+                                (minOf(itemWidth, size.height) - strokeWidth).coerceAtLeast(0f)
+                            translate(
+                                left =
+                                    position * (itemWidth + gap.toPx()) +
+                                        (itemWidth - indicatorSize) / 2,
+                                top = (size.height - indicatorSize) / 2,
+                            ) {
+                                drawOutline(
+                                    outline =
+                                        indicatorShape.createOutline(
+                                            Size(indicatorSize, indicatorSize),
+                                            layoutDirection,
+                                            this,
+                                        ),
+                                    color = colors.primary,
+                                    style = Stroke(width = strokeWidth),
+                                )
+                            }
                         }
-                    }
-                },
+                    },
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             items.forEach { item ->
                 key(item.key) {
                     val isSelected = selected == item.key
                     val active = enabled && item.enabled
-                    val foreground by animateColorAsState(targetValue = when {
-                        !active -> colors.onSurface.copy(alpha = appearance.disabledContent)
-                        isSelected -> colors.primary
-                        else -> colors.onSurfaceVariant
-                    }, animationSpec = tween(motion.bottomBarSelectionMillis, easing = motion.easing),
-                        label = "Bottom bar icon color")
+                    val foreground by
+                        animateColorAsState(
+                            targetValue =
+                                when {
+                                    !active ->
+                                        colors.onSurface.copy(alpha = appearance.disabledContent)
+                                    isSelected -> colors.primary
+                                    else -> colors.onSurfaceVariant
+                                },
+                            animationSpec =
+                                tween(motion.bottomBarSelectionMillis, easing = motion.easing),
+                            label = "Bottom bar icon color",
+                        )
                     SEPressable(
-                        modifier = Modifier.weight(1f).fillMaxHeight().semantics { this.selected = isSelected },
+                        modifier =
+                            Modifier.weight(1f).fillMaxHeight().semantics {
+                                this.selected = isSelected
+                            },
                         onClick = {
                             if (active && !isSelected) {
                                 feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -119,14 +150,31 @@ fun <T> SEBottomBar(
                         depth = SESpacing.none,
                     ) {
                         Column(
-                            modifier = Modifier.defaultMinSize(minHeight = SEDimensions.touchTarget)
-                                .padding(horizontal = SESpacing.small, vertical = SESpacing.small),
+                            modifier =
+                                Modifier.defaultMinSize(minHeight = SEDimensions.touchTarget)
+                                    .padding(
+                                        horizontal = SESpacing.small,
+                                        vertical = SESpacing.small,
+                                    ),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall, Alignment.CenterVertically),
+                            verticalArrangement =
+                                Arrangement.spacedBy(
+                                    SESpacing.extraSmall,
+                                    Alignment.CenterVertically,
+                                ),
                         ) {
-                            SEIcon(item.icon, contentDescription = if (showLabels) null else item.label, tint = foreground)
-                            if (showLabels) SEText(item.label, color = foreground, style = SETheme.typography.labelMedium,
-                                textAlign = TextAlign.Center)
+                            SEIcon(
+                                item.icon,
+                                contentDescription = if (showLabels) null else item.label,
+                                tint = foreground,
+                            )
+                            if (showLabels)
+                                SEText(
+                                    item.label,
+                                    color = foreground,
+                                    style = SETheme.typography.labelMedium,
+                                    textAlign = TextAlign.Center,
+                                )
                         }
                     }
                 }

@@ -46,7 +46,11 @@ func (api *API) createGroupHandler(res http.ResponseWriter, req *http.Request) {
 		input.Currency = "INR"
 	}
 	if !validName(input.Name) || !validCurrency(input.Currency) {
-		httputil.WriteError(res, http.StatusBadRequest, "Provide a name of 1 to 100 characters and a supported currency")
+		httputil.WriteError(
+			res,
+			http.StatusBadRequest,
+			"Provide a name of 1 to 100 characters and a supported currency",
+		)
 		return
 	}
 	record := group.Group{Name: input.Name, Currency: input.Currency, OwnerID: currentUser(req)}
@@ -144,7 +148,15 @@ func (api *API) getGroupMembersHandler(res http.ResponseWriter, req *http.Reques
 		}
 		profiles := make([]groupMemberProfile, 0, len(records))
 		for _, record := range records {
-			profiles = append(profiles, groupMemberProfile{GroupMember: record, Name: record.User.Name, Avatar: record.User.Avatar, AvatarVersion: record.User.AvatarVersion})
+			profiles = append(
+				profiles,
+				groupMemberProfile{
+					GroupMember:   record,
+					Name:          record.User.Name,
+					Avatar:        record.User.Avatar,
+					AvatarVersion: record.User.AvatarVersion,
+				},
+			)
 		}
 		return profiles, nil
 	})
@@ -196,13 +208,17 @@ func (api *API) removeGroupMemberHandler(res http.ResponseWriter, req *http.Requ
 		}
 		// Preserve financial history and balance calculations. Former participants remain members.
 		var count int64
-		if err := tx.Model(&expense.Expense{}).Where("group_id = ? AND (paid_by = ? OR id IN (SELECT expense_id FROM expense_shares WHERE user_id = ?))", g.ID, userID, userID).Count(&count).Error; err != nil {
+		if err := tx.Model(&expense.Expense{}).
+			Where(("group_id = ? AND (paid_by = ? OR id IN (SELECT expense_id FROM " +
+				"expense_shares WHERE user_id = ?))"), g.ID, userID, userID).Count(&count).Error; err != nil {
 			return nil, err
 		}
 		if count > 0 {
 			return nil, problem(http.StatusConflict, "Members with expense history cannot be removed")
 		}
-		if err := tx.Model(&expense.Settlement{}).Where("group_id = ? AND (from_user_id = ? OR to_user_id = ?)", g.ID, userID, userID).Count(&count).Error; err != nil {
+		if err := tx.Model(&expense.Settlement{}).
+			Where("group_id = ? AND (from_user_id = ? OR to_user_id = ?)", g.ID, userID, userID).Count(&count).
+			Error; err != nil {
 			return nil, err
 		}
 		if count > 0 {

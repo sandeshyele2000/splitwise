@@ -19,12 +19,16 @@ import org.junit.Test
 
 class SEQrCodeTest {
     @get:Rule val compose = createComposeRule()
+
     @Test fun lightQrScansToOriginalInvite() = verify(false)
+
     @Test fun darkQrScansToOriginalInvite() = verify(true)
+
     private fun verify(dark: Boolean) {
         val value = "https://example.com/invite/group/" + "a".repeat(43)
         compose.setContent { SETheme(darkTheme = dark) { SEQrCode(value, "Invitation QR") } }
-        val bitmap = compose.onNodeWithContentDescription("Invitation QR").captureToImage().asAndroidBitmap()
+        val bitmap =
+            compose.onNodeWithContentDescription("Invitation QR").captureToImage().asAndroidBitmap()
         InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let { output ->
             val file = File(output, if (dark) "qr-dark.png" else "qr-light.png")
             file.parentFile?.mkdirs()

@@ -20,8 +20,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,25 +75,29 @@ fun SEBottomSheet(
         contentColor = SETheme.colors.onSurface,
         dragHandle = {
             Box(
-                modifier = Modifier
-                    .padding(vertical = SESpacing.medium)
-                    .size(SEDimensions.sheetHandleWidth, SEDimensions.sheetHandleHeight)
-                    .background(SETheme.colors.outlineVariant, SETheme.shapes.extraLarge),
+                modifier =
+                    Modifier.padding(vertical = SESpacing.medium)
+                        .size(SEDimensions.sheetHandleWidth, SEDimensions.sheetHandleHeight)
+                        .background(SETheme.colors.outlineVariant, SETheme.shapes.extraLarge)
             )
         },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SESpacing.extraLarge)
-                .padding(bottom = SESpacing.extraLarge),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = SESpacing.extraLarge)
+                    .padding(bottom = SESpacing.extraLarge),
             verticalArrangement = Arrangement.spacedBy(SESpacing.large),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
             ) {
-                SEText(title, modifier = Modifier.weight(1f), style = SETheme.typography.headlineSmall)
+                SEText(
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = SETheme.typography.headlineSmall,
+                )
                 SEIconButton(
                     painter = painterResource(R.drawable.se_ic_close),
                     contentDescription = stringResource(R.string.se_close),

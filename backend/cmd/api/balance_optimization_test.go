@@ -57,7 +57,15 @@ func fixtureNetBalances(t *testing.T, nets []int64) (*API, string, string) {
 		if left != 0 {
 			t.Fatal("unbalanced fixture")
 		}
-		body, err := json.Marshal(map[string]any{"description": "Fixture expense", "paidBy": ids[creditor], "amount": amount, "splitType": "exact", "participants": participants})
+		body, err := json.Marshal(
+			map[string]any{
+				"description":  "Fixture expense",
+				"paidBy":       ids[creditor],
+				"amount":       amount,
+				"splitType":    "exact",
+				"participants": participants,
+			},
+		)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -70,15 +78,25 @@ func TestOptimalPaymentAPIAndSettlementFlow(t *testing.T) {
 	api, token, path := fixtureNetBalances(t, []int64{8, 7, -5, -4, -3, -3})
 	for _, suffix := range []string{"", "?optimization=auto", "?optimization=exact"} {
 		r := decode[optimizedBalancesResponse](t, request(t, api, token, "GET", path+"/balances"+suffix, "", 200))
-		if len(r.SuggestedPayments) != 4 || !r.PaymentOptimization.Optimal || r.PaymentOptimization.Algorithm != "exact" || r.PaymentOptimization.ActiveMembers != 6 || r.Currency != "INR" {
+		if len(r.SuggestedPayments) != 4 || !r.PaymentOptimization.Optimal ||
+			r.PaymentOptimization.Algorithm != "exact" ||
+			r.PaymentOptimization.ActiveMembers != 6 ||
+			r.Currency != "INR" {
 			t.Fatalf("incorrect exact response: %+v", r)
 		}
 	}
-	greedy := decode[optimizedBalancesResponse](t, request(t, api, token, "GET", path+"/balances?optimization=greedy", "", 200))
-	if len(greedy.SuggestedPayments) != 5 || greedy.PaymentOptimization.Optimal || greedy.PaymentOptimization.Reason != "not_requested" {
+	greedy := decode[optimizedBalancesResponse](
+		t,
+		request(t, api, token, "GET", path+"/balances?optimization=greedy", "", 200),
+	)
+	if len(greedy.SuggestedPayments) != 5 || greedy.PaymentOptimization.Optimal ||
+		greedy.PaymentOptimization.Reason != "not_requested" {
 		t.Fatalf("incorrect greedy response: %+v", greedy)
 	}
-	optimal := decode[optimizedBalancesResponse](t, request(t, api, token, "GET", path+"/balances?optimization=exact", "", 200))
+	optimal := decode[optimizedBalancesResponse](
+		t,
+		request(t, api, token, "GET", path+"/balances?optimization=exact", "", 200),
+	)
 	for _, p := range optimal.SuggestedPayments {
 		body, err := json.Marshal(p)
 		if err != nil {
@@ -86,8 +104,13 @@ func TestOptimalPaymentAPIAndSettlementFlow(t *testing.T) {
 		}
 		request(t, api, token, "POST", path+"/settlements", string(body), 201)
 	}
-	settled := decode[optimizedBalancesResponse](t, request(t, api, token, "GET", path+"/balances?optimization=exact", "", 200))
-	if settled.SuggestedPayments == nil || len(settled.SuggestedPayments) != 0 || !settled.PaymentOptimization.Optimal || settled.PaymentOptimization.ActiveMembers != 0 {
+	settled := decode[optimizedBalancesResponse](
+		t,
+		request(t, api, token, "GET", path+"/balances?optimization=exact", "", 200),
+	)
+	if settled.SuggestedPayments == nil || len(settled.SuggestedPayments) != 0 ||
+		!settled.PaymentOptimization.Optimal ||
+		settled.PaymentOptimization.ActiveMembers != 0 {
 		t.Fatalf("settled response is not certified: %+v", settled)
 	}
 	for _, b := range settled.Balances {
@@ -104,7 +127,8 @@ func TestOptimizationLimitAPI(t *testing.T) {
 	}
 	api, token, path := fixtureNetBalances(t, nets)
 	fallback := decode[optimizedBalancesResponse](t, request(t, api, token, "GET", path+"/balances", "", 200))
-	if fallback.PaymentOptimization.Optimal || fallback.PaymentOptimization.Reason != "member_limit" || len(fallback.SuggestedPayments) == 0 {
+	if fallback.PaymentOptimization.Optimal || fallback.PaymentOptimization.Reason != "member_limit" ||
+		len(fallback.SuggestedPayments) == 0 {
 		t.Fatalf("fallback missing metadata: %+v", fallback)
 	}
 	res := request(t, api, token, "GET", path+"/balances?optimization=exact", "", 422)
@@ -115,7 +139,8 @@ func TestOptimizationLimitAPI(t *testing.T) {
 }
 
 func TestOptimizationQueryValidation(t *testing.T) {
-	for _, query := range []string{"optimization=", "optimization=unknown", "optimization=exact&optimization=greedy", "optimization=%zz"} {
+	for _, query := range []string{"optimization=", "optimization=unknown",
+		"optimization=exact&optimization=greedy", "optimization=%zz"} {
 		req := httptest.NewRequest("GET", "/?"+query, nil)
 		req.SetPathValue("id", "1")
 		res := httptest.NewRecorder()

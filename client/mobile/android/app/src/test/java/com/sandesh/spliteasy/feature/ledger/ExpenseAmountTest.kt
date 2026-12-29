@@ -1,10 +1,10 @@
 package com.sandesh.spliteasy.feature.ledger
 
 import com.sandesh.spliteasy.data.remote.dto.ExpenseParticipant
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.util.Locale
 
 class ExpenseAmountTest {
     @Test

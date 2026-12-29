@@ -9,9 +9,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -32,10 +32,18 @@ class AccountScreenTest {
         var signOuts = 0
         compose.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale = 2f)
+            ) {
                 SETheme(darkTheme = true) {
                     AccountScreen(
-                        user = UserDTO(1, "Morgan Avery", "morgan.avery@example.test", "2025-04-17T12:00:00Z"),
+                        user =
+                            UserDTO(
+                                1,
+                                "Morgan Avery",
+                                "morgan.avery@example.test",
+                                "2025-04-17T12:00:00Z",
+                            ),
                         isSigningOut = false,
                         isRefreshing = false,
                         profileRefreshFailed = false,
@@ -67,7 +75,8 @@ class AccountScreenTest {
         compose.setContent {
             SETheme {
                 AccountScreen(
-                    user = UserDTO(1, "Morgan Avery", "morgan@example.test", "2025-04-17T12:00:00Z"),
+                    user =
+                        UserDTO(1, "Morgan Avery", "morgan@example.test", "2025-04-17T12:00:00Z"),
                     isSigningOut = false,
                     isRefreshing = false,
                     profileRefreshFailed = false,
@@ -80,15 +89,26 @@ class AccountScreenTest {
         compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
         compose.waitUntil { refreshes == 1 }
     }
-    @Test fun avatarOpensEditorWithoutAnEditButtonAndShortcutsWork() {
+
+    @Test
+    fun avatarOpensEditorWithoutAnEditButtonAndShortcutsWork() {
         var edits = 0
         var groups = 0
         var activity = 0
         compose.setContent {
             SETheme(darkTheme = false) {
-                AccountScreen(UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
-                    false, false, false, false, {}, {},
-                    onEditAvatar = { edits++ }, onViewGroups = { groups++ }, onViewActivity = { activity++ })
+                AccountScreen(
+                    UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
+                    false,
+                    false,
+                    false,
+                    false,
+                    {},
+                    {},
+                    onEditAvatar = { edits++ },
+                    onViewGroups = { groups++ },
+                    onViewActivity = { activity++ },
+                )
             }
         }
         saveAvatarScreenshot(compose, "profile-reference.png")
@@ -96,7 +116,10 @@ class AccountScreenTest {
         compose.onNodeWithContentDescription("Edit avatar").performClick()
         compose.onNodeWithText("Groups").performScrollTo().performClick()
         compose.onNodeWithText("Activity").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(1, edits); assertEquals(1, groups); assertEquals(1, activity) }
+        compose.runOnIdle {
+            assertEquals(1, edits)
+            assertEquals(1, groups)
+            assertEquals(1, activity)
+        }
     }
-
 }

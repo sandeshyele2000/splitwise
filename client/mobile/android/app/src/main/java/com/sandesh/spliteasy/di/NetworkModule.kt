@@ -39,11 +39,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(
-                json.asConverterFactory(
-                    "application/json".toMediaType(),
-                ),
-            )
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
     }
 
@@ -55,29 +51,30 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(
-        authRepository: Provider<AuthRepository>,
-    ): OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(
-            SessionInterceptor(
-                apiBaseUrl = BuildConfig.API_BASE_URL.toHttpUrl(),
-                currentToken = { authRepository.get().session.value?.token },
-                invalidateSession = { token, notify -> authRepository.get().invalidateSession(token, notify) },
-            ),
-        )
-        .build()
+    fun provideOkHttpClient(authRepository: Provider<AuthRepository>): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor(
+                SessionInterceptor(
+                    apiBaseUrl = BuildConfig.API_BASE_URL.toHttpUrl(),
+                    currentToken = { authRepository.get().session.value?.token },
+                    invalidateSession = { token, notify ->
+                        authRepository.get().invalidateSession(token, notify)
+                    },
+                )
+            )
+            .build()
 
     @Provides
     @Singleton
     fun provideGroupsApi(retrofit: Retrofit): GroupsApi {
-        return retrofit
-            .create(GroupsApi::class.java)
+        return retrofit.create(GroupsApi::class.java)
     }
 
     @Provides
     @Singleton
     fun provideTransactionsApi(retrofit: Retrofit): TransactionsApi =
         retrofit.create(TransactionsApi::class.java)
+
     @Provides
     @Singleton
     fun provideSocialApi(retrofit: Retrofit): SocialApi = retrofit.create(SocialApi::class.java)

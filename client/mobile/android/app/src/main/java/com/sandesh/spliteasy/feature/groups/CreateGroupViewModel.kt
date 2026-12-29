@@ -19,7 +19,13 @@ import kotlinx.serialization.json.Json
 private const val MAX_GROUP_NAME_LENGTH = 100
 
 enum class GroupCurrency {
-    INR, USD, EUR, GBP, CAD, AUD, JPY
+    INR,
+    USD,
+    EUR,
+    GBP,
+    CAD,
+    AUD,
+    JPY,
 }
 
 data class CreateGroupUiState(
@@ -45,23 +51,29 @@ data class CreateGroupUiState(
 }
 
 @HiltViewModel
-class CreateGroupViewModel @Inject constructor(
+class CreateGroupViewModel
+@Inject
+constructor(
     private val groupsRepository: GroupsRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(
-        CreateGroupUiState(
-            selectedFriends = savedStateHandle.get<LongArray>("selected_friends")?.toSet() ?: emptySet(),
-            name = savedStateHandle[NAME] ?: "",
-            currency = GroupCurrency.entries.firstOrNull {
-                it.name == savedStateHandle.get<String>(CURRENCY)
-            } ?: GroupCurrency.INR,
-            createdGroup = savedStateHandle.get<String>(CREATED_GROUP)?.let {
-                Json.decodeFromString<GroupDTO>(it)
-            },
-            createRequested = savedStateHandle[REQUESTED] ?: false,
-        ),
-    )
+    private val _uiState =
+        MutableStateFlow(
+            CreateGroupUiState(
+                selectedFriends =
+                    savedStateHandle.get<LongArray>("selected_friends")?.toSet() ?: emptySet(),
+                name = savedStateHandle[NAME] ?: "",
+                currency =
+                    GroupCurrency.entries.firstOrNull {
+                        it.name == savedStateHandle.get<String>(CURRENCY)
+                    } ?: GroupCurrency.INR,
+                createdGroup =
+                    savedStateHandle.get<String>(CREATED_GROUP)?.let {
+                        Json.decodeFromString<GroupDTO>(it)
+                    },
+                createRequested = savedStateHandle[REQUESTED] ?: false,
+            )
+        )
     val uiState = _uiState.asStateFlow()
 
     private var requestedFriendsRevision: Int? = null
@@ -80,17 +92,23 @@ class CreateGroupViewModel @Inject constructor(
             try {
                 val previous = if (more) _uiState.value.friends else emptyList()
                 val page = groupsRepository.friends(previous.size)
-                _uiState.update { it.copy(friends = previous + page, moreFriends = page.size == 100) }
-            } catch (error: CancellationException) { throw error }
-            catch (_: Exception) { _uiState.update { it.copy(friendsFailed = true) } }
-            finally {
+                _uiState.update {
+                    it.copy(friends = previous + page, moreFriends = page.size == 100)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _uiState.update { it.copy(friendsFailed = true) }
+            } finally {
                 if (isActive) {
                     _uiState.update { it.copy(friendsLoading = false) }
-                    if (requestedFriendsRevision != desiredFriendsRevision) ensureFriendsLoaded(desiredFriendsRevision)
+                    if (requestedFriendsRevision != desiredFriendsRevision)
+                        ensureFriendsLoaded(desiredFriendsRevision)
                 }
             }
         }
     }
+
     fun toggleFriend(id: Long) {
         if (_uiState.value.isSaving) return
         val selected = _uiState.value.selectedFriends.toMutableSet()
@@ -122,7 +140,12 @@ class CreateGroupViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val group = groupsRepository.createGroups(input.name, input.currency.name, input.selectedFriends.toList())
+                val group =
+                    groupsRepository.createGroups(
+                        input.name,
+                        input.currency.name,
+                        input.selectedFriends.toList(),
+                    )
                 // Restore a confirmed response without sending another POST after recreation.
                 savedStateHandle[CREATED_GROUP] = Json.encodeToString(group)
                 _uiState.update { it.copy(createdGroup = group) }

@@ -1,25 +1,25 @@
 package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.unit.Dp
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.rememberSEHapticFeedback
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SEOpacity
 import com.spliteasy.designsystem.theme.SEDimensions
+import com.spliteasy.designsystem.theme.SEOpacity
+import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
 @Composable
@@ -45,7 +45,8 @@ fun SEIconButton(
     size: Dp = SEDimensions.touchTarget,
     iconSize: Dp = SEDimensions.icon,
     outlined: Boolean = true,
-    containerColor: Color = if (outlined || elevated) SETheme.colors.surfaceContainerLowest else Color.Transparent,
+    containerColor: Color =
+        if (outlined || elevated) SETheme.colors.surfaceContainerLowest else Color.Transparent,
     contentColor: Color = SETheme.colors.onSurface,
     edgeColor: Color = SETheme.colors.outlineVariant,
 ) {
@@ -69,8 +70,8 @@ fun SEIconButton(
             painter,
             contentDescription,
             size = iconSize,
-            tint = if (enabled) contentColor
-                else contentColor.copy(alpha = SEOpacity.disabledContent),
+            tint =
+                if (enabled) contentColor else contentColor.copy(alpha = SEOpacity.disabledContent),
         )
     }
 }

@@ -12,9 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.spliteasy.designsystem.theme.SETheme
-import com.sandesh.spliteasy.R
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sandesh.spliteasy.R
+import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -22,11 +22,9 @@ import org.junit.Test
 class MascotScreensTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test
-    fun welcomeActionRemainsReachableOnSmallScreen() = welcome(dark = false, fontScale = 1f)
+    @Test fun welcomeActionRemainsReachableOnSmallScreen() = welcome(dark = false, fontScale = 1f)
 
-    @Test
-    fun darkWelcomeRemainsUsableWithLargeText() = welcome(dark = true, fontScale = 2f)
+    @Test fun darkWelcomeRemainsUsableWithLargeText() = welcome(dark = true, fontScale = 2f)
 
     private fun welcome(dark: Boolean, fontScale: Float) {
         var continued = 0
@@ -40,7 +38,15 @@ class MascotScreensTest {
                 }
             }
         }
-        compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.get_started)).performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText(
+                InstrumentationRegistry.getInstrumentation()
+                    .targetContext
+                    .getString(R.string.get_started)
+            )
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertEquals(1, continued) }
     }
 }

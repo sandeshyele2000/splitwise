@@ -24,11 +24,13 @@ func expenseIdempotencyKey(req *http.Request) (string, error) {
 		return "", nil
 	}
 	if len(values) != 1 || len(values[0]) == 0 || len(values[0]) > 128 {
-		return "", problem(http.StatusBadRequest, "Provide one Idempotency-Key containing 1 to 128 letters, digits, hyphens or underscores")
+		return "", problem(http.StatusBadRequest, ("Provide one Idempotency-Key containing 1 to 128 letters, digits, " +
+			"hyphens or underscores"))
 	}
 	for _, c := range values[0] {
 		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
-			return "", problem(http.StatusBadRequest, "Idempotency-Key may contain only letters, digits, hyphens or underscores")
+			return "", problem(http.StatusBadRequest, ("Idempotency-Key may contain only letters, digits, hyphens or " +
+				"underscores"))
 		}
 	}
 	return values[0], nil

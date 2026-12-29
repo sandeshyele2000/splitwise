@@ -35,7 +35,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,15 +67,24 @@ class HistoryFlowTest {
         assertEquals(7L, vm.uiState.value.userId)
         assertEquals(20, api.requests.single().limit)
         assertNull(api.requests.single().cursor)
-        assertEquals(activityDayBounds(vm.uiState.value.selectedDate, ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.single().from)
+        assertEquals(
+            activityDayBounds(vm.uiState.value.selectedDate, ZoneId.of(vm.uiState.value.zoneId))
+                .first,
+            api.requests.single().from,
+        )
     }
 
     @Test
     fun paginationDeduplicatesByTypeAndIdAndPreventsConcurrentRequests() {
         val pending = CompletableDeferred<TransactionPageDTO>()
-        api.respond = { if (it.cursor == null) page(listOf(expense(1)), "page-two") else pending.await() }
+        api.respond = {
+            if (it.cursor == null) page(listOf(expense(1)), "page-two") else pending.await()
+        }
         val vm = viewModel()
-        compose.runOnIdle { vm.loadMore(); vm.loadMore() }
+        compose.runOnIdle {
+            vm.loadMore()
+            vm.loadMore()
+        }
         assertEquals(2, api.requests.size)
         compose.runOnIdle { pending.complete(page(listOf(expense(1), settlement(1)))) }
         compose.waitUntil(5_000) { !vm.uiState.value.isLoadingMore }
@@ -91,8 +99,7 @@ class HistoryFlowTest {
         var fail = true
         api.respond = {
             if (it.cursor == null) page(listOf(expense(1)), "next")
-            else if (fail) throw IOException("Offline")
-            else page(listOf(expense(2)))
+            else if (fail) throw IOException("Offline") else page(listOf(expense(2)))
         }
         val vm = viewModel()
         compose.runOnIdle { vm.loadMore() }
@@ -118,7 +125,8 @@ class HistoryFlowTest {
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(HistoryFilter.Settlements, vm.uiState.value.filter)
         assertEquals(listOf(settlement(1)), vm.uiState.value.transactions)
-        val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        val restored =
+            viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
         assertEquals(HistoryFilter.Settlements, restored.uiState.value.filter)
         assertEquals("settlement", api.requests.last().type)
     }
@@ -143,7 +151,9 @@ class HistoryFlowTest {
         val pending = CompletableDeferred<TransactionPageDTO>()
         val day = LocalDate.of(2026, 12, 23)
         val initialFrom = activityDayBounds(day, ZoneId.systemDefault()).first
-        api.respond = { if (it.from == initialFrom) pending.await() else page(listOf(settlement(2))) }
+        api.respond = {
+            if (it.from == initialFrom) pending.await() else page(listOf(settlement(2)))
+        }
         val saved = SavedStateHandle(mapOf("activity_date" to day.toString()))
         val vm = viewModel(saved, awaitLoaded = false)
         compose.runOnIdle {
@@ -167,11 +177,15 @@ class HistoryFlowTest {
         compose.runOnIdle { vm.applyFilters(HistoryFilter.Expenses, start, end) }
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(end, vm.uiState.value.selectedDate)
-        assertEquals(activityDayBounds(end, ZoneId.of(vm.uiState.value.zoneId)).first, api.requests.last().from)
+        assertEquals(
+            activityDayBounds(end, ZoneId.of(vm.uiState.value.zoneId)).first,
+            api.requests.last().from,
+        )
         val requests = api.requests.size
         compose.runOnIdle { vm.onDateSelected(end.plusDays(1)) }
         assertEquals(requests, api.requests.size)
-        val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        val restored =
+            viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
         assertEquals(start, restored.uiState.value.rangeStart)
         assertEquals(end, restored.uiState.value.rangeEnd)
         assertEquals(end, restored.uiState.value.selectedDate)
@@ -185,7 +199,15 @@ class HistoryFlowTest {
         val vm = viewModel(SavedStateHandle(mapOf("activity_date" to date.toString())))
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
-            SETheme { ActivityScreen(state, vm::onDateSelected, vm::applyFilters, vm::refresh, vm::loadMore) }
+            SETheme {
+                ActivityScreen(
+                    state,
+                    vm::onDateSelected,
+                    vm::applyFilters,
+                    vm::refresh,
+                    vm::loadMore,
+                )
+            }
         }
         compose.onNodeWithContentDescription("Month view").assertExists()
         compose.onNodeWithContentDescription("Week view").assertDoesNotExist()
@@ -193,7 +215,8 @@ class HistoryFlowTest {
         compose.onNodeWithContentDescription("Next week").performClick()
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
         assertEquals(date.plusWeeks(1), vm.uiState.value.selectedDate)
-        val expected = activityDayBounds(date.plusWeeks(1), ZoneId.of(vm.uiState.value.zoneId)).first
+        val expected =
+            activityDayBounds(date.plusWeeks(1), ZoneId.of(vm.uiState.value.zoneId)).first
         compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
         assertEquals(2, api.requests.size)
     }
@@ -205,7 +228,14 @@ class HistoryFlowTest {
             val state by vm.uiState.collectAsStateWithLifecycle()
             SETheme {
                 SEScaffold { padding ->
-                    ActivityScreen(state, vm::onDateSelected, vm::applyFilters, vm::refresh, vm::loadMore, Modifier.padding(padding))
+                    ActivityScreen(
+                        state,
+                        vm::onDateSelected,
+                        vm::applyFilters,
+                        vm::refresh,
+                        vm::loadMore,
+                        Modifier.padding(padding),
+                    )
                 }
             }
         }
@@ -220,7 +250,12 @@ class HistoryFlowTest {
         compose.onNodeWithText("No activity on this day").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
         compose.onNodeWithContentDescription("Month view").performScrollTo()
-        compose.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeDown() }
+        compose
+            .onNode(
+                hasScrollAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
+            .performTouchInput { swipeDown() }
         compose.waitUntil { api.requests.size == 3 }
         assertEquals(listOf(null, "expense", "expense"), api.requests.map { it.type })
     }
@@ -231,8 +266,15 @@ class HistoryFlowTest {
             SETheme {
                 SEScaffold { padding ->
                     ActivityScreen(
-                        HistoryUiState(userId = 7, transactions = listOf(expense(1), settlement(1))),
-                        {}, { _, _, _ -> }, {}, {}, Modifier.padding(padding),
+                        HistoryUiState(
+                            userId = 7,
+                            transactions = listOf(expense(1), settlement(1)),
+                        ),
+                        {},
+                        { _, _, _ -> },
+                        {},
+                        {},
+                        Modifier.padding(padding),
                     )
                 }
             }
@@ -240,7 +282,11 @@ class HistoryFlowTest {
         compose.onNodeWithText("Lunch").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Expense total").assertIsDisplayed()
         compose.onNodeWithText("Your share: $61.72").assertIsDisplayed()
-        compose.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        compose
+            .onNode(
+                hasScrollAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
             .performScrollToNode(hasText("You paid Alex"))
         compose.onNodeWithText("You paid Alex").assertIsDisplayed()
         compose.onNodeWithText("$15.00").assertIsDisplayed()
@@ -248,13 +294,26 @@ class HistoryFlowTest {
 
     @Test
     fun incomingSettlementNamesTheSenderAndRefreshIsDisabledWhileLoading() {
-        val incoming = settlement(2).copy(payer = TransactionPersonDTO(8, "Alex"), payee = TransactionPersonDTO(7, "Viewer"))
+        val incoming =
+            settlement(2)
+                .copy(
+                    payer = TransactionPersonDTO(8, "Alex"),
+                    payee = TransactionPersonDTO(7, "Viewer"),
+                )
         compose.setContent {
             SETheme {
                 SEScaffold { padding ->
                     ActivityScreen(
-                        HistoryUiState(userId = 7, transactions = listOf(incoming), isLoading = true),
-                        {}, { _, _, _ -> }, {}, {}, Modifier.padding(padding),
+                        HistoryUiState(
+                            userId = 7,
+                            transactions = listOf(incoming),
+                            isLoading = true,
+                        ),
+                        {},
+                        { _, _, _ -> },
+                        {},
+                        {},
+                        Modifier.padding(padding),
                     )
                 }
             }
@@ -263,7 +322,10 @@ class HistoryFlowTest {
         compose.onNodeWithText("Alex paid you").performScrollTo().assertIsDisplayed()
     }
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle(), awaitLoaded: Boolean = true): HistoryViewModel {
+    private fun viewModel(
+        saved: SavedStateHandle = SavedStateHandle(),
+        awaitLoaded: Boolean = true,
+    ): HistoryViewModel {
         lateinit var vm: HistoryViewModel
         compose.runOnIdle {
             vm = HistoryViewModel(repository, saved)
@@ -273,25 +335,57 @@ class HistoryFlowTest {
         return vm
     }
 
-    private fun expense(id: Long) = TransactionDTO(
-        id, TransactionType.Expense, 1, "Weekend", "USD", 12345,
-        TransactionPersonDTO(7, "Viewer"), "2026-12-23T10:00:00Z", "Lunch", 6172,
+    private fun expense(id: Long) =
+        TransactionDTO(
+            id,
+            TransactionType.Expense,
+            1,
+            "Weekend",
+            "USD",
+            12345,
+            TransactionPersonDTO(7, "Viewer"),
+            "2026-12-23T10:00:00Z",
+            "Lunch",
+            6172,
+        )
+
+    private fun settlement(id: Long) =
+        TransactionDTO(
+            id,
+            TransactionType.Settlement,
+            1,
+            "Weekend",
+            "USD",
+            1500,
+            TransactionPersonDTO(7, "Viewer"),
+            "2026-12-23T10:00:00Z",
+            payee = TransactionPersonDTO(8, "Alex"),
+        )
+
+    private fun page(items: List<TransactionDTO> = emptyList(), next: String? = null) =
+        TransactionPageDTO(7, items, next)
+
+    private data class HistoryRequest(
+        val limit: Int,
+        val cursor: String?,
+        val type: String?,
+        val from: String?,
+        val to: String?,
     )
-
-    private fun settlement(id: Long) = TransactionDTO(
-        id, TransactionType.Settlement, 1, "Weekend", "USD", 1500,
-        TransactionPersonDTO(7, "Viewer"), "2026-12-23T10:00:00Z",
-        payee = TransactionPersonDTO(8, "Alex"),
-    )
-
-    private fun page(items: List<TransactionDTO> = emptyList(), next: String? = null) = TransactionPageDTO(7, items, next)
-
-    private data class HistoryRequest(val limit: Int, val cursor: String?, val type: String?, val from: String?, val to: String?)
 
     private class FakeTransactionsApi : TransactionsApi {
         val requests = mutableListOf<HistoryRequest>()
-        var respond: suspend (HistoryRequest) -> TransactionPageDTO = { TransactionPageDTO(7, emptyList(), null) }
-        override suspend fun getTransactions(limit: Int, cursor: String?, type: String?, from: String?, to: String?): TransactionPageDTO {
+        var respond: suspend (HistoryRequest) -> TransactionPageDTO = {
+            TransactionPageDTO(7, emptyList(), null)
+        }
+
+        override suspend fun getTransactions(
+            limit: Int,
+            cursor: String?,
+            type: String?,
+            from: String?,
+            to: String?,
+        ): TransactionPageDTO {
             val request = HistoryRequest(limit, cursor, type, from, to)
             requests += request
             return respond(request)

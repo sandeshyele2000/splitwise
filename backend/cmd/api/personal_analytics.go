@@ -48,7 +48,12 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		httputil.WriteError(res, http.StatusBadRequest, err.Error())
 		return
 	}
-	result := personalAnalytics{UserID: currentUser(req), From: query.from.Format("2006-01-02"), To: query.to.Format("2006-01-02"), Currencies: []currencyAnalytics{}}
+	result := personalAnalytics{
+		UserID:     currentUser(req),
+		From:       query.from.Format("2006-01-02"),
+		To:         query.to.Format("2006-01-02"),
+		Currencies: []currencyAnalytics{},
+	}
 	// A single read snapshot keeps totals, category bars, calendar and balances consistent.
 	err = api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
 		var groups []struct {
@@ -58,14 +63,23 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		memberGroups := func() *gorm.DB {
 			return tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", result.UserID)
 		}
-		if err := tx.Table("groups").Select("id,currency").Where("id IN (?)", memberGroups()).Order("id").Scan(&groups).Error; err != nil {
+		if err := tx.Table("groups").Select("id,currency").Where("id IN (?)", memberGroups()).Order("id").
+			Scan(&groups).Error; err != nil {
 			return err
 		}
 		summaries := map[string]*currencyAnalytics{}
 		net := map[uint]string{}
 		for _, g := range groups {
 			if summaries[g.Currency] == nil {
-				summaries[g.Currency] = &currencyAnalytics{Currency: g.Currency, TotalSpent: "0", PeriodSpent: "0", Receivable: "0", Owed: "0", SpendingByCategory: []personalCategory{}, SpendingByDay: []personalDay{}}
+				summaries[g.Currency] = &currencyAnalytics{
+					Currency:           g.Currency,
+					TotalSpent:         "0",
+					PeriodSpent:        "0",
+					Receivable:         "0",
+					Owed:               "0",
+					SpendingByCategory: []personalCategory{},
+					SpendingByDay:      []personalDay{},
+				}
 			}
 			summaries[g.Currency].Groups++
 			net[g.ID] = "0"
@@ -84,7 +98,9 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 				GroupID uint
 				Amount  string
 			}
-			if err := tx.Table(source.table).Select("group_id,SUM("+source.amount+")::text AS amount").Where(source.actor+" = ?", result.UserID).Where("group_id IN (?)", memberGroups()).Group("group_id").Scan(&rows).Error; err != nil {
+			if err := tx.Table(source.table).Select("group_id,SUM("+source.amount+")::text AS amount").
+				Where(source.actor+" = ?", result.UserID).Where("group_id IN (?)", memberGroups()).
+				Group("group_id").Scan(&rows).Error; err != nil {
 				return err
 			}
 			for _, row := range rows {
@@ -96,13 +112,18 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 			}
 		}
 		shares := func() *gorm.DB {
-			return tx.Table("expense_shares AS s").Joins("JOIN expenses AS e ON e.id=s.expense_id").Joins("JOIN groups AS g ON g.id=e.group_id").Where("s.user_id = ?", result.UserID).Where("g.id IN (?)", memberGroups())
+			return tx.Table("expense_shares AS s").
+				Joins("JOIN expenses AS e ON e.id=s.expense_id").
+				Joins("JOIN groups AS g ON g.id=e.group_id").
+				Where("s.user_id = ?", result.UserID).
+				Where("g.id IN (?)", memberGroups())
 		}
 		var allocated []struct {
 			GroupID          uint
 			Currency, Amount string
 		}
-		if err := shares().Select("g.id AS group_id,g.currency,SUM(s.amount)::text AS amount").Group("g.id,g.currency").Scan(&allocated).Error; err != nil {
+		if err := shares().Select("g.id AS group_id,g.currency,SUM(s.amount)::text AS amount").
+			Group("g.id,g.currency").Scan(&allocated).Error; err != nil {
 			return err
 		}
 		for _, row := range allocated {
@@ -122,7 +143,8 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		period := func() *gorm.DB {
 			return shares().Where("e.expense_date >= ? AND e.expense_date < ?", result.From, result.To)
 		}
-		if err := period().Select("g.currency,e.category,SUM(s.amount)::text AS amount").Group("g.currency,e.category").Order("g.currency,e.category").Scan(&categories).Error; err != nil {
+		if err := period().Select("g.currency,e.category,SUM(s.amount)::text AS amount").
+			Group("g.currency,e.category").Order("g.currency,e.category").Scan(&categories).Error; err != nil {
 			return err
 		}
 		for _, row := range categories {
@@ -134,7 +156,9 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 			Currency, Day, Amount string
 			ExpenseCount          int64
 		}
-		if err := period().Select("g.currency,to_char(e.expense_date,'YYYY-MM-DD') AS day,SUM(s.amount)::text AS amount,COUNT(*) AS expense_count").Group("g.currency,e.expense_date").Order("g.currency,e.expense_date").Scan(&days).Error; err != nil {
+		if err := period().Select(("g.currency,to_char(e.expense_date,'YYYY-MM-DD') AS day," +
+			"SUM(s.amount)::text AS amount,COUNT(*) AS expense_count")).Group("g.currency,e.expense_date").
+			Order("g.currency,e.expense_date").Scan(&days).Error; err != nil {
 			return err
 		}
 		for _, row := range days {
@@ -144,7 +168,10 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		for _, summary := range summaries {
 			result.Currencies = append(result.Currencies, *summary)
 		}
-		sort.Slice(result.Currencies, func(i, j int) bool { return result.Currencies[i].Currency < result.Currencies[j].Currency })
+		sort.Slice(
+			result.Currencies,
+			func(i, j int) bool { return result.Currencies[i].Currency < result.Currencies[j].Currency },
+		)
 		return nil
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {

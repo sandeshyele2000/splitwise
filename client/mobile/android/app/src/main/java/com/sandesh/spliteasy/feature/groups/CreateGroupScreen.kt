@@ -62,14 +62,12 @@ fun CreateGroupScreen(
         onBack = if (enabled) onCancel else null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(SESpacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(
-                SESpacing.itemGap,
-            ),
+            modifier =
+                Modifier.fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(SESpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             SEText(
                 text = stringResource(R.string.create_group_description),
@@ -83,16 +81,18 @@ fun CreateGroupScreen(
                 labelText = stringResource(R.string.group_name),
                 singleLine = true,
                 placeholder = { SEText(stringResource(R.string.group_name_placeholder)) },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { if (enabled) submit() }),
                 enabled = enabled,
                 isError = state.nameError,
-                supportingText = if (state.nameError) {
-                    { SEText(stringResource(R.string.group_name_error)) }
-                } else null,
+                supportingText =
+                    if (state.nameError) {
+                        { SEText(stringResource(R.string.group_name_error)) }
+                    } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -108,23 +108,52 @@ fun CreateGroupScreen(
                 color = SETheme.colors.onSurfaceVariant,
             )
 
-            SEText(stringResource(R.string.friends_select_optional), style = SETheme.typography.titleSmall)
-            if (state.selectedFriends.isNotEmpty()) SEText(stringResource(R.string.friends_selected_count, state.selectedFriends.size),
-                style = SETheme.typography.bodySmall, color = SETheme.colors.secondary)
+            SEText(
+                stringResource(R.string.friends_select_optional),
+                style = SETheme.typography.titleSmall,
+            )
+            if (state.selectedFriends.isNotEmpty())
+                SEText(
+                    stringResource(R.string.friends_selected_count, state.selectedFriends.size),
+                    style = SETheme.typography.bodySmall,
+                    color = SETheme.colors.secondary,
+                )
             if (state.friendsLoading) SEProgressIndicator()
-            if (state.friendsFailed) SEButton(stringResource(R.string.invite_retry), onLoadFriends, enabled = !state.friendsLoading, style = SEButtonStyle.Text)
-            if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed) SEText(stringResource(R.string.friends_empty), style = SETheme.typography.bodySmall)
+            if (state.friendsFailed)
+                SEButton(
+                    stringResource(R.string.invite_retry),
+                    onLoadFriends,
+                    enabled = !state.friendsLoading,
+                    style = SEButtonStyle.Text,
+                )
+            if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed)
+                SEText(stringResource(R.string.friends_empty), style = SETheme.typography.bodySmall)
             state.friends.forEach { friend ->
                 SECheckbox(
-                    checked = friend.id in state.selectedFriends, onCheckedChange = { onFriendToggle(friend.id) }, label = userLabel(friend.id, friend.name),
-                    enabled = enabled && (friend.id in state.selectedFriends || state.selectedFriends.size < 99),
+                    checked = friend.id in state.selectedFriends,
+                    onCheckedChange = { onFriendToggle(friend.id) },
+                    label = userLabel(friend.id, friend.name),
+                    enabled =
+                        enabled &&
+                            (friend.id in state.selectedFriends || state.selectedFriends.size < 99),
                     leadingContent = {
-                        SEAvatar(friend.avatar?.toConfig() ?: SEAvatarConfig(),
-                            Modifier.size(SETheme.dimensions.memberAvatar), null, framing = SEAvatarFraming.Head, showBackground = false)
+                        SEAvatar(
+                            friend.avatar?.toConfig() ?: SEAvatarConfig(),
+                            Modifier.size(SETheme.dimensions.memberAvatar),
+                            null,
+                            framing = SEAvatarFraming.Head,
+                            showBackground = false,
+                        )
                     },
                 )
             }
-            if (state.moreFriends) SEButton(stringResource(R.string.friends_more), onMoreFriends, enabled = !state.friendsLoading, style = SEButtonStyle.Text)
+            if (state.moreFriends)
+                SEButton(
+                    stringResource(R.string.friends_more),
+                    onMoreFriends,
+                    enabled = !state.friendsLoading,
+                    style = SEButtonStyle.Text,
+                )
 
             if (state.hasError) {
                 SEText(
@@ -134,13 +163,14 @@ fun CreateGroupScreen(
             }
 
             SEButton(
-                text = stringResource(
-                    if (state.isSaving) {
-                        R.string.creating_group
-                    } else {
-                        R.string.create_group
-                    },
-                ),
+                text =
+                    stringResource(
+                        if (state.isSaving) {
+                            R.string.creating_group
+                        } else {
+                            R.string.create_group
+                        }
+                    ),
                 onClick = submit,
                 loading = state.isSaving,
                 enabled = enabled,
@@ -148,7 +178,10 @@ fun CreateGroupScreen(
             )
 
             SEButton(
-                text = stringResource(if (state.hasError) R.string.back_to_groups else R.string.cancel),
+                text =
+                    stringResource(
+                        if (state.hasError) R.string.back_to_groups else R.string.cancel
+                    ),
                 onClick = onCancel,
                 enabled = enabled,
                 style = SEButtonStyle.Text,

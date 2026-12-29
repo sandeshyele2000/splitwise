@@ -21,10 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.res.painterResource
 import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.rememberSEHapticFeedback
@@ -64,12 +64,16 @@ fun <T> SESelect(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = SEDimensions.buttonHeight)
-                    .padding(horizontal = SESpacing.large, vertical = SESpacing.medium),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = SEDimensions.buttonHeight)
+                        .padding(horizontal = SESpacing.large, vertical = SESpacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
             ) {
-                val color = if (enabled) colors.onSurface else colors.onSurface.copy(SETheme.appearance.disabledContent)
+                val color =
+                    if (enabled) colors.onSurface
+                    else colors.onSurface.copy(SETheme.appearance.disabledContent)
                 leadingContent?.invoke(selected)
                 SEText(optionLabel(selected), modifier = Modifier.weight(1f), color = color)
                 SEIcon(painterResource(R.drawable.se_ic_expand), null, tint = color)
@@ -96,34 +100,41 @@ fun <T> SESelect(
                     val isSelected = option == selected
                     val shape = SETheme.shapes.small
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = SEDimensions.touchTarget)
-                            .clip(shape)
-                            .background(if (isSelected) SETheme.colors.secondaryContainer else SETheme.colors.surfaceContainerLow)
-                            .selectable(
-                                selected = isSelected,
-                                enabled = !closing,
-                                role = Role.RadioButton,
-                                onClick = {
-                                    if (!closing) {
-                                        closing = true
-                                        if (!isSelected) {
-                                            feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                            commitSelection = { currentOnSelected(option) }
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = SEDimensions.touchTarget)
+                                .clip(shape)
+                                .background(
+                                    if (isSelected) SETheme.colors.secondaryContainer
+                                    else SETheme.colors.surfaceContainerLow
+                                )
+                                .selectable(
+                                    selected = isSelected,
+                                    enabled = !closing,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        if (!closing) {
+                                            closing = true
+                                            if (!isSelected) {
+                                                feedback.performHapticFeedback(
+                                                    HapticFeedbackType.SegmentTick
+                                                )
+                                                commitSelection = { currentOnSelected(option) }
+                                            }
+                                            dismiss()
                                         }
-                                        dismiss()
-                                    }
-                                },
-                            )
-                            .padding(horizontal = SESpacing.large, vertical = SESpacing.small),
+                                    },
+                                )
+                                .padding(horizontal = SESpacing.large, vertical = SESpacing.small),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
                     ) {
                         leadingContent?.invoke(option)
                         SEText(
                             optionLabel(option),
-                            color = if (isSelected) SETheme.colors.onSecondaryContainer else SETheme.colors.onSurface,
+                            color =
+                                if (isSelected) SETheme.colors.onSecondaryContainer
+                                else SETheme.colors.onSurface,
                         )
                     }
                 }

@@ -10,8 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -42,9 +42,17 @@ fun ActivityScreen(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
-    val activeFilterCount = (if (state.filter == HistoryFilter.All) 0 else 1) + (if (state.rangeStart == null) 0 else 1)
-    val filterStatus = pluralStringResource(R.plurals.activity_active_filters, activeFilterCount, activeFilterCount)
-    LaunchedEffect(state.selectedDate, state.filter, state.rangeStart, state.rangeEnd) { listState.scrollToItem(0) }
+    val activeFilterCount =
+        (if (state.filter == HistoryFilter.All) 0 else 1) + (if (state.rangeStart == null) 0 else 1)
+    val filterStatus =
+        pluralStringResource(
+            R.plurals.activity_active_filters,
+            activeFilterCount,
+            activeFilterCount,
+        )
+    LaunchedEffect(state.selectedDate, state.filter, state.rangeStart, state.rangeEnd) {
+        listState.scrollToItem(0)
+    }
     SEScreen(
         modifier = modifier,
         isRefreshing = state.isLoading,
@@ -54,34 +62,49 @@ fun ActivityScreen(
         scrollToTop = rememberSEScrollToTopAction(listState),
         actions = {
             SEIconButton(
-                painterResource(R.drawable.ic_filter), stringResource(R.string.activity_filter),
-                { filtersOpen = true }, elevated = false, outlined = false,
+                painterResource(R.drawable.ic_filter),
+                stringResource(R.string.activity_filter),
+                { filtersOpen = true },
+                elevated = false,
+                outlined = false,
                 modifier = Modifier.semantics { stateDescription = filterStatus },
-                contentColor = if (state.filter != HistoryFilter.All || state.rangeStart != null) SETheme.colors.secondary else SETheme.colors.onSurface,
+                contentColor =
+                    if (state.filter != HistoryFilter.All || state.rangeStart != null)
+                        SETheme.colors.secondary
+                    else SETheme.colors.onSurface,
             )
         },
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = SESpacing.screenPadding, top = SESpacing.small, end = SESpacing.screenPadding,
-                bottom = SETheme.dimensions.touchTarget + SESpacing.huge,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = SESpacing.screenPadding,
+                    top = SESpacing.small,
+                    end = SESpacing.screenPadding,
+                    bottom = SETheme.dimensions.touchTarget + SESpacing.huge,
+                ),
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             item(key = "calendar") {
                 SECalendar(
-                    selectedDate = state.selectedDate, onDateSelected = onDateSelected,
-                    expanded = expanded, onExpandedChange = { expanded = it },
-                    minDate = state.rangeStart, maxDate = state.rangeEnd,
+                    selectedDate = state.selectedDate,
+                    onDateSelected = onDateSelected,
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                    minDate = state.rangeStart,
+                    maxDate = state.rangeEnd,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
             if (state.hasError || state.loadMoreFailed) {
                 item(key = "load-status") {
-                    SEText(stringResource(R.string.history_pull_to_refresh), color = SETheme.colors.onSurfaceVariant)
+                    SEText(
+                        stringResource(R.string.history_pull_to_refresh),
+                        color = SETheme.colors.onSurfaceVariant,
+                    )
                 }
             }
             if (!state.isLoading && !state.hasError && state.transactions.isEmpty()) {
@@ -90,7 +113,12 @@ fun ActivityScreen(
             items(state.transactions, key = { it.key }) { transaction ->
                 TransactionCard(transaction, state.userId, state.zoneId)
             }
-            if (state.nextCursor != null && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
+            if (
+                state.nextCursor != null &&
+                    !state.isLoading &&
+                    !state.hasError &&
+                    !state.loadMoreFailed
+            ) {
                 item(key = "pagination") { HistoryPagination(state.isLoadingMore, onLoadMore) }
             }
         }
@@ -117,26 +145,46 @@ private fun TransactionCard(transaction: TransactionDTO, viewerId: Long?, zoneId
                 tint = SETheme.colors.primary,
             )
             SEText(
-                stringResource(if (expense) R.string.history_expense else R.string.history_settlement),
+                stringResource(
+                    if (expense) R.string.history_expense else R.string.history_settlement
+                ),
                 style = SETheme.typography.labelLarge,
                 color = SETheme.colors.primary,
             )
         }
-        SEText(transaction.groupName, style = SETheme.typography.titleSmall, color = SETheme.colors.onSurfaceVariant)
+        SEText(
+            transaction.groupName,
+            style = SETheme.typography.titleSmall,
+            color = SETheme.colors.onSurfaceVariant,
+        )
         SEText(transactionTitle(transaction, viewerId), style = SETheme.typography.titleLarge)
-        SEText(formatMoney(transaction.amount, transaction.currency, locale), style = SETheme.typography.headlineSmall)
+        SEText(
+            formatMoney(transaction.amount, transaction.currency, locale),
+            style = SETheme.typography.headlineSmall,
+        )
         if (expense) {
-            SEText(stringResource(R.string.history_expense_total), style = SETheme.typography.labelMedium)
+            SEText(
+                stringResource(R.string.history_expense_total),
+                style = SETheme.typography.labelMedium,
+            )
             SEText(
                 if (transaction.payer.id == viewerId) stringResource(R.string.history_you_paid)
-                else stringResource(R.string.history_paid_by, transaction.payer.name),
+                else stringResource(R.string.history_paid_by, transaction.payer.name)
             )
             transaction.yourShare?.let { share ->
-                SEText(stringResource(R.string.history_your_share, formatMoney(share, transaction.currency, locale)))
+                SEText(
+                    stringResource(
+                        R.string.history_your_share,
+                        formatMoney(share, transaction.currency, locale),
+                    )
+                )
             }
         }
         SEText(
-            stringResource(R.string.history_added_at, formatTransactionDate(transaction.createdAt, locale, zoneId)),
+            stringResource(
+                R.string.history_added_at,
+                formatTransactionDate(transaction.createdAt, locale, zoneId),
+            ),
             style = SETheme.typography.bodySmall,
             color = SETheme.colors.onSurfaceVariant,
         )
@@ -156,16 +204,20 @@ private fun transactionTitle(transaction: TransactionDTO, viewerId: Long?): Stri
     }
 }
 
-private fun formatTransactionDate(value: String, locale: Locale, zoneId: String): String = runCatching {
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale).format(Instant.parse(value).atZone(ZoneId.of(zoneId)))
-}.getOrDefault(value)
+private fun formatTransactionDate(value: String, locale: Locale, zoneId: String): String =
+    runCatching {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .format(Instant.parse(value).atZone(ZoneId.of(zoneId)))
+    }
+    .getOrDefault(value)
 
 @Composable
 private fun HistoryEmpty() {
     SECard(Modifier.fillMaxWidth()) {
         SEIllustration(
-            painterResource(R.drawable.mascot_empty_history), contentDescription = null,
+            painterResource(R.drawable.mascot_empty_history),
+            contentDescription = null,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         SEText(

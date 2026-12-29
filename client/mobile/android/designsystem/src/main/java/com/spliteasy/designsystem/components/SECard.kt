@@ -33,10 +33,9 @@ fun SECard(
         )
     }
     if (onClick == null) {
-        Column(
-            modifier = modifier
-                .background(SETheme.colors.surfaceContainerLowest, shape),
-        ) { body() }
+        Column(modifier = modifier.background(SETheme.colors.surfaceContainerLowest, shape)) {
+            body()
+        }
     } else {
         SEPressable(
             onClick = {
@@ -46,7 +45,9 @@ fun SECard(
                 }
             },
             enabled = enabled,
-            face = if (enabled) SETheme.colors.surfaceContainerLowest else SETheme.colors.surfaceContainerHighest,
+            face =
+                if (enabled) SETheme.colors.surfaceContainerLowest
+                else SETheme.colors.surfaceContainerHighest,
             edge = Color.Transparent,
             border = Color.Transparent,
             shape = shape,

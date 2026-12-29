@@ -7,8 +7,8 @@ import (
 
 type GroupMember struct {
 	User     user.User `json:"-"`
-	GroupID  uint      `gorm:"primaryKey" json:"groupId"`
-	UserID   uint      `gorm:"primaryKey" json:"userId"`
+	GroupID  uint      `json:"groupId"  gorm:"primaryKey"`
+	UserID   uint      `json:"userId"   gorm:"primaryKey"`
 	JoinedAt time.Time `json:"joinedAt"`
 }
 

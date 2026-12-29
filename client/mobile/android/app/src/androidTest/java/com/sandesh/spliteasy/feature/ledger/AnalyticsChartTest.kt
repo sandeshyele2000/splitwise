@@ -24,11 +24,22 @@ class AnalyticsChartTest {
 
     @Test
     fun switchesBetweenGroupTotalsAndPersonalShares() {
-        chart(LedgerAnalyticsDTO(
-            "2026-12-01", "2026-12-25", "400", 2,
-            PersonalSpendingDTO("200", listOf(CategorySpendingDTO("food", "100"), CategorySpendingDTO("groceries", "100"))),
-            listOf(CategorySpendingDTO("food", "300"), CategorySpendingDTO("transport", "100")),
-        ))
+        chart(
+            LedgerAnalyticsDTO(
+                "2026-12-01",
+                "2026-12-25",
+                "400",
+                2,
+                PersonalSpendingDTO(
+                    "200",
+                    listOf(
+                        CategorySpendingDTO("food", "100"),
+                        CategorySpendingDTO("groceries", "100"),
+                    ),
+                ),
+                listOf(CategorySpendingDTO("food", "300"), CategorySpendingDTO("transport", "100")),
+            )
+        )
         compose.onNodeWithText("75%", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Your share").performScrollTo().performClick()
         compose.onNodeWithText("Groceries").performScrollTo().assertIsDisplayed()
@@ -38,25 +49,51 @@ class AnalyticsChartTest {
 
     @Test
     fun emptyPeriodShowsAnEmptyState() {
-        chart(LedgerAnalyticsDTO("2026-12-01", "2026-12-25", "0", 0,
-            PersonalSpendingDTO("0"), emptyList()))
+        chart(
+            LedgerAnalyticsDTO(
+                "2026-12-01",
+                "2026-12-25",
+                "0",
+                0,
+                PersonalSpendingDTO("0"),
+                emptyList(),
+            )
+        )
         compose.onNodeWithText("No spending in this period.").assertIsDisplayed()
     }
 
     @Test
     fun missingBreakdownDoesNotImplyZeroSpending() {
-        chart(LedgerAnalyticsDTO("2026-12-01", "2026-12-25", "400", 2,
-            PersonalSpendingDTO("200"), listOf(CategorySpendingDTO("food", "400"))))
+        chart(
+            LedgerAnalyticsDTO(
+                "2026-12-01",
+                "2026-12-25",
+                "400",
+                2,
+                PersonalSpendingDTO("200"),
+                listOf(CategorySpendingDTO("food", "400")),
+            )
+        )
         compose.onNodeWithText("Your share").performClick()
-        compose.onNodeWithText("Category breakdown is unavailable for this period.").assertIsDisplayed()
+        compose
+            .onNodeWithText("Category breakdown is unavailable for this period.")
+            .assertIsDisplayed()
         compose.onNodeWithText("No spending in this period.").assertDoesNotExist()
     }
 
     @Test
     fun veryLargeAggregatesProduceFiniteChartFractions() {
         val amount = "1" + "0".repeat(50)
-        chart(LedgerAnalyticsDTO("2026-12-01", "2026-12-25", amount, 1,
-            PersonalSpendingDTO("0"), listOf(CategorySpendingDTO("food", amount))))
+        chart(
+            LedgerAnalyticsDTO(
+                "2026-12-01",
+                "2026-12-25",
+                amount,
+                1,
+                PersonalSpendingDTO("0"),
+                listOf(CategorySpendingDTO("food", amount)),
+            )
+        )
         compose.onNodeWithText("100%", substring = true).performScrollTo().assertIsDisplayed()
     }
 

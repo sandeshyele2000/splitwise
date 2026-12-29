@@ -27,9 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.spliteasy.designsystem.components.SEBottomSheet
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SEBottomSheet
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.components.SEText
@@ -57,14 +57,21 @@ fun StorybookScreen(
     } else {
         key(story) {
             val defaultText = stringResource(R.string.sample_text)
-            var options by rememberSaveable(stateSaver = StoryOptions.Saver) { mutableStateOf(StoryOptions(defaultText)) }
+            var options by
+                rememberSaveable(stateSaver = StoryOptions.Saver) {
+                    mutableStateOf(StoryOptions(defaultText))
+                }
             var activations by rememberSaveable { mutableIntStateOf(0) }
             SEScaffold(
                 topBar = { SETopBar(story.title, onBack = { selected = null }) },
                 bottomBar = {
                     SEButton(
-                        stringResource(R.string.controls), { controlsOpen = true },
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(SESpacing.screenPadding),
+                        stringResource(R.string.controls),
+                        { controlsOpen = true },
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(SESpacing.screenPadding),
                     )
                 },
             ) { padding ->
@@ -73,34 +80,74 @@ fun StorybookScreen(
                     contentPadding = PaddingValues(SESpacing.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
                 ) {
-                    item { SEText(stringResource(story.description), color = SETheme.colors.onSurfaceVariant) }
-                    item { SEText(stringResource(R.string.preview), style = SETheme.typography.titleMedium) }
+                    item {
+                        SEText(
+                            stringResource(story.description),
+                            color = SETheme.colors.onSurfaceVariant,
+                        )
+                    }
+                    item {
+                        SEText(
+                            stringResource(R.string.preview),
+                            style = SETheme.typography.titleMedium,
+                        )
+                    }
                     item {
                         SECard(modifier = Modifier.fillMaxWidth()) {
                             Box(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = StorybookTokens.previewHeight),
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .heightIn(min = StorybookTokens.previewHeight),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 StoryPreview(story, options, { options = it }, { activations++ })
                             }
                         }
                     }
-                    item { SEText(stringResource(R.string.event_count, activations), style = SETheme.typography.labelLarge) }
+                    item {
+                        SEText(
+                            stringResource(R.string.event_count, activations),
+                            style = SETheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
             if (controlsOpen) {
-                SEBottomSheet(stringResource(R.string.preview_controls), onDismissRequest = { controlsOpen = false }) { dismiss ->
+                SEBottomSheet(
+                    stringResource(R.string.preview_controls),
+                    onDismissRequest = { controlsOpen = false },
+                ) { dismiss ->
                     Column(
-                        modifier = Modifier.heightIn(max = StorybookTokens.controlsMaxHeight).verticalScroll(rememberScrollState()),
+                        modifier =
+                            Modifier.heightIn(max = StorybookTokens.controlsMaxHeight)
+                                .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
                     ) {
-                        StoryControls(story, options, { options = it }, dark, onDarkChange, haptics,
-                            onHapticsChange, textScale, onTextScaleChange)
-                        SEButton(stringResource(R.string.reset_controls), {
-                            options = StoryOptions(defaultText)
-                            activations = 0
-                        }, style = SEButtonStyle.Secondary, modifier = Modifier.fillMaxWidth())
-                        SEButton(stringResource(R.string.apply_controls), dismiss, modifier = Modifier.fillMaxWidth())
+                        StoryControls(
+                            story,
+                            options,
+                            { options = it },
+                            dark,
+                            onDarkChange,
+                            haptics,
+                            onHapticsChange,
+                            textScale,
+                            onTextScaleChange,
+                        )
+                        SEButton(
+                            stringResource(R.string.reset_controls),
+                            {
+                                options = StoryOptions(defaultText)
+                                activations = 0
+                            },
+                            style = SEButtonStyle.Secondary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        SEButton(
+                            stringResource(R.string.apply_controls),
+                            dismiss,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
@@ -111,8 +158,12 @@ fun StorybookScreen(
 @Composable
 private fun ComponentCatalog(onSelect: (ComponentStory) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val stories = ComponentStory.entries.map { it to stringResource(it.description) }
-        .filter { (story, description) -> story.title.contains(query, true) || description.contains(query, true) }
+    val stories =
+        ComponentStory.entries
+            .map { it to stringResource(it.description) }
+            .filter { (story, description) ->
+                story.title.contains(query, true) || description.contains(query, true)
+            }
     SEScaffold(topBar = { SETopBar(stringResource(R.string.showcase_title)) }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
@@ -120,15 +171,28 @@ private fun ComponentCatalog(onSelect: (ComponentStory) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             item {
-                SETextField(query, { query = it }, labelText = stringResource(R.string.search_components),
-                    modifier = Modifier.fillMaxWidth())
+                SETextField(
+                    query,
+                    { query = it },
+                    labelText = stringResource(R.string.search_components),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            item { SEText(pluralStringResource(R.plurals.component_count, stories.size, stories.size), color = SETheme.colors.onSurfaceVariant) }
+            item {
+                SEText(
+                    pluralStringResource(R.plurals.component_count, stories.size, stories.size),
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+            }
             if (stories.isEmpty()) item { SEText(stringResource(R.string.no_components)) }
             items(stories, key = { it.first.name }) { (story, description) ->
                 SECard(modifier = Modifier.fillMaxWidth(), onClick = { onSelect(story) }) {
                     SEText(story.title, style = SETheme.typography.titleMedium)
-                    SEText(description, style = SETheme.typography.bodyMedium, color = SETheme.colors.onSurfaceVariant)
+                    SEText(
+                        description,
+                        style = SETheme.typography.bodyMedium,
+                        color = SETheme.colors.onSurfaceVariant,
+                    )
                 }
             }
         }

@@ -23,7 +23,8 @@ data class AvatarEditorState(
 )
 
 @HiltViewModel
-class AvatarEditorViewModel @Inject constructor(private val repository: AuthRepository) : ViewModel() {
+class AvatarEditorViewModel @Inject constructor(private val repository: AuthRepository) :
+    ViewModel() {
     private val _uiState = MutableStateFlow(AvatarEditorState())
     val uiState = _uiState.asStateFlow()
 
@@ -34,18 +35,24 @@ class AvatarEditorViewModel @Inject constructor(private val repository: AuthRepo
         viewModelScope.launch {
             try {
                 repository.saveAvatar(SaveAvatarRequest(AvatarDTO.fromConfig(config), version))
-                if (repository.session.value?.token == token) _uiState.value = AvatarEditorState(saved = true)
+                if (repository.session.value?.token == token)
+                    _uiState.value = AvatarEditorState(saved = true)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 if (repository.session.value?.token == token) {
                     val conflict = error is HttpException && error.code() == 409
                     _uiState.value = AvatarEditorState(failed = !conflict, conflict = conflict)
-                    // Keep the draft visible. Reopening starts from the newly fetched server profile.
+                    // Keep the draft visible. Reopening starts from the newly fetched server
+                    // profile.
                     if (conflict) {
-                        try { repository.getProfile() }
-                        catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { /* Account refresh remains available. */ }
+                        try {
+                            repository.getProfile()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            /* Account refresh remains available. */
+                        }
                     }
                 }
             } finally {

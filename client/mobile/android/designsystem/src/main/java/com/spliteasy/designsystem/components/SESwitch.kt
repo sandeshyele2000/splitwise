@@ -44,42 +44,50 @@ fun SESwitch(
     val feedback = rememberSEHapticFeedback()
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) dimensions.switchTravel else SESpacing.none,
-        animationSpec = tween(motion.selectionMillis, easing = motion.easing),
-        label = "SE switch thumb position",
-    )
-    val track by animateColorAsState(
-        targetValue = when {
-            !enabled -> colors.surfaceContainerHighest
-            checked -> colors.primary
-            else -> colors.surfaceContainerHigh
-        },
-        animationSpec = tween(motion.selectionMillis),
-        label = "SE switch track",
-    )
-    val trackOutline = when {
-        enabled && focused -> colors.onSurface
-        enabled && checked -> colors.primary
-        else -> colors.outlineVariant
-    }
+    val thumbOffset by
+        animateDpAsState(
+            targetValue = if (checked) dimensions.switchTravel else SESpacing.none,
+            animationSpec = tween(motion.selectionMillis, easing = motion.easing),
+            label = "SE switch thumb position",
+        )
+    val track by
+        animateColorAsState(
+            targetValue =
+                when {
+                    !enabled -> colors.surfaceContainerHighest
+                    checked -> colors.primary
+                    else -> colors.surfaceContainerHigh
+                },
+            animationSpec = tween(motion.selectionMillis),
+            label = "SE switch track",
+        )
+    val trackOutline =
+        when {
+            enabled && focused -> colors.onSurface
+            enabled && checked -> colors.primary
+            else -> colors.outlineVariant
+        }
 
     Row(
-        modifier = modifier
-            .defaultMinSize(minWidth = dimensions.touchTarget, minHeight = dimensions.touchTarget)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                interactionSource = interactions,
-                indication = null,
-                onValueChange = { value ->
-                    feedback.performHapticFeedback(
-                        if (value) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-                    )
-                    onCheckedChange(value)
-                },
-            ),
+        modifier =
+            modifier
+                .defaultMinSize(
+                    minWidth = dimensions.touchTarget,
+                    minHeight = dimensions.touchTarget,
+                )
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    interactionSource = interactions,
+                    indication = null,
+                    onValueChange = { value ->
+                        feedback.performHapticFeedback(
+                            if (value) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                        )
+                        onCheckedChange(value)
+                    },
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
     ) {
@@ -87,35 +95,47 @@ fun SESwitch(
             SEText(
                 text = label,
                 modifier = Modifier.weight(1f, fill = false),
-                color = if (enabled) colors.onSurface else colors.onSurface.copy(SEOpacity.disabledContent),
+                color =
+                    if (enabled) colors.onSurface
+                    else colors.onSurface.copy(SEOpacity.disabledContent),
             )
         }
         val inset = dimensions.switchInset
         val thumb = dimensions.switchThumb
         val lip = dimensions.switchThumbDepth
         Box(
-            modifier = Modifier
-                .size(width = thumb + inset * 2 + dimensions.switchTravel, height = thumb + inset * 2 + lip)
-                .background(track, shape)
-                .border(if (focused && enabled) dimensions.focusBorder else dimensions.border, trackOutline, shape)
-                .padding(inset),
+            modifier =
+                Modifier.size(
+                        width = thumb + inset * 2 + dimensions.switchTravel,
+                        height = thumb + inset * 2 + lip,
+                    )
+                    .background(track, shape)
+                    .border(
+                        if (focused && enabled) dimensions.focusBorder else dimensions.border,
+                        trackOutline,
+                        shape,
+                    )
+                    .padding(inset)
         ) {
             Box(
-                modifier = Modifier.offset(x = thumbOffset).size(width = thumb, height = thumb + lip),
+                modifier =
+                    Modifier.offset(x = thumbOffset).size(width = thumb, height = thumb + lip)
             ) {
                 Box(
-                    Modifier.align(Alignment.BottomStart).size(thumb)
-                        .background(colors.outline, shape),
+                    Modifier.align(Alignment.BottomStart)
+                        .size(thumb)
+                        .background(colors.outline, shape)
                 )
                 Box(
-                    Modifier.size(thumb).background(
-                        when {
-                            !enabled -> colors.surfaceContainerLow
-                            checked -> colors.onPrimary
-                            else -> colors.surfaceContainerLowest
-                        },
-                        shape,
-                    ),
+                    Modifier.size(thumb)
+                        .background(
+                            when {
+                                !enabled -> colors.surfaceContainerLow
+                                checked -> colors.onPrimary
+                                else -> colors.surfaceContainerLowest
+                            },
+                            shape,
+                        )
                 )
             }
         }

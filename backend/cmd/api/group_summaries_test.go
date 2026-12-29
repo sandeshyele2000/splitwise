@@ -65,7 +65,8 @@ func TestGroupSummariesKeepCurrenciesAndPaginationSeparate(t *testing.T) {
 	f.create(t, 999, "2026-12-01", "food")
 	request(t, f.api, f.ownerToken, "POST", "/api/groups", `{"name":"Yen","currency":"JPY"}`, 201)
 	page := decode[[]groupSummary](t, request(t, f.api, f.ownerToken, "GET", "/api/groups?limit=1&offset=1", "", 200))
-	if len(page) != 1 || page[0].Currency != "JPY" || page[0].MemberCount != 1 || page[0].Receivable != "0" || page[0].Owed != "0" {
+	if len(page) != 1 || page[0].Currency != "JPY" || page[0].MemberCount != 1 || page[0].Receivable != "0" ||
+		page[0].Owed != "0" {
 		t.Fatal("pagination mixed group currencies or balances")
 	}
 	empty := request(t, f.api, f.ownerToken, "GET", "/api/groups?offset=20", "", 200)

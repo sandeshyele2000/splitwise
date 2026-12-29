@@ -19,7 +19,8 @@ import org.junit.Test
 class ExpenseDetailsUxTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun longSplitScrollsWithActionsAccessibleAtLargeText() {
+    @Test
+    fun longSplitScrollsWithActionsAccessibleAtLargeText() {
         show(viewer = 1, fontScale = 2f)
         compose.onNodeWithText("Expense details").assertIsDisplayed()
         compose.onNodeWithText("Edit expense", ignoreCase = true).assertIsDisplayed()
@@ -30,7 +31,8 @@ class ExpenseDetailsUxTest {
         compose.runOnIdle { assertTrue(edited) }
     }
 
-    @Test fun ordinaryMemberCanReadSplitWithoutManagementActions() {
+    @Test
+    fun ordinaryMemberCanReadSplitWithoutManagementActions() {
         show(viewer = 2)
         compose.onNodeWithText("Paid by").assertIsDisplayed()
         compose.onNodeWithText("Edit expense", ignoreCase = true).assertDoesNotExist()
@@ -40,19 +42,36 @@ class ExpenseDetailsUxTest {
     }
 
     private var edited = false
+
     private fun show(viewer: Long, fontScale: Float = 1f) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                SETheme { Box {
-                    ExpenseDetailsSheet(
-                        expense = ExpenseDTO(1, "Shared weekend groceries", 18000, 1, 1, "equal", "2026-12-28", 1,
-                            (1L..18L).map { ExpenseShareDTO(it, 1000) }, "groceries"),
-                        group = GroupDTO(2, 1, "Weekend", "USD", "2026-12-01T00:00:00Z"),
-                        members = (1L..18L).map { LedgerMember(it, "Member $it") },
-                        viewer = viewer, onDismiss = {}, onEdit = { edited = true }, onDelete = {},
-                    )
-                } }
+                SETheme {
+                    Box {
+                        ExpenseDetailsSheet(
+                            expense =
+                                ExpenseDTO(
+                                    1,
+                                    "Shared weekend groceries",
+                                    18000,
+                                    1,
+                                    1,
+                                    "equal",
+                                    "2026-12-28",
+                                    1,
+                                    (1L..18L).map { ExpenseShareDTO(it, 1000) },
+                                    "groceries",
+                                ),
+                            group = GroupDTO(2, 1, "Weekend", "USD", "2026-12-01T00:00:00Z"),
+                            members = (1L..18L).map { LedgerMember(it, "Member $it") },
+                            viewer = viewer,
+                            onDismiss = {},
+                            onEdit = { edited = true },
+                            onDelete = {},
+                        )
+                    }
+                }
             }
         }
     }
@@ -60,8 +79,8 @@ class ExpenseDetailsUxTest {
 
 internal fun saveGroupScreenshot(name: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val directory = InstrumentationRegistry.getArguments()
-        .getString("additionalTestOutputDir") ?: return
+    val directory =
+        InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
     val image = instrumentation.uiAutomation.takeScreenshot()
     val file = File(directory, name)
     file.parentFile?.mkdirs()

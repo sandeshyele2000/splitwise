@@ -28,42 +28,71 @@ fun AvatarEditorScreen(
     onSave: (SEAvatarConfig, Long) -> Unit,
     onBack: () -> Unit,
 ) {
-    var draft by rememberSaveable(user.id, stateSaver = SEAvatarConfig.Saver) {
-        mutableStateOf(user.avatar?.toConfig() ?: SEAvatarConfig())
-    }
+    var draft by
+        rememberSaveable(user.id, stateSaver = SEAvatarConfig.Saver) {
+            mutableStateOf(user.avatar?.toConfig() ?: SEAvatarConfig())
+        }
     val version = rememberSaveable(user.id) { user.avatarVersion }
     val supported = user.avatar?.supported != false
-    BackHandler(enabled = state.saving) { }
+    BackHandler(enabled = state.saving) {}
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
     SEScreen(
         title = stringResource(R.string.avatar_title),
         topBar = {
             SETopBar(
                 left = {
-                    SEIconButton(painterResource(DSR.drawable.se_ic_close), stringResource(R.string.avatar_close), onBack,
-                        enabled = !state.saving, elevated = false, outlined = false)
+                    SEIconButton(
+                        painterResource(DSR.drawable.se_ic_close),
+                        stringResource(R.string.avatar_close),
+                        onBack,
+                        enabled = !state.saving,
+                        elevated = false,
+                        outlined = false,
+                    )
                 },
-                center = { SEText(stringResource(R.string.avatar_title), style = SETheme.typography.titleMedium, textAlign = TextAlign.Center) },
+                center = {
+                    SEText(
+                        stringResource(R.string.avatar_title),
+                        style = SETheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                },
                 right = {
-                    SEButton(stringResource(R.string.avatar_done), { onSave(draft, version) },
-                        style = SEButtonStyle.Text, color = SEButtonColor.Secondary, elevated = false,
-                        loading = state.saving, enabled = supported && !state.conflict && !state.saved,
-                        contentPadding = PaddingValues(SETheme.spacing.small))
+                    SEButton(
+                        stringResource(R.string.avatar_done),
+                        { onSave(draft, version) },
+                        style = SEButtonStyle.Text,
+                        color = SEButtonColor.Secondary,
+                        elevated = false,
+                        loading = state.saving,
+                        enabled = supported && !state.conflict && !state.saved,
+                        contentPadding = PaddingValues(SETheme.spacing.small),
+                    )
                 },
             )
         },
     ) {
         Column(Modifier.fillMaxSize()) {
             if (state.failed || state.conflict || !supported) {
-                SEText(stringResource(when {
-                    !supported -> R.string.avatar_update_required
-                    state.conflict -> R.string.avatar_conflict
-                    else -> R.string.avatar_save_failed
-                }), modifier = Modifier.padding(SETheme.spacing.large),
-                    color = SETheme.colors.error, style = SETheme.typography.bodySmall)
+                SEText(
+                    stringResource(
+                        when {
+                            !supported -> R.string.avatar_update_required
+                            state.conflict -> R.string.avatar_conflict
+                            else -> R.string.avatar_save_failed
+                        }
+                    ),
+                    modifier = Modifier.padding(SETheme.spacing.large),
+                    color = SETheme.colors.error,
+                    style = SETheme.typography.bodySmall,
+                )
             }
-            SEAvatarBuilder(draft, { draft = it }, Modifier.weight(1f),
-                enabled = !state.saving && !state.conflict && supported)
+            SEAvatarBuilder(
+                draft,
+                { draft = it },
+                Modifier.weight(1f),
+                enabled = !state.saving && !state.conflict && supported,
+            )
         }
     }
 }

@@ -42,24 +42,43 @@ internal fun HomeGroupBalances(
                     SEText(stringResource(R.string.home_group_balance_unavailable))
                 } else {
                     SEText(
-                        stringResource(R.string.home_group_owed, formatMoney(owed, group.currency, locale)),
-                        color = if (owed > BigDecimal.ZERO) SETheme.feedback.moneyOwed else SETheme.colors.onSurfaceVariant,
+                        stringResource(
+                            R.string.home_group_owed,
+                            formatMoney(owed, group.currency, locale),
+                        ),
+                        color =
+                            if (owed > BigDecimal.ZERO) SETheme.feedback.moneyOwed
+                            else SETheme.colors.onSurfaceVariant,
                     )
                     SEText(
-                        stringResource(R.string.home_group_receivable, formatMoney(receivable, group.currency, locale)),
-                        color = if (receivable > BigDecimal.ZERO) SETheme.feedback.moneyReceivable else SETheme.colors.onSurfaceVariant,
+                        stringResource(
+                            R.string.home_group_receivable,
+                            formatMoney(receivable, group.currency, locale),
+                        ),
+                        color =
+                            if (receivable > BigDecimal.ZERO) SETheme.feedback.moneyReceivable
+                            else SETheme.colors.onSurfaceVariant,
                     )
                 }
             }
         }
         if (state.groupsFailed) {
             SEText(stringResource(R.string.home_group_balances_failed))
-            SEButton(stringResource(R.string.invite_retry), onRetry, enabled = !state.isLoading && !state.loadingMoreGroups,
-                style = SEButtonStyle.Text)
+            SEButton(
+                stringResource(R.string.invite_retry),
+                onRetry,
+                enabled = !state.isLoading && !state.loadingMoreGroups,
+                style = SEButtonStyle.Text,
+            )
         }
         if (state.moreGroups) {
-            SEButton(stringResource(R.string.load_more_groups), onMore, style = SEButtonStyle.Text,
-                enabled = !state.isLoading, loading = state.loadingMoreGroups)
+            SEButton(
+                stringResource(R.string.load_more_groups),
+                onMore,
+                style = SEButtonStyle.Text,
+                enabled = !state.isLoading,
+                loading = state.loadingMoreGroups,
+            )
         }
     }
 }

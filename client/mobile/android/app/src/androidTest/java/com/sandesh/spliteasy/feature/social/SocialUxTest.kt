@@ -19,44 +19,95 @@ import org.junit.Test
 
 class SocialUxTest {
     @get:Rule val compose = createComposeRule()
-    private val preview = InvitePreviewDTO("group", "Weekend trip", 2, "USD", 3, "2030-01-01T00:00:00Z")
+    private val preview =
+        InvitePreviewDTO("group", "Weekend trip", 2, "USD", 3, "2030-01-01T00:00:00Z")
 
-    @Test fun invitationRequiresExplicitAcceptance() {
+    @Test
+    fun invitationRequiresExplicitAcceptance() {
         var accepted = 0
-        compose.setContent { SETheme {
-            IncomingInviteSheet(IncomingInviteState(link = "fixture", preview = preview), true, {}, {}, { accepted++ }, {})
-        } }
+        compose.setContent {
+            SETheme {
+                IncomingInviteSheet(
+                    IncomingInviteState(link = "fixture", preview = preview),
+                    true,
+                    {},
+                    {},
+                    { accepted++ },
+                    {},
+                )
+            }
+        }
         compose.onNodeWithText("Weekend trip").assertIsDisplayed()
         compose.runOnIdle { assertEquals(0, accepted) }
         compose.onNodeWithText("Join group", ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(1, accepted) }
     }
-    @Test fun signedOutInviteAsksForAuthenticationWithoutJoining() {
+
+    @Test
+    fun signedOutInviteAsksForAuthenticationWithoutJoining() {
         var signIns = 0
         var accepted = 0
-        compose.setContent { SETheme {
-            IncomingInviteSheet(IncomingInviteState(link = "fixture", preview = preview.copy(kind = "friend")), false,
-                {}, { signIns++ }, { accepted++ }, {})
-        } }
+        compose.setContent {
+            SETheme {
+                IncomingInviteSheet(
+                    IncomingInviteState(link = "fixture", preview = preview.copy(kind = "friend")),
+                    false,
+                    {},
+                    { signIns++ },
+                    { accepted++ },
+                    {},
+                )
+            }
+        }
         compose.onNodeWithText("Add friend", ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("Sign in to continue", ignoreCase = true).performClick()
-        compose.runOnIdle { assertEquals(1, signIns); assertEquals(0, accepted) }
+        compose.runOnIdle {
+            assertEquals(1, signIns)
+            assertEquals(0, accepted)
+        }
     }
-    @Test fun expiredInviteCannotBeAccepted() {
-        compose.setContent { SETheme {
-            IncomingInviteSheet(IncomingInviteState(link = "fixture", error = 410), true, {}, {}, { error("must not accept") }, {})
-        } }
+
+    @Test
+    fun expiredInviteCannotBeAccepted() {
+        compose.setContent {
+            SETheme {
+                IncomingInviteSheet(
+                    IncomingInviteState(link = "fixture", error = 410),
+                    true,
+                    {},
+                    {},
+                    { error("must not accept") },
+                    {},
+                )
+            }
+        }
         compose.onNodeWithText("Join group", ignoreCase = true).assertDoesNotExist()
-        compose.onNodeWithText("This invitation is unavailable, expired or revoked. Ask the sender for a fresh link.").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "This invitation is unavailable, expired or revoked. " +
+                    "Ask the sender for a fresh link."
+            )
+            .assertIsDisplayed()
     }
-    @Test fun revocationNeedsConfirmationAndLongSheetScrolls() {
+
+    @Test
+    fun revocationNeedsConfirmationAndLongSheetScrolls() {
         var revoked = 0
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                 SETheme(darkTheme = true) {
-                    ShareInviteSheet(SocialState(sharing = true, invitation = InvitationDTO("friend", "2030-01-01T00:00:00Z"),
-                        link = "https://example.com/invite/friend/" + "a".repeat(43)), {}, {}, { revoked++ }, {})
+                    ShareInviteSheet(
+                        SocialState(
+                            sharing = true,
+                            invitation = InvitationDTO("friend", "2030-01-01T00:00:00Z"),
+                            link = "https://example.com/invite/friend/" + "a".repeat(43),
+                        ),
+                        {},
+                        {},
+                        { revoked++ },
+                        {},
+                    )
                 }
             }
         }
@@ -65,33 +116,70 @@ class SocialUxTest {
         compose.onNodeWithText("Confirm", ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(1, revoked) }
     }
-    @Test fun memberIdentityOpensReadonlyProfile() {
+
+    @Test
+    fun memberIdentityOpensReadonlyProfile() {
         var member: Long? = null
-        compose.setContent { SETheme {
-            CompositionLocalProvider(LocalMemberProfile provides { member = it }) {
-                MemberIdentity(7, listOf(LedgerMember(7, "Morgan")))
+        compose.setContent {
+            SETheme {
+                CompositionLocalProvider(LocalMemberProfile provides { member = it }) {
+                    MemberIdentity(7, listOf(LedgerMember(7, "Morgan")))
+                }
             }
-        } }
+        }
         compose.onNodeWithText("Morgan").performClick()
         compose.runOnIdle { assertEquals(7L, member) }
     }
-    @Test fun friendSelectionUsesExistingConnections() {
+
+    @Test
+    fun friendSelectionUsesExistingConnections() {
         var selected by mutableStateOf(emptySet<Long>())
         var added = false
-        compose.setContent { SETheme {
-            FriendsScreen(SocialState(friends = listOf(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true))),
-                {}, {}, {}, {}, {}, {}, group = 2, selected = selected,
-                onToggle = { selected = if (it in selected) selected - it else selected + it }, onAdd = { added = true })
-        } }
+        compose.setContent {
+            SETheme {
+                FriendsScreen(
+                    SocialState(
+                        friends =
+                            listOf(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true))
+                    ),
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    group = 2,
+                    selected = selected,
+                    onToggle = { selected = if (it in selected) selected - it else selected + it },
+                    onAdd = { added = true },
+                )
+            }
+        }
         compose.onNodeWithText("Registered users").assertDoesNotExist()
         compose.onNodeWithText("Morgan").performClick()
-        compose.onAllNodesWithText("Add friends", ignoreCase = true).filter(hasClickAction()).onFirst().performClick()
-        compose.runOnIdle { assertEquals(setOf(7L), selected); assertTrue(added) }
+        compose
+            .onAllNodesWithText("Add friends", ignoreCase = true)
+            .filter(hasClickAction())
+            .onFirst()
+            .performClick()
+        compose.runOnIdle {
+            assertEquals(setOf(7L), selected)
+            assertTrue(added)
+        }
     }
-    @Test fun profileHasNoFriendRequestOrEmailAction() {
-        compose.setContent { SETheme {
-            MemberProfileScreen(ProfileState(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true)), 1, {}, {})
-        } }
+
+    @Test
+    fun profileHasNoFriendRequestOrEmailAction() {
+        compose.setContent {
+            SETheme {
+                MemberProfileScreen(
+                    ProfileState(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true)),
+                    1,
+                    {},
+                    {},
+                )
+            }
+        }
         compose.onNodeWithText("Morgan").assertIsDisplayed()
         compose.onNodeWithText("Add friend", ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("Email").assertDoesNotExist()

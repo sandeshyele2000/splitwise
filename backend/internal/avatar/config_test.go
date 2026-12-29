@@ -3,7 +3,19 @@ package avatar
 import "testing"
 
 func TestLegacyAndExpressiveConfiguration(t *testing.T) {
-	legacy := Config{Version: 1, Face: "round", Skin: "tan", Hair: "curls", HairColor: "ink", Eyes: "bright", Mouth: "grin", Outfit: "hoodie", OutfitColor: "blue", Accessory: "none", Background: "mint"}
+	legacy := Config{
+		Version:     1,
+		Face:        "round",
+		Skin:        "tan",
+		Hair:        "curls",
+		HairColor:   "ink",
+		Eyes:        "bright",
+		Mouth:       "grin",
+		Outfit:      "hoodie",
+		OutfitColor: "blue",
+		Accessory:   "none",
+		Background:  "mint",
+	}
 	if !legacy.Valid() {
 		t.Fatal("legacy avatars must remain valid")
 	}
@@ -52,7 +64,20 @@ func TestLegacyAndExpressiveConfiguration(t *testing.T) {
 }
 
 func TestBodyConfigurationRemovesFaceChoice(t *testing.T) {
-	c := Config{Version: 3, Body: "regular", Skin: "tan", Hair: "curls", HairColor: "ink", Eyes: "round", Nose: "button", Mouth: "laugh", Outfit: "hoodie", OutfitColor: "blue", Accessory: "none", Background: "mint"}
+	c := Config{
+		Version:     3,
+		Body:        "regular",
+		Skin:        "tan",
+		Hair:        "curls",
+		HairColor:   "ink",
+		Eyes:        "round",
+		Nose:        "button",
+		Mouth:       "laugh",
+		Outfit:      "hoodie",
+		OutfitColor: "blue",
+		Accessory:   "none",
+		Background:  "mint",
+	}
 	for _, body := range []string{"slim", "regular", "broad"} {
 		c.Body = body
 		if !c.Valid() {
@@ -86,7 +111,20 @@ func TestBodyConfigurationRemovesFaceChoice(t *testing.T) {
 }
 
 func TestEyeColorValidation(t *testing.T) {
-	c := Config{Version: 3, Body: "regular", Skin: "tan", Hair: "curls", HairColor: "ink", Eyes: "round", Nose: "button", Mouth: "laugh", Outfit: "hoodie", OutfitColor: "blue", Accessory: "none", Background: "mint"}
+	c := Config{
+		Version:     3,
+		Body:        "regular",
+		Skin:        "tan",
+		Hair:        "curls",
+		HairColor:   "ink",
+		Eyes:        "round",
+		Nose:        "button",
+		Mouth:       "laugh",
+		Outfit:      "hoodie",
+		OutfitColor: "blue",
+		Accessory:   "none",
+		Background:  "mint",
+	}
 	for _, color := range []string{"", "ink", "brown", "amber", "green", "teal", "blue"} {
 		c.EyeColor = color
 		if !c.Valid() {
@@ -100,8 +138,20 @@ func TestEyeColorValidation(t *testing.T) {
 }
 
 func TestCoordinatedExpressions(t *testing.T) {
-	c := Config{Version: 4, Body: "regular", Skin: "peach", Hair: "sweep", HairColor: "brown", EyeColor: "ink", Outfit: "crew", OutfitColor: "blue", Accessory: "none", Background: "sky"}
-	for _, expression := range []string{"neutral", "soft_smile", "unimpressed", "side_eye", "curious", "surprised", "wink", "laugh", "worried", "starstruck", "happy_tears", "heart_eyes"} {
+	c := Config{
+		Version:     4,
+		Body:        "regular",
+		Skin:        "peach",
+		Hair:        "sweep",
+		HairColor:   "brown",
+		EyeColor:    "ink",
+		Outfit:      "crew",
+		OutfitColor: "blue",
+		Accessory:   "none",
+		Background:  "sky",
+	}
+	for _, expression := range []string{"neutral", "soft_smile", "unimpressed", "side_eye", "curious",
+		"surprised", "wink", "laugh", "worried", "starstruck", "happy_tears", "heart_eyes"} {
 		c.Expression = expression
 		if !c.Valid() {
 			t.Fatalf("rejected %s", expression)
@@ -121,7 +171,18 @@ func TestCoordinatedExpressions(t *testing.T) {
 }
 
 func TestSunglassesCatalogCompatibility(t *testing.T) {
-	c := Config{Version: 4, Body: "regular", Expression: "soft_smile", Skin: "peach", Hair: "sweep", HairColor: "brown", Outfit: "crew", OutfitColor: "blue", Accessory: "sunglasses", Background: "sky"}
+	c := Config{
+		Version:     4,
+		Body:        "regular",
+		Expression:  "soft_smile",
+		Skin:        "peach",
+		Hair:        "sweep",
+		HairColor:   "brown",
+		Outfit:      "crew",
+		OutfitColor: "blue",
+		Accessory:   "sunglasses",
+		Background:  "sky",
+	}
 	if !c.Valid() {
 		t.Fatal("V4 sunglasses rejected")
 	}

@@ -1,8 +1,8 @@
 package com.sandesh.spliteasy.core.money
 
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.util.Locale
 
 class MoneyFormatterTest {
     @Test

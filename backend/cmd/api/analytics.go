@@ -139,7 +139,10 @@ func decodeAnalyticsQuery(res http.ResponseWriter, req *http.Request) (analytics
 		err = idErr
 	}
 	if err != nil {
-		writeAPIError(res, &apiError{status: http.StatusBadRequest, message: err.Error(), code: "invalid_analytics_query"})
+		writeAPIError(
+			res,
+			&apiError{status: http.StatusBadRequest, message: err.Error(), code: "invalid_analytics_query"},
+		)
 		return query, false
 	}
 	return query, true
@@ -163,10 +166,14 @@ func readSpendingMetrics(tx *gorm.DB, groupID uint, query analyticsQuery, userID
 		CategoryTrends: make([]categoryTrend, 0),
 	}
 	filtered := func(from, to string) *gorm.DB {
-		db := tx.Table("expenses AS e").Where("e.group_id = ? AND e.expense_date >= ? AND e.expense_date < ?", groupID, from, to)
+		db := tx.Table("expenses AS e").
+			Where("e.group_id = ? AND e.expense_date >= ? AND e.expense_date < ?", groupID, from, to)
 		if userID != 0 {
-			return tx.Table("(?) AS e", db.Joins("JOIN expense_shares s ON s.expense_id = e.id AND s.user_id = ?", userID).
-				Select("e.id, e.expense_date, e.category, s.amount"))
+			return tx.Table(
+				"(?) AS e",
+				db.Joins("JOIN expense_shares s ON s.expense_id = e.id AND s.user_id = ?", userID).
+					Select("e.id, e.expense_date, e.category, s.amount"),
+			)
 		}
 		return db
 	}
@@ -188,11 +195,17 @@ func readSpendingMetrics(tx *gorm.DB, groupID uint, query analyticsQuery, userID
 	previousFrom := query.from.AddDate(0, 0, -int(query.to.Sub(query.from).Hours()/24))
 	if previousFrom.Year() >= 1 {
 		var previous string
-		if err := filtered(previousFrom.Format(time.DateOnly), from).Select("COALESCE(sum(e.amount), 0)::text").Scan(&previous).Error; err != nil {
+		if err := filtered(previousFrom.Format(time.DateOnly), from).
+			Select("COALESCE(sum(e.amount), 0)::text").Scan(&previous).Error; err != nil {
 			return result, err
 		}
 		change := new(big.Int).Sub(integer(result.TotalSpent), integer(previous))
-		result.Comparison = &periodComparison{From: previousFrom.Format(time.DateOnly), To: from, PreviousTotal: previous, ChangeAmount: change.String()}
+		result.Comparison = &periodComparison{
+			From:          previousFrom.Format(time.DateOnly),
+			To:            from,
+			PreviousTotal: previous,
+			ChangeAmount:  change.String(),
+		}
 		if previous != "0" {
 			percent := new(big.Rat).SetFrac(new(big.Int).Mul(change, big.NewInt(100)), integer(previous)).FloatString(2)
 			result.Comparison.ChangePercent = &percent
@@ -202,7 +215,8 @@ func readSpendingMetrics(tx *gorm.DB, groupID uint, query analyticsQuery, userID
 		}
 	}
 	var periods []struct{ Period, Category, Amount string }
-	if err := filtered(from, to).Select("to_char(date_trunc(?, e.expense_date::timestamp), 'YYYY-MM-DD') AS period, e.category, sum(e.amount)::text AS amount", query.interval).
+	if err := filtered(from, to).Select(("to_char(date_trunc(?, e.expense_date::timestamp), 'YYYY-MM-DD') " +
+		"AS period, e.category, sum(e.amount)::text AS amount"), query.interval).
 		Group("period, e.category").Order("e.category ASC").Scan(&periods).Error; err != nil {
 		return result, err
 	}
@@ -214,7 +228,8 @@ func readSpendingMetrics(tx *gorm.DB, groupID uint, query analyticsQuery, userID
 		byPeriod[period.Period][period.Category] = period.Amount
 	}
 	if err := filtered(from, to).Select("e.category, sum(e.amount)::text AS amount").Group("e.category").
-		Having("sum(e.amount) > 0").Order("sum(e.amount) DESC, e.category ASC").Scan(&result.SpendingByCategory).Error; err != nil {
+		Having("sum(e.amount) > 0").Order("sum(e.amount) DESC, e.category ASC").
+		Scan(&result.SpendingByCategory).Error; err != nil {
 		return result, err
 	}
 	cumulative := new(big.Int)
@@ -225,7 +240,11 @@ func readSpendingMetrics(tx *gorm.DB, groupID uint, query analyticsQuery, userID
 			key = key[:7] + "-01"
 		}
 		total := new(big.Int)
-		trend := categoryTrend{PeriodStart: period.PeriodStart, PeriodEnd: period.PeriodEnd, Categories: make([]categorySpending, 0)}
+		trend := categoryTrend{
+			PeriodStart: period.PeriodStart,
+			PeriodEnd:   period.PeriodEnd,
+			Categories:  make([]categorySpending, 0),
+		}
 		for _, category := range result.SpendingByCategory {
 			amount := byPeriod[key][string(category.Category)]
 			if amount == "" {

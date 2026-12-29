@@ -12,25 +12,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalConfiguration
-import com.sandesh.spliteasy.core.money.formatMoney
-import com.sandesh.spliteasy.data.remote.dto.TransactionType
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.core.money.formatMoney
+import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SEIcon
 import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -54,8 +54,14 @@ internal fun HomeScreen(
         floatingActionButton = { floatingActionButton?.invoke() },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(scrollState).padding(SESpacing.screenPadding)
-                .padding(bottom = if (floatingActionButton == null) SESpacing.none else SETheme.dimensions.floatingActionsInset),
+            Modifier.fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(SESpacing.screenPadding)
+                .padding(
+                    bottom =
+                        if (floatingActionButton == null) SESpacing.none
+                        else SETheme.dimensions.floatingActionsInset
+                ),
             verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
         ) {
             HomeGreeting(name, onGroups)
@@ -71,7 +77,9 @@ private fun HomeGreeting(name: String, onGroups: () -> Unit) {
     val colors = SETheme.colors
     val shape = SETheme.shapes.large
     Column(
-        Modifier.fillMaxWidth().background(colors.secondaryContainer, shape).padding(SESpacing.extraLarge),
+        Modifier.fillMaxWidth()
+            .background(colors.secondaryContainer, shape)
+            .padding(SESpacing.extraLarge),
         verticalArrangement = Arrangement.spacedBy(SESpacing.large),
     ) {
         Row(
@@ -86,7 +94,8 @@ private fun HomeGreeting(name: String, onGroups: () -> Unit) {
                 style = SETheme.typography.headlineLarge,
             )
             SEIllustration(
-                painterResource(R.drawable.mascot_welcome), null,
+                painterResource(R.drawable.mascot_welcome),
+                null,
                 size = SETheme.dimensions.illustrationCompact,
             )
         }
@@ -119,17 +128,24 @@ private fun RecentActivity(state: HomeUiState, onHistory: () -> Unit) {
                 maxItemsInEachRow = 2,
             ) {
                 ActivityMetric(
-                    activity.expenses, stringResource(R.string.home_expenses), R.drawable.ic_receipt,
+                    activity.expenses,
+                    stringResource(R.string.home_expenses),
+                    R.drawable.ic_receipt,
                     modifier = Modifier.weight(1f),
                 )
                 ActivityMetric(
-                    activity.settlements, stringResource(R.string.home_settlements), R.drawable.ic_payment,
+                    activity.settlements,
+                    stringResource(R.string.home_settlements),
+                    R.drawable.ic_payment,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
         if (state.hasError) {
-            SEText(stringResource(R.string.home_activity_failed), color = SETheme.colors.onSurfaceVariant)
+            SEText(
+                stringResource(R.string.home_activity_failed),
+                color = SETheme.colors.onSurfaceVariant,
+            )
         }
         if (state.recentTransactions.isNotEmpty()) {
             val locale = LocalConfiguration.current.locales[0]
@@ -137,31 +153,40 @@ private fun RecentActivity(state: HomeUiState, onHistory: () -> Unit) {
                 val expense = transaction.type == TransactionType.Expense
                 SECard(Modifier.fillMaxWidth()) {
                     SEText(
-                        stringResource(R.string.ledger_group_currency, transaction.groupName, transaction.currency),
+                        stringResource(
+                            R.string.ledger_group_currency,
+                            transaction.groupName,
+                            transaction.currency,
+                        ),
                         style = SETheme.typography.labelMedium,
                         color = SETheme.colors.onSurfaceVariant,
                     )
                     SEText(
-                        if (expense) transaction.description ?: stringResource(R.string.history_expense)
+                        if (expense)
+                            transaction.description ?: stringResource(R.string.history_expense)
                         else stringResource(R.string.history_settlement),
                         style = SETheme.typography.titleMedium,
                     )
                     SEText(
                         if (expense && transaction.yourShare != null) {
-                            stringResource(R.string.history_your_share,
-                                formatMoney(transaction.yourShare, transaction.currency, locale))
+                            stringResource(
+                                R.string.history_your_share,
+                                formatMoney(transaction.yourShare, transaction.currency, locale),
+                            )
                         } else {
                             stringResource(
-                                if (expense) R.string.home_expense_total else R.string.home_settlement_amount,
+                                if (expense) R.string.home_expense_total
+                                else R.string.home_settlement_amount,
                                 formatMoney(transaction.amount, transaction.currency, locale),
                             )
-                        },
+                        }
                     )
                 }
             }
         }
         SEButton(
-            stringResource(R.string.home_view_history), onHistory,
+            stringResource(R.string.home_view_history),
+            onHistory,
             modifier = Modifier.fillMaxWidth(),
             color = SEButtonColor.Secondary,
             elevated = false,
@@ -176,11 +201,18 @@ private fun ActivityMetric(count: Int, label: String, icon: Int, modifier: Modif
         Box(
             Modifier.clip(SETheme.shapes.small)
                 .background(colors.secondaryContainer)
-                .padding(SESpacing.small),
+                .padding(SESpacing.small)
         ) {
-            SEIcon(painterResource(icon), contentDescription = null, tint = colors.onSecondaryContainer)
+            SEIcon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = colors.onSecondaryContainer,
+            )
         }
-        SEText(stringResource(R.string.home_metric_value, count), style = SETheme.typography.headlineLarge)
+        SEText(
+            stringResource(R.string.home_metric_value, count),
+            style = SETheme.typography.headlineLarge,
+        )
         SEText(label, color = colors.onSurfaceVariant, style = SETheme.typography.labelLarge)
     }
 }

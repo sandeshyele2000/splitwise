@@ -17,18 +17,21 @@ fun rememberSEHapticFeedback(): HapticFeedback {
         object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 if (!enabled) return
-                val effect = when (hapticFeedbackType) {
-                    HapticFeedbackType.ToggleOn,
-                    HapticFeedbackType.ToggleOff,
-                    HapticFeedbackType.SegmentTick,
-                    HapticFeedbackType.SegmentFrequentTick ->
-                        if (Build.VERSION.SDK_INT >= 34) hapticFeedbackType else HapticFeedbackType.VirtualKey
-                    HapticFeedbackType.Confirm,
-                    HapticFeedbackType.Reject,
-                    HapticFeedbackType.GestureEnd ->
-                        if (Build.VERSION.SDK_INT >= 30) hapticFeedbackType else HapticFeedbackType.VirtualKey
-                    else -> hapticFeedbackType
-                }
+                val effect =
+                    when (hapticFeedbackType) {
+                        HapticFeedbackType.ToggleOn,
+                        HapticFeedbackType.ToggleOff,
+                        HapticFeedbackType.SegmentTick,
+                        HapticFeedbackType.SegmentFrequentTick ->
+                            if (Build.VERSION.SDK_INT >= 34) hapticFeedbackType
+                            else HapticFeedbackType.VirtualKey
+                        HapticFeedbackType.Confirm,
+                        HapticFeedbackType.Reject,
+                        HapticFeedbackType.GestureEnd ->
+                            if (Build.VERSION.SDK_INT >= 30) hapticFeedbackType
+                            else HapticFeedbackType.VirtualKey
+                        else -> hapticFeedbackType
+                    }
                 platform.performHapticFeedback(effect)
             }
         }

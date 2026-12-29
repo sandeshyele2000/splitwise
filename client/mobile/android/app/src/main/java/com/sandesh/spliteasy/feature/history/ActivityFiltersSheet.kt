@@ -30,30 +30,82 @@ internal fun ActivityFiltersSheet(
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
     val start = from?.let(LocalDate::parse)
     val end = to?.let(LocalDate::parse)
-    val valid = (start == null && end == null) || (start != null && end != null && !end.isBefore(start))
+    val valid =
+        (start == null && end == null) || (start != null && end != null && !end.isBefore(start))
     val locale = LocalConfiguration.current.locales[0]
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     SEBottomSheet(stringResource(R.string.activity_filter), onDismiss) { dismiss ->
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.medium)) {
-            SESelect(stringResource(R.string.activity_filter_type), HistoryFilter.entries, type, { type = it },
-                { filter -> stringResource(when (filter) {
-                    HistoryFilter.All -> R.string.history_all
-                    HistoryFilter.Expenses -> R.string.history_expenses
-                    HistoryFilter.Settlements -> R.string.history_settlements
-                }) }, modifier = Modifier.fillMaxWidth())
-            SEText(stringResource(R.string.activity_range_hint), color = SETheme.colors.onSurfaceVariant)
-            SEButton(stringResource(R.string.activity_date_button, stringResource(R.string.activity_range_start), start?.format(dates) ?: stringResource(R.string.activity_choose_date)), { picker = "start" },
-                style = SEButtonStyle.Secondary, elevated = false, modifier = Modifier.fillMaxWidth())
-            SEButton(stringResource(R.string.activity_date_button, stringResource(R.string.activity_range_end), end?.format(dates) ?: stringResource(R.string.activity_choose_date)), { picker = "end" },
-                style = SEButtonStyle.Secondary, elevated = false, modifier = Modifier.fillMaxWidth())
-            if (!valid) SEText(stringResource(R.string.activity_invalid_range), color = SETheme.colors.error)
-            SEButton(stringResource(R.string.activity_apply_filters), {
-                onApply(type, start, end)
-                dismiss()
-            }, enabled = valid, modifier = Modifier.fillMaxWidth())
-            SEButton(stringResource(R.string.activity_reset_filters), { type = HistoryFilter.All; from = null; to = null },
-                style = SEButtonStyle.Text, elevated = false, modifier = Modifier.fillMaxWidth())
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
+        ) {
+            SESelect(
+                stringResource(R.string.activity_filter_type),
+                HistoryFilter.entries,
+                type,
+                { type = it },
+                { filter ->
+                    stringResource(
+                        when (filter) {
+                            HistoryFilter.All -> R.string.history_all
+                            HistoryFilter.Expenses -> R.string.history_expenses
+                            HistoryFilter.Settlements -> R.string.history_settlements
+                        }
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SEText(
+                stringResource(R.string.activity_range_hint),
+                color = SETheme.colors.onSurfaceVariant,
+            )
+            SEButton(
+                stringResource(
+                    R.string.activity_date_button,
+                    stringResource(R.string.activity_range_start),
+                    start?.format(dates) ?: stringResource(R.string.activity_choose_date),
+                ),
+                { picker = "start" },
+                style = SEButtonStyle.Secondary,
+                elevated = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SEButton(
+                stringResource(
+                    R.string.activity_date_button,
+                    stringResource(R.string.activity_range_end),
+                    end?.format(dates) ?: stringResource(R.string.activity_choose_date),
+                ),
+                { picker = "end" },
+                style = SEButtonStyle.Secondary,
+                elevated = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (!valid)
+                SEText(
+                    stringResource(R.string.activity_invalid_range),
+                    color = SETheme.colors.error,
+                )
+            SEButton(
+                stringResource(R.string.activity_apply_filters),
+                {
+                    onApply(type, start, end)
+                    dismiss()
+                },
+                enabled = valid,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SEButton(
+                stringResource(R.string.activity_reset_filters),
+                {
+                    type = HistoryFilter.All
+                    from = null
+                    to = null
+                },
+                style = SEButtonStyle.Text,
+                elevated = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
     picker?.let { field ->
@@ -61,7 +113,8 @@ internal fun ActivityFiltersSheet(
         SEDatePickerDialog(
             selectedDateMillis = selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
             onConfirm = { millis ->
-                val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                val date =
+                    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
                 if (field == "start") from = date else to = date
                 picker = null
             },

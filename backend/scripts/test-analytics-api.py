@@ -39,9 +39,12 @@ def main():
         request_headers = {"Content-Type": "application/json", **(headers or {})}
         if token:
             request_headers["Authorization"] = "Bearer " + token
-        req = Request(args.base_url.rstrip("/") + path,
-                      data=json.dumps(body).encode() if body is not None else None,
-                      headers=request_headers, method=method)
+        req = Request(
+            args.base_url.rstrip("/") + path,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers=request_headers,
+            method=method,
+        )
         try:
             response = urlopen(req, timeout=30)
         except HTTPError as error:
@@ -58,8 +61,10 @@ def main():
     suffix = uuid.uuid4().hex[:12]
     users, tokens = [], []
     for index in range(4):
-        credentials = {"email": f"analytics-{suffix}-{index}@example.com",
-                       "password": "local-verification-password-123"}
+        credentials = {
+            "email": f"analytics-{suffix}-{index}@example.com",
+            "password": "local-verification-password-123",
+        }
         user = call("POST", "/api/auth/register", body={**credentials, "name": f"Example {index}"}, expected=201)
         login = call("POST", "/api/auth/login", body=credentials)
         users.append(user["id"])
@@ -88,7 +93,7 @@ def main():
         basis = {p["userId"]: p["basisPoints"] for p in participants}
         shares = {user: amount * basis[user] // 10000 for user in ids}
         order = sorted(ids, key=lambda user: (-(amount * basis[user] % 10000), user))
-        for user in order[:amount - sum(shares.values())]:
+        for user in order[: amount - sum(shares.values())]:
             shares[user] += 1
         return shares
 
@@ -110,35 +115,63 @@ def main():
                 part["basisPoints"] = 10000 - 2000 * (len(parts) - 1) if offset == 0 else 2000
         origin = previous_start if index < args.expenses // 2 else start
         expense_day = origin + timedelta(days=index % 31)
-        payload = {"description": "=SUM(1,2)" if index % 60 == 0 else f"Expense {index}, example",
-                   "paidBy": users[index % 3], "amount": amount, "splitType": kind,
-                   "participants": parts, "expenseDate": str(expense_day),
-                   "category": ["food", "transport", "accommodation", "groceries"][index % 4]}
+        payload = {
+            "description": "=SUM(1,2)" if index % 60 == 0 else f"Expense {index}, example",
+            "paidBy": users[index % 3],
+            "amount": amount,
+            "splitType": kind,
+            "participants": parts,
+            "expenseDate": str(expense_day),
+            "category": ["food", "transport", "accommodation", "groceries"][index % 4],
+        }
         remember(call("POST", path + "/expenses", tokens[0], payload, 201), payload)
     checks.append("Seeded expenses through HTTP with equal, exact, and percentage split assertions")
 
     current_ids = [key for key, e in expenses.items() if start <= date.fromisoformat(e["expenseDate"]) < end]
     changed = expenses[current_ids[0]]
     update = {key: value for key, value in changed.items() if key not in ("id", "version", "shares")}
-    update.update(description="Updated expense", category="shopping", expenseDate=str(start), amount=changed["amount"] + 101,
-                  splitType="equal", participants=[{"userId": user} for user in users[:3]], paidBy=member)
+    update.update(
+        description="Updated expense",
+        category="shopping",
+        expenseDate=str(start),
+        amount=changed["amount"] + 101,
+        splitType="equal",
+        participants=[{"userId": user} for user in users[:3]],
+        paidBy=member,
+    )
     detail = f"{path}/expenses/{changed['id']}"
     version_headers = {"Expense-Version": str(changed["version"])}
     remember(call("PUT", detail, tokens[0], update, headers=version_headers), update)
     call("PUT", detail, tokens[0], update, 409, version_headers)
     deleted = expenses.pop(current_ids[1])
-    call("DELETE", f"{path}/expenses/{deleted['id']}", tokens[0], expected=204,
-         headers={"Expense-Version": str(deleted["version"])})
+    call(
+        "DELETE",
+        f"{path}/expenses/{deleted['id']}",
+        tokens[0],
+        expected=204,
+        headers={"Expense-Version": str(deleted["version"])},
+    )
     # Two competing edits of the same version must yield one winner.
     selected = expenses[current_ids[2]]
-    payloads = [{**{key: value for key, value in selected.items() if key not in ("id", "version", "shares")},
-                 "description": f"Concurrent editor {index}"} for index in range(2)]
+    payloads = [
+        {
+            **{key: value for key, value in selected.items() if key not in ("id", "version", "shares")},
+            "description": f"Concurrent editor {index}",
+        }
+        for index in range(2)
+    ]
 
     def competing_update(payload):
-        req = Request(args.base_url.rstrip("/") + f"{path}/expenses/{selected['id']}",
-                      data=json.dumps(payload).encode(), method="PUT",
-                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + tokens[0],
-                               "Expense-Version": str(selected["version"])})
+        req = Request(
+            args.base_url.rstrip("/") + f"{path}/expenses/{selected['id']}",
+            data=json.dumps(payload).encode(),
+            method="PUT",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + tokens[0],
+                "Expense-Version": str(selected["version"]),
+            },
+        )
         try:
             response = urlopen(req, timeout=30)
         except HTTPError as error:
@@ -156,8 +189,9 @@ def main():
     checks.append("Expense edits, deletion, stale versions, and concurrent update conflict")
 
     def metrics(rows, user=None):
-        amounts = [(e, e["amount"] if user is None else e["shares"][user])
-                   for e in rows if user is None or user in e["shares"]]
+        amounts = [
+            (e, e["amount"] if user is None else e["shares"][user]) for e in rows if user is None or user in e["shares"]
+        ]
         total = sum(amount for _, amount in amounts)
         categories = Counter()
         for e, amount in amounts:
@@ -171,26 +205,37 @@ def main():
         _, old_total, _ = metrics(previous, user)
         assert actual["totalSpent"] == str(total)
         assert actual["expenseCount"] == len(rows)
-        assert actual["summary"] == {"averageExpense": fixed(Decimal(total) / len(rows)) if rows else "0.00",
-                                     "largestExpense": str(max((amount for _, amount in rows), default=0))}
+        assert actual["summary"] == {
+            "averageExpense": fixed(Decimal(total) / len(rows)) if rows else "0.00",
+            "largestExpense": str(max((amount for _, amount in rows), default=0)),
+        }
         comparison = actual["comparison"]
         assert comparison["from"] == str(previous_start) and comparison["to"] == str(start)
         assert comparison["previousTotal"] == str(old_total)
         assert comparison["changeAmount"] == str(total - old_total)
-        expected_percent = fixed(Decimal(total - old_total) * 100 / old_total) if old_total else ("0.00" if total == 0 else None)
+        expected_percent = (
+            fixed(Decimal(total - old_total) * 100 / old_total) if old_total else ("0.00" if total == 0 else None)
+        )
         assert comparison["changePercent"] == expected_percent
-        assert actual["spendingByCategory"] == [{"category": category, "amount": str(amount)}
-               for category, amount in sorted(categories.items(), key=lambda item: (-item[1], item[0])) if amount > 0]
+        assert actual["spendingByCategory"] == [
+            {"category": category, "amount": str(amount)}
+            for category, amount in sorted(categories.items(), key=lambda item: (-item[1], item[0]))
+            if amount > 0
+        ]
         cumulative = 0
         for point, trend in zip(actual["spendingOverTime"], actual["categoryTrends"], strict=True):
-            period_rows = [(e, amount) for e, amount in rows if point["periodStart"] <= e["expenseDate"] < point["periodEnd"]]
+            period_rows = [
+                (e, amount) for e, amount in rows if point["periodStart"] <= e["expenseDate"] < point["periodEnd"]
+            ]
             amount = sum(value for _, value in period_rows)
             cumulative += amount
             assert point["amount"] == str(amount) and point["cumulativeAmount"] == str(cumulative)
             assert trend["periodStart"] == point["periodStart"] and trend["periodEnd"] == point["periodEnd"]
             assert {item["category"]: int(item["amount"]) for item in trend["categories"]} == {
                 category: sum(value for e, value in period_rows if e["category"] == category)
-                for category, value in categories.items() if value > 0}
+                for category, value in categories.items()
+                if value > 0
+            }
         assert cumulative == total
         return total
 
@@ -212,14 +257,20 @@ def main():
     assert budget["utilizationPercent"] == fixed(Decimal(total) * 100 / budget_body["amount"])
     budget_path = f"{path}/budgets/{budget['id']}"
     call("PUT", budget_path, tokens[1], budget_body, 403, {"Budget-Version": "1"})
-    updated_budget = call("PUT", budget_path, tokens[0], {**budget_body, "amount": total + 100}, headers={"Budget-Version": "1"})
+    updated_budget = call(
+        "PUT", budget_path, tokens[0], {**budget_body, "amount": total + 100}, headers={"Budget-Version": "1"}
+    )
     assert updated_budget["version"] == 2 and updated_budget["remaining"] == "100"
     call("DELETE", budget_path, tokens[0], expected=409, headers={"Budget-Version": "1"})
-    food_spent = sum(e["amount"] for e in expenses.values() if str(start) <= e["expenseDate"] < str(end) and e["category"] == "food")
+    food_spent = sum(
+        e["amount"] for e in expenses.values() if str(start) <= e["expenseDate"] < str(end) and e["category"] == "food"
+    )
     food_budget = call("POST", path + "/budgets", tokens[0], {**budget_body, "category": "food"}, 201)
     assert int(food_budget["spent"]) == food_spent
     call("DELETE", f"{path}/budgets/{food_budget['id']}", tokens[0], expected=204, headers={"Budget-Version": "1"})
-    checks.append("Group/category budget progress, over-budget reporting, permissions, updates, conflicts, and deletion")
+    checks.append(
+        "Group/category budget progress, over-budget reporting, permissions, updates, conflicts, and deletion"
+    )
 
     balances = defaultdict(int)
     for e in expenses.values():
@@ -231,7 +282,13 @@ def main():
     payment_amount = max(1, min(-balances[debtor], balances[creditor]) // 2)
     payment = {"fromUserId": debtor, "toUserId": creditor, "amount": payment_amount}
     settlement = call("POST", path + "/settlements", tokens[0], payment, 201)
-    call("POST", path + "/settlements", tokens[0], {**payment, "amount": max(abs(value) for value in balances.values()) + 1}, 409)
+    call(
+        "POST",
+        path + "/settlements",
+        tokens[0],
+        {**payment, "amount": max(abs(value) for value in balances.values()) + 1},
+        409,
+    )
     call("DELETE", f"{path}/settlements/{settlement['id']}", tokens[0], expected=204)
     settlement = call("POST", path + "/settlements", tokens[0], payment, 201)
     balances[debtor] += payment_amount
@@ -246,10 +303,15 @@ def main():
     assert not history["openingAvailable"] and not history["periods"][0]["available"]
     assert history["periods"][-1]["available"] and history["periods"][-1]["partial"]
     assert {row["userId"]: int(row["net"]) for row in history["periods"][-1]["balances"]} == dict(balances)
-    checks.append("Partial settlements, overpayment rejection, undo, current outstanding, and audit-based balance history")
+    checks.append(
+        "Partial settlements, overpayment rejection, undo, current outstanding, and audit-based balance history"
+    )
 
     exported = call("GET", path + "/analytics/export.csv" + query, tokens[1])
-    current = sorted((e for e in expenses.values() if str(start) <= e["expenseDate"] < str(end)), key=lambda e: (e["expenseDate"], e["id"]))
+    current = sorted(
+        (e for e in expenses.values() if str(start) <= e["expenseDate"] < str(end)),
+        key=lambda e: (e["expenseDate"], e["id"]),
+    )
     assert len(exported) == len(current) + 1
     for row, expected_expense in zip(exported[1:], current, strict=True):
         assert int(row[0]) == expected_expense["id"] and int(row[5]) == expected_expense["amount"]
@@ -263,10 +325,18 @@ def main():
         call("GET", path + suffix + "?from=bad&to=" + str(end), tokens[0], expected=400)
     checks.append("Authentication, group membership, and query validation for every analytics endpoint")
 
-    output = {"status": "passed", "groupId": group_id, "createdExpenses": args.expenses,
-              "remainingExpenses": len(expenses), "currentPeriodExpenses": len(current),
-              "currentPeriodTotal": str(total), "httpRequests": request_count,
-              "from": str(start), "to": str(end), "checks": checks}
+    output = {
+        "status": "passed",
+        "groupId": group_id,
+        "createdExpenses": args.expenses,
+        "remainingExpenses": len(expenses),
+        "currentPeriodExpenses": len(current),
+        "currentPeriodTotal": str(total),
+        "httpRequests": request_count,
+        "from": str(start),
+        "to": str(end),
+        "checks": checks,
+    }
     if args.report:
         with open(args.report, "w", encoding="utf-8") as report_file:
             json.dump(output, report_file, indent=2)

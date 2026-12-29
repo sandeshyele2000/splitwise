@@ -14,15 +14,15 @@ type Expense struct {
 	SplitType   string    `json:"splitType"`
 	ExpenseDate Date      `json:"expenseDate" gorm:"type:date"`
 	Category    Category  `json:"category"`
-	Version     int64     `json:"version" gorm:"default:1"`
+	Version     int64     `json:"version"     gorm:"default:1"`
 	CreatedAt   time.Time `json:"createdAt"`
-	Shares      []Share   `gorm:"foreignKey:ExpenseID" json:"shares"`
+	Shares      []Share   `json:"shares"      gorm:"foreignKey:ExpenseID"`
 }
 
 type Share struct {
 	ExpenseID uint  `gorm:"primaryKey" json:"expenseId"`
 	UserID    uint  `gorm:"primaryKey" json:"userId"`
-	Amount    int64 `json:"amount"`
+	Amount    int64 `                  json:"amount"`
 }
 
 func (Share) TableName() string { return "expense_shares" }

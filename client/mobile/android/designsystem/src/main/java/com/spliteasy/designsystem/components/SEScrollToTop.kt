@@ -14,12 +14,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun rememberSEScrollToTopAction(state: ScrollState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
-    val visible by remember(state) {
-        derivedStateOf { state.viewportSize > 0 && state.value > state.viewportSize }
-    }
-    val action: () -> Unit = remember(state, scope) {
-        { scope.launch { state.animateScrollTo(0) }; Unit }
-    }
+    val visible by
+        remember(state) {
+            derivedStateOf { state.viewportSize > 0 && state.value > state.viewportSize }
+        }
+    val action: () -> Unit =
+        remember(state, scope) {
+            {
+                scope.launch { state.animateScrollTo(0) }
+                Unit
+            }
+        }
     return action.takeIf { visible }
 }
 
@@ -28,9 +33,13 @@ fun rememberSEScrollToTopAction(state: ScrollState): (() -> Unit)? {
 fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
     val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
-    val action: () -> Unit = remember(state, scope) {
-        { scope.launch { state.animateScrollToItem(0) }; Unit }
-    }
+    val action: () -> Unit =
+        remember(state, scope) {
+            {
+                scope.launch { state.animateScrollToItem(0) }
+                Unit
+            }
+        }
     return action.takeIf { visible }
 }
 
@@ -39,8 +48,12 @@ fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
 fun rememberSEScrollToTopAction(state: LazyGridState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
     val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
-    val action: () -> Unit = remember(state, scope) {
-        { scope.launch { state.animateScrollToItem(0) }; Unit }
-    }
+    val action: () -> Unit =
+        remember(state, scope) {
+            {
+                scope.launch { state.animateScrollToItem(0) }
+                Unit
+            }
+        }
     return action.takeIf { visible }
 }

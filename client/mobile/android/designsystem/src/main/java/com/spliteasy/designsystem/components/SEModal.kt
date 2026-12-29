@@ -46,33 +46,57 @@ fun SEModal(
             feedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
             onDismissRequest()
         },
-        properties = DialogProperties(dismissOnBackPress = dismissOnBackPress, dismissOnClickOutside = dismissOnClickOutside),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = dismissOnBackPress,
+                dismissOnClickOutside = dismissOnClickOutside,
+            ),
     ) {
         Column(
-            modifier = modifier.fillMaxWidth().semantics { paneTitle = title }
-                .background(SETheme.colors.surfaceContainerLowest, SETheme.shapes.large)
-                .border(SEDimensions.border, SETheme.colors.outlineVariant, SETheme.shapes.large)
-                .padding(SESpacing.extraLarge),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .semantics { paneTitle = title }
+                    .background(SETheme.colors.surfaceContainerLowest, SETheme.shapes.large)
+                    .border(
+                        SEDimensions.border,
+                        SETheme.colors.outlineVariant,
+                        SETheme.shapes.large,
+                    )
+                    .padding(SESpacing.extraLarge),
             verticalArrangement = Arrangement.spacedBy(SESpacing.large),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SESpacing.medium)) {
-                SEText(title, modifier = Modifier.weight(1f), style = SETheme.typography.headlineSmall)
-                if (showCloseButton) SEIconButton(
-                    painter = painterResource(R.drawable.se_ic_close),
-                    contentDescription = stringResource(R.string.se_close),
-                    onClick = onDismissRequest,
-                    elevated = false,
-                    outlined = false,
-                    size = 36.dp,
-                    iconSize = 20.dp,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            ) {
+                SEText(
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = SETheme.typography.headlineSmall,
                 )
+                if (showCloseButton)
+                    SEIconButton(
+                        painter = painterResource(R.drawable.se_ic_close),
+                        contentDescription = stringResource(R.string.se_close),
+                        onClick = onDismissRequest,
+                        elevated = false,
+                        outlined = false,
+                        size = 36.dp,
+                        iconSize = 20.dp,
+                    )
             }
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
                 content = content,
             )
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SESpacing.small, Alignment.End), content = actions)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SESpacing.small, Alignment.End),
+                content = actions,
+            )
         }
     }
 }

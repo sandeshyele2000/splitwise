@@ -2,11 +2,10 @@ package com.sandesh.spliteasy.data.remote.dto
 
 import kotlinx.serialization.Serializable
 
-
 @Serializable
 data class LoginRequest(
     val email: String,
-    val password: String
+    val password: String,
 )
 
 @Serializable
@@ -16,6 +15,7 @@ data class LoginResponse(
     val user: UserDTO,
     val savedInvites: Map<String, String> = emptyMap(),
 )
+
 @Serializable
 data class UserDTO(
     val id: Long,
@@ -26,6 +26,4 @@ data class UserDTO(
     val avatarVersion: Long = 0,
 )
 
-
-@Serializable
-data class RegisterRequest(val name: String, val email: String, val password: String)
+@Serializable data class RegisterRequest(val name: String, val email: String, val password: String)

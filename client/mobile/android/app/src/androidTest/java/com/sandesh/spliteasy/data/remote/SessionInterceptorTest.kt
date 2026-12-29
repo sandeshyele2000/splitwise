@@ -4,17 +4,21 @@ import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
-import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
+import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
-import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
+import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
+import com.spliteasy.designsystem.components.SEAvatarConfig
+import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -34,10 +38,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.nio.file.Files
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class SessionInterceptorTest {
     private val base = "https://example.test/prefix/".toHttpUrl()
@@ -45,28 +45,44 @@ class SessionInterceptorTest {
     private lateinit var store: SessionStore
     private lateinit var auth: AuthRepository
     private var nextToken = "starting-token"
-    private var saveResult: suspend (String, SaveAvatarRequest) -> UserDTO = { _, _ -> error("Not called") }
+    private var saveResult: suspend (String, SaveAvatarRequest) -> UserDTO = { _, _ ->
+        error("Not called")
+    }
     private var profileResult: suspend () -> UserDTO = { error("Not called") }
 
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        directory = Files.createTempDirectory(context.cacheDir.toPath(), "network-session-test").toFile()
-        val isolated = object : ContextWrapper(context) {
-            override fun getNoBackupFilesDir() = directory
-        }
+        directory =
+            Files.createTempDirectory(context.cacheDir.toPath(), "network-session-test").toFile()
+        val isolated =
+            object : ContextWrapper(context) {
+                override fun getNoBackupFilesDir() = directory
+            }
         store = SessionStore(isolated, Json)
-        auth = AuthRepository(object : AuthApi {
-            override suspend fun register(request: RegisterRequest) = error("Not called")
+        auth =
+            AuthRepository(
+                object : AuthApi {
+                    override suspend fun register(request: RegisterRequest) = error("Not called")
 
-            override suspend fun login(request: LoginRequest) = LoginResponse(
-                nextToken, "2099-01-01T00:00:00Z", UserDTO(1, "Test User", request.email, "2026-01-01T00:00:00Z"),
+                    override suspend fun login(request: LoginRequest) =
+                        LoginResponse(
+                            nextToken,
+                            "2099-01-01T00:00:00Z",
+                            UserDTO(1, "Test User", request.email, "2026-01-01T00:00:00Z"),
+                        )
+
+                    override suspend fun saveAvatar(
+                        authorization: String,
+                        request: SaveAvatarRequest,
+                    ): UserDTO = saveResult(authorization, request)
+
+                    override suspend fun me(authorization: String): UserDTO = profileResult()
+
+                    override suspend fun logout(authorization: String) = Unit
+                },
+                store,
             )
-
-            override suspend fun saveAvatar(authorization: String, request: SaveAvatarRequest): UserDTO = saveResult(authorization, request)
-            override suspend fun me(authorization: String): UserDTO = profileResult()
-            override suspend fun logout(authorization: String) = Unit
-        }, store)
         runBlocking { signIn() }
     }
 
@@ -108,10 +124,16 @@ class SessionInterceptorTest {
     @Test
     fun signedOutRequestsDoNotInvalidateAnything() = runBlocking {
         auth.logout()
-        assertEquals(401, execute(client { request ->
-            assertNull(request.header("Authorization"))
-            401
-        }, "api/groups"))
+        assertEquals(
+            401,
+            execute(
+                client { request ->
+                    assertNull(request.header("Authorization"))
+                    401
+                },
+                "api/groups",
+            ),
+        )
         assertNull(store.read())
         assertNull(withTimeoutOrNull(100) { auth.sessionExpired.first() })
     }
@@ -154,10 +176,17 @@ class SessionInterceptorTest {
 
     @Test
     fun otherCredentialsAndForbiddenResponsesKeepTheSession() = runBlocking {
-        assertEquals(401, execute(client { request ->
-            assertEquals("Bearer other", request.header("Authorization"))
-            401
-        }, "api/groups", "Bearer other"))
+        assertEquals(
+            401,
+            execute(
+                client { request ->
+                    assertEquals("Bearer other", request.header("Authorization"))
+                    401
+                },
+                "api/groups",
+                "Bearer other",
+            ),
+        )
         assertEquals(403, execute(client { 403 }, "api/groups"))
         assertTrue(auth.session.value != null)
         assertNull(withTimeoutOrNull(100) { auth.sessionExpired.first() })
@@ -188,15 +217,20 @@ class SessionInterceptorTest {
         val original = checkNotNull(auth.session.value).user
         val response = CompletableDeferred<UserDTO>()
         saveResult = { _, _ -> response.await() }
-        val save = async(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                auth.saveAvatar(SaveAvatarRequest(AvatarDTO.fromConfig(SEAvatarConfig()), 0))
-                false
-            } catch (_: CancellationException) { true }
-        }
+        val save =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    auth.saveAvatar(SaveAvatarRequest(AvatarDTO.fromConfig(SEAvatarConfig()), 0))
+                    false
+                } catch (_: CancellationException) {
+                    true
+                }
+            }
         nextToken = "replacement-token"
         signIn()
-        response.complete(original.copy(avatar = AvatarDTO.fromConfig(SEAvatarConfig()), avatarVersion = 1))
+        response.complete(
+            original.copy(avatar = AvatarDTO.fromConfig(SEAvatarConfig()), avatarVersion = 1)
+        )
         assertTrue(save.await())
         assertEquals("replacement-token", auth.session.value?.token)
         assertNull(auth.session.value?.user?.avatar)
@@ -205,19 +239,22 @@ class SessionInterceptorTest {
 
     private suspend fun signIn() = auth.login("test@example.test", "test-password")
 
-    private fun client(status: (Request) -> Int): OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(SessionInterceptor(base, { auth.session.value?.token }, auth::invalidateSession))
-        .addInterceptor { chain ->
-            val request = chain.request()
-            Response.Builder()
-                .request(request)
-                .protocol(Protocol.HTTP_1_1)
-                .code(status(request))
-                .message("Test response")
-                .body("".toResponseBody())
-                .build()
-        }
-        .build()
+    private fun client(status: (Request) -> Int): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor(
+                SessionInterceptor(base, { auth.session.value?.token }, auth::invalidateSession)
+            )
+            .addInterceptor { chain ->
+                val request = chain.request()
+                Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(status(request))
+                    .message("Test response")
+                    .body("".toResponseBody())
+                    .build()
+            }
+            .build()
 
     private fun execute(client: OkHttpClient, path: String, authorization: String? = null): Int {
         val request = Request.Builder().url(checkNotNull(base.resolve(path)))

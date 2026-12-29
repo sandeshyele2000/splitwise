@@ -17,8 +17,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,7 +56,12 @@ class SEGuidanceTest {
             SETheme {
                 val snackbar = rememberSESnackbarState()
                 LaunchedEffect(snackbar) {
-                    action = snackbar.show("Group created", actionLabel = "Undo", duration = SESnackbarDuration.Indefinite)
+                    action =
+                        snackbar.show(
+                            "Group created",
+                            actionLabel = "Undo",
+                            duration = SESnackbarDuration.Indefinite,
+                        )
                 }
                 SESnackbarHost(snackbar)
             }
@@ -72,12 +77,18 @@ class SEGuidanceTest {
         var finished = 0
         compose.setContent {
             SETheme {
-                SECarousel(listOf("First page", "Second page"), swipeEnabled = false, onFinish = { finished++ }) {
+                SECarousel(
+                    listOf("First page", "Second page"),
+                    swipeEnabled = false,
+                    onFinish = { finished++ },
+                ) {
                     SEText(it)
                 }
             }
         }
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 of 2")).assertIsDisplayed()
+        compose
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 of 2"))
+            .assertIsDisplayed()
         compose.onNodeWithText("Next", ignoreCase = true).performClick()
         compose.onNodeWithText("Second page").assertIsDisplayed()
         compose.onNodeWithText("Previous", ignoreCase = true).performClick()
@@ -98,7 +109,9 @@ class SEGuidanceTest {
         }
         compose.onNode(hasScrollAction()).performTouchInput { swipeLeft() }
         compose.onNodeWithText("Second page").assertIsDisplayed()
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 of 2")).assertIsDisplayed()
+        compose
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 of 2"))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -112,9 +125,14 @@ class SEGuidanceTest {
                         visible = visible,
                         instructions = listOf("Start here", "Second instruction"),
                         onDismissRequest = { visible = false },
-                        onFinish = { visible = false; finished++ },
+                        onFinish = {
+                            visible = false
+                            finished++
+                        },
                         instructionContent = { SEText(it) },
-                    ) { SEText("Target view") }
+                    ) {
+                        SEText("Target view")
+                    }
                 }
             }
         }
@@ -127,11 +145,9 @@ class SEGuidanceTest {
         compose.runOnIdle { assertEquals(1, finished) }
     }
 
-    @Test
-    fun tooltipBottomPointerHasNoBorderAcrossTheJoin() = assertSeamlessPointer(above = true)
+    @Test fun tooltipBottomPointerHasNoBorderAcrossTheJoin() = assertSeamlessPointer(above = true)
 
-    @Test
-    fun tooltipTopPointerHasNoBorderAcrossTheJoin() = assertSeamlessPointer(above = false)
+    @Test fun tooltipTopPointerHasNoBorderAcrossTheJoin() = assertSeamlessPointer(above = false)
 
     private fun assertSeamlessPointer(above: Boolean) {
         compose.setContent {
@@ -144,11 +160,14 @@ class SEGuidanceTest {
                             items = listOf("Guide"),
                             onDismissRequest = {},
                             modifier = Modifier.testTag("tooltip"),
-                            placement = if (above) SETooltipPlacement.Above else SETooltipPlacement.Below,
+                            placement =
+                                if (above) SETooltipPlacement.Above else SETooltipPlacement.Below,
                             maxWidth = 200.dp,
                             containerColor = Color.White,
                             borderColor = Color.Red,
-                        ) { SEText(it) }
+                        ) {
+                            SEText(it)
+                        }
                     }
                 }
             }
@@ -163,13 +182,15 @@ class SEGuidanceTest {
     @Test
     fun tooltipFlipsAboveWhenBelowDoesNotFitAndKeepsPointingAtTheAnchor() {
         var pointer: TooltipPointer? = null
-        val position = TooltipPositionProvider(SETooltipPlacement.Auto, margin = 12) { pointer = it }
-        val result = position.calculatePosition(
-            anchorBounds = IntRect(270, 400, 300, 430),
-            windowSize = IntSize(320, 450),
-            layoutDirection = LayoutDirection.Ltr,
-            popupContentSize = IntSize(180, 100),
-        )
+        val position =
+            TooltipPositionProvider(SETooltipPlacement.Auto, margin = 12) { pointer = it }
+        val result =
+            position.calculatePosition(
+                anchorBounds = IntRect(270, 400, 300, 430),
+                windowSize = IntSize(320, 450),
+                layoutDirection = LayoutDirection.Ltr,
+                popupContentSize = IntSize(180, 100),
+            )
         assertEquals(IntOffset(128, 300), result)
         assertEquals(TooltipPointer(above = true, centerX = 157), pointer)
     }

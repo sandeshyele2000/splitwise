@@ -1,51 +1,52 @@
 package com.sandesh.spliteasy.feature.groups
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.spliteasy.designsystem.components.SETextField
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.ledger.userLabel
 import com.spliteasy.designsystem.components.SEAvatarConfig
 import com.spliteasy.designsystem.components.SEAvatarGroup
-import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.components.SEScreen
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun GroupsScreen(
@@ -78,33 +79,59 @@ fun GroupsScreen(
         floatingActionButton = { floatingActionButton?.invoke() },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val available=maxWidth-SESpacing.screenPadding*2-SESpacing.itemGap
-            val columns=if (available/2/LocalDensity.current.fontScale >= SETheme.dimensions.groupCardMinimumWidth) 2 else 1
+            val available = maxWidth - SESpacing.screenPadding * 2 - SESpacing.itemGap
+            val columns =
+                if (
+                    available / 2 / LocalDensity.current.fontScale >=
+                        SETheme.dimensions.groupCardMinimumWidth
+                )
+                    2
+                else 1
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = SESpacing.screenPadding, top = SESpacing.screenPadding, end = SESpacing.screenPadding,
-                    bottom = if (floatingActionButton == null) SESpacing.screenPadding else SETheme.dimensions.floatingActionsInset,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = SESpacing.screenPadding,
+                        top = SESpacing.screenPadding,
+                        end = SESpacing.screenPadding,
+                        bottom =
+                            if (floatingActionButton == null) SESpacing.screenPadding
+                            else SETheme.dimensions.floatingActionsInset,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
             ) {
-
                 onJoinInvite?.let { open ->
                     item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
-                        SEButton(stringResource(R.string.invite_paste_title), open, Modifier.fillMaxWidth(), style = SEButtonStyle.Text, elevated = false)
+                        SEButton(
+                            stringResource(R.string.invite_paste_title),
+                            open,
+                            Modifier.fillMaxWidth(),
+                            style = SEButtonStyle.Text,
+                            elevated = false,
+                        )
                     }
                 }
                 if (state.groups.isNotEmpty()) {
                     item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                            SETextField(query, { query = it; scope.launch { listState.scrollToItem(0) } },
+                            SETextField(
+                                query,
+                                {
+                                    query = it
+                                    scope.launch { listState.scrollToItem(0) }
+                                },
                                 labelText = stringResource(R.string.groups_filter_label),
-                                singleLine = true, modifier = Modifier.fillMaxWidth())
-                            SEText(stringResource(R.string.groups_loaded_count, state.groups.size),
-                                style = SETheme.typography.labelMedium, color = SETheme.colors.onSurfaceVariant)
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            SEText(
+                                stringResource(R.string.groups_loaded_count, state.groups.size),
+                                style = SETheme.typography.labelMedium,
+                                color = SETheme.colors.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -117,7 +144,8 @@ fun GroupsScreen(
                     item(key = "load-status", span = { GridItemSpan(maxLineSpan) }) {
                         if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
                             SEIllustration(
-                                painterResource(R.drawable.mascot_retry), null,
+                                painterResource(R.drawable.mascot_retry),
+                                null,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -131,12 +159,19 @@ fun GroupsScreen(
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { GroupsEmpty() }
                 }
                 if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
-                    item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) { SEText(stringResource(R.string.groups_filter_empty)) }
+                    item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) {
+                        SEText(stringResource(R.string.groups_filter_empty))
+                    }
                 }
                 items(visibleGroups, key = { it.id }) { group ->
                     GroupCard(group, onOpenGroup?.let { open -> { open(group.id) } })
                 }
-                if (state.canLoadMore && !state.isLoading && !state.hasError && !state.loadMoreFailed) {
+                if (
+                    state.canLoadMore &&
+                        !state.isLoading &&
+                        !state.hasError &&
+                        !state.loadMoreFailed
+                ) {
                     item(key = "pagination", span = { GridItemSpan(maxLineSpan) }) {
                         GroupsPagination(
                             isLoading = state.isLoadingMore,
@@ -157,19 +192,42 @@ private fun GroupsEmpty() {
             verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SEIllustration(painterResource(R.drawable.mascot_empty_groups), contentDescription = null)
-            SEText(stringResource(R.string.groups_empty_title), style = SETheme.typography.titleLarge, textAlign = TextAlign.Center)
-            SEText(stringResource(R.string.groups_empty), color = SETheme.colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            SEIllustration(
+                painterResource(R.drawable.mascot_empty_groups),
+                contentDescription = null,
+            )
+            SEText(
+                stringResource(R.string.groups_empty_title),
+                style = SETheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            SEText(
+                stringResource(R.string.groups_empty),
+                color = SETheme.colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
 
 @Composable
 private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
-    SECard(Modifier.fillMaxWidth(),onClick = onClick) {
-        GroupArtwork(group.name,Modifier.fillMaxWidth().height(SETheme.dimensions.groupCoverHeight))
-        SEText(group.name,style = SETheme.typography.titleMedium,maxLines = 2,overflow = TextOverflow.Ellipsis)
-        SEText(group.currency,style = SETheme.typography.labelMedium,color = SETheme.colors.onSurfaceVariant)
+    SECard(Modifier.fillMaxWidth(), onClick = onClick) {
+        GroupArtwork(
+            group.name,
+            Modifier.fillMaxWidth().height(SETheme.dimensions.groupCoverHeight),
+        )
+        SEText(
+            group.name,
+            style = SETheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        SEText(
+            group.currency,
+            style = SETheme.typography.labelMedium,
+            color = SETheme.colors.onSurfaceVariant,
+        )
         GroupMemberAvatars(group)
     }
 }
@@ -179,8 +237,10 @@ private fun GroupCreatedCard(name: String, onDismiss: () -> Unit) {
     SECard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
         SEText(stringResource(R.string.group_created, name), style = SETheme.typography.titleMedium)
         SEButton(
-            stringResource(R.string.dismiss), onDismiss,
-            style = SEButtonStyle.Text, elevated = false,
+            stringResource(R.string.dismiss),
+            onDismiss,
+            style = SEButtonStyle.Text,
+            elevated = false,
         )
     }
 }
@@ -204,7 +264,7 @@ internal fun GroupMemberAvatars(group: GroupDTO) {
     val names = group.members.take(3).map { userLabel(it.userId, it.name) }.joinToString(", ")
     SEAvatarGroup(
         group.members.map { it.avatar?.toConfig() ?: SEAvatarConfig() },
-        description = stringResource(R.string.group_avatar_members, count, names),
+        description = pluralStringResource(R.plurals.group_avatar_members, count, count, names),
         totalCount = count,
     )
 }

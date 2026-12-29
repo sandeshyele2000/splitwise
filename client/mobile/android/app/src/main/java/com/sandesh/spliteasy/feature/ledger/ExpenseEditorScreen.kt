@@ -21,8 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,7 +61,9 @@ internal fun ExpenseEditorScreen(
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var hasDraft by rememberSaveable { mutableStateOf(false) }
     val leave = { if (state.pendingCreate || hasDraft) confirmLeave = true else onBack() }
-    BackHandler(enabled = state.busy || state.pendingCreate || hasDraft) { if (!state.busy) leave() }
+    BackHandler(enabled = state.busy || state.pendingCreate || hasDraft) {
+        if (!state.busy) leave()
+    }
     SEScreen(
         title = stringResource(if (editing) R.string.edit_expense else R.string.add_expense),
         scrollToTop = rememberSEScrollToTopAction(scrollState).takeUnless { state.pendingCreate },
@@ -74,64 +76,108 @@ internal fun ExpenseEditorScreen(
             Modifier.fillMaxSize().imePadding(),
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
-            if (state.busy && state.group == null) SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
+            if (state.busy && state.group == null)
+                SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
             if (state.failed) {
                 SEText(
-                    stringResource(when {
-                        state.pendingCreate -> R.string.expense_pending
-                        state.conflict -> R.string.expense_conflict
-                        else -> R.string.ledger_request_failed
-                    }),
+                    stringResource(
+                        when {
+                            state.pendingCreate -> R.string.expense_pending
+                            state.conflict -> R.string.expense_conflict
+                            else -> R.string.ledger_request_failed
+                        }
+                    ),
                     color = SETheme.colors.error,
                     modifier = Modifier.padding(SESpacing.screenPadding),
                 )
             }
             val group = state.group
             when {
-                group == null && !editing -> Column(
-                    Modifier.weight(1f).verticalScroll(scrollState).padding(SESpacing.screenPadding),
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
-                ) {
-                    SEText(stringResource(R.string.expense_select_group), style = SETheme.typography.titleLarge)
-                    state.groups.forEach { item ->
-                        SECard(Modifier.fillMaxWidth(), onClick = { onGroup(item.id) }, enabled = !state.busy) {
-                            SEText(item.name, style = SETheme.typography.titleMedium)
-                            SEText(item.currency)
+                group == null && !editing ->
+                    Column(
+                        Modifier.weight(1f)
+                            .verticalScroll(scrollState)
+                            .padding(SESpacing.screenPadding),
+                        verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                    ) {
+                        SEText(
+                            stringResource(R.string.expense_select_group),
+                            style = SETheme.typography.titleLarge,
+                        )
+                        state.groups.forEach { item ->
+                            SECard(
+                                Modifier.fillMaxWidth(),
+                                onClick = { onGroup(item.id) },
+                                enabled = !state.busy,
+                            ) {
+                                SEText(item.name, style = SETheme.typography.titleMedium)
+                                SEText(item.currency)
+                            }
+                        }
+                        if (state.moreGroups)
+                            LedgerButton(R.string.load_more_groups, onLoadMore, !state.busy)
+                        if (state.groups.isEmpty() && !state.busy && !state.failed) {
+                            SEText(stringResource(R.string.expense_no_group))
                         }
                     }
-                    if (state.moreGroups) LedgerButton(R.string.load_more_groups, onLoadMore, !state.busy)
-                    if (state.groups.isEmpty() && !state.busy && !state.failed) {
-                        SEText(stringResource(R.string.expense_no_group))
+                group != null && state.pendingCreate ->
+                    Column(Modifier.padding(SESpacing.screenPadding)) {
+                        if (state.busy) {
+                            SEProgressIndicator()
+                            SEText(stringResource(R.string.expense_saving))
+                        } else {
+                            LedgerButton(
+                                R.string.expense_retry_same,
+                                { onSave(null) },
+                                style = SEButtonStyle.Primary,
+                                elevated = true,
+                            )
+                        }
                     }
-                }
-                group != null && state.pendingCreate -> Column(Modifier.padding(SESpacing.screenPadding)) {
-                    if (state.busy) {
-                        SEProgressIndicator()
-                        SEText(stringResource(R.string.expense_saving))
-                    } else {
-                        LedgerButton(R.string.expense_retry_same, { onSave(null) },
-                            style = SEButtonStyle.Primary, elevated = true)
+                group != null ->
+                    key(group.id, state.original?.version) {
+                        ExpenseForm(
+                            group,
+                            state,
+                            viewerId,
+                            onSave,
+                            scrollState,
+                            onDraftChanged = { hasDraft = true },
+                        )
                     }
-                }
-                group != null -> key(group.id, state.original?.version) {
-                    ExpenseForm(group, state, viewerId, onSave, scrollState, onDraftChanged = { hasDraft = true })
-                }
             }
         }
     }
     if (confirmLeave) {
         SEModal(
-            title = stringResource(if (state.pendingCreate) R.string.expense_leave_pending else R.string.expense_discard),
+            title =
+                stringResource(
+                    if (state.pendingCreate) R.string.expense_leave_pending
+                    else R.string.expense_discard
+                ),
             onDismissRequest = { confirmLeave = false },
             actions = {
-                SEButton(stringResource(R.string.expense_keep_editing), { confirmLeave = false }, style = SEButtonStyle.Text)
                 SEButton(
-                    stringResource(if (state.pendingCreate) R.string.expense_leave_pending else R.string.expense_discard),
-                    onBack, style = SEButtonStyle.Danger,
+                    stringResource(R.string.expense_keep_editing),
+                    { confirmLeave = false },
+                    style = SEButtonStyle.Text,
+                )
+                SEButton(
+                    stringResource(
+                        if (state.pendingCreate) R.string.expense_leave_pending
+                        else R.string.expense_discard
+                    ),
+                    onBack,
+                    style = SEButtonStyle.Danger,
                 )
             },
         ) {
-            SEText(stringResource(if (state.pendingCreate) R.string.expense_leave_pending_message else R.string.expense_discard_message))
+            SEText(
+                stringResource(
+                    if (state.pendingCreate) R.string.expense_leave_pending_message
+                    else R.string.expense_discard_message
+                )
+            )
         }
     }
 }
@@ -150,21 +196,48 @@ private fun ExpenseForm(
     val members = state.members.sortedBy { it.id }
     val locale = LocalConfiguration.current.locales[0]
     var description by rememberSaveable { mutableStateOf(original?.description.orEmpty()) }
-    var amount by rememberSaveable { mutableStateOf(original?.amount?.let { amountInput(it, group.currency) }.orEmpty()) }
-    var date by rememberSaveable { mutableStateOf(original?.expenseDate ?: LocalDate.now().toString()) }
+    var amount by rememberSaveable {
+        mutableStateOf(original?.amount?.let { amountInput(it, group.currency) }.orEmpty())
+    }
+    var date by rememberSaveable {
+        mutableStateOf(original?.expenseDate ?: LocalDate.now().toString())
+    }
     var payerId by rememberSaveable {
-        mutableStateOf(original?.paidBy ?: members.firstOrNull { it.id == viewerId }?.id ?: members.firstOrNull()?.id)
+        mutableStateOf(
+            original?.paidBy
+                ?: members.firstOrNull { it.id == viewerId }?.id
+                ?: members.firstOrNull()?.id
+        )
     }
     var category by rememberSaveable {
-        mutableStateOf(LedgerCategory.entries.firstOrNull { it.value == original?.category } ?: LedgerCategory.Other)
+        mutableStateOf(
+            LedgerCategory.entries.firstOrNull { it.value == original?.category }
+                ?: LedgerCategory.Other
+        )
     }
     var split by rememberSaveable {
-        mutableStateOf(if (original != null && original.splitType != "equal") ExpenseSplit.Exact else ExpenseSplit.Equal)
+        mutableStateOf(
+            if (original != null && original.splitType != "equal") ExpenseSplit.Exact
+            else ExpenseSplit.Equal
+        )
     }
-    var selectedIds by rememberSaveable { mutableStateOf(ArrayList(original?.shares?.map { it.userId } ?: members.map { it.id })) }
-    var shareAmounts by rememberSaveable { mutableStateOf(ArrayList(members.map { member ->
-        original?.shares?.firstOrNull { it.userId == member.id }?.amount?.let { amountInput(it, group.currency) }.orEmpty()
-    })) }
+    var selectedIds by rememberSaveable {
+        mutableStateOf(ArrayList(original?.shares?.map { it.userId } ?: members.map { it.id }))
+    }
+    var shareAmounts by rememberSaveable {
+        mutableStateOf(
+            ArrayList(
+                members.map { member ->
+                    original
+                        ?.shares
+                        ?.firstOrNull { it.userId == member.id }
+                        ?.amount
+                        ?.let { amountInput(it, group.currency) }
+                        .orEmpty()
+                }
+            )
+        )
+    }
     var percentages by rememberSaveable { mutableStateOf(ArrayList(members.map { "" })) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var submitted by rememberSaveable { mutableStateOf(false) }
@@ -173,24 +246,52 @@ private fun ExpenseForm(
     val total = parseMinorUnits(amount, group.currency, locale)?.takeIf { it > 0 }
     val validDate = runCatching { LocalDate.parse(date).year in 1..9999 }.getOrDefault(false)
     val participants = members.mapIndexedNotNull { index, member ->
-        if (member.id !in selectedIds) null else when (split) {
-            ExpenseSplit.Equal -> ExpenseParticipant(member.id)
-            ExpenseSplit.Exact -> ExpenseParticipant(member.id,
-                amount = parseMinorUnits(shareAmounts.getOrElse(index) { "" }, group.currency, locale))
-            ExpenseSplit.Percentage -> ExpenseParticipant(member.id,
-                basisPoints = parseDecimalUnits(percentages.getOrElse(index) { "" }, 2, locale, 10_000))
+        if (member.id !in selectedIds) null
+        else
+            when (split) {
+                ExpenseSplit.Equal -> ExpenseParticipant(member.id)
+                ExpenseSplit.Exact ->
+                    ExpenseParticipant(
+                        member.id,
+                        amount =
+                            parseMinorUnits(
+                                shareAmounts.getOrElse(index) { "" },
+                                group.currency,
+                                locale,
+                            ),
+                    )
+                ExpenseSplit.Percentage ->
+                    ExpenseParticipant(
+                        member.id,
+                        basisPoints =
+                            parseDecimalUnits(
+                                percentages.getOrElse(index) { "" },
+                                2,
+                                locale,
+                                10_000,
+                            ),
+                    )
+            }
+    }
+    val validSplit =
+        when (split) {
+            ExpenseSplit.Equal -> true
+            ExpenseSplit.Exact ->
+                participants.all { it.amount != null } &&
+                    participants.sumOf { it.amount ?: 0 } == total
+            ExpenseSplit.Percentage ->
+                participants.all { it.basisPoints != null } &&
+                    participants.sumOf { it.basisPoints ?: 0 } == 10_000L
         }
-    }
-    val validSplit = when (split) {
-        ExpenseSplit.Equal -> true
-        ExpenseSplit.Exact -> participants.all { it.amount != null } && participants.sumOf { it.amount ?: 0 } == total
-        ExpenseSplit.Percentage -> participants.all { it.basisPoints != null } &&
-            participants.sumOf { it.basisPoints ?: 0 } == 10_000L
-    }
-    val descriptionValid = description.trim().let { it.isNotEmpty() && it.codePointCount(0, it.length) <= 500 }
-    val valid = descriptionValid &&
-        total != null && validDate && payerId != null && participants.isNotEmpty() &&
-        validSplit
+    val descriptionValid =
+        description.trim().let { it.isNotEmpty() && it.codePointCount(0, it.length) <= 500 }
+    val valid =
+        descriptionValid &&
+            total != null &&
+            validDate &&
+            payerId != null &&
+            participants.isNotEmpty() &&
+            validSplit
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -203,36 +304,60 @@ private fun ExpenseForm(
                 color = SETheme.colors.onSurfaceVariant,
             )
             Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
-                SEText(stringResource(R.string.expense_details), style = SETheme.typography.titleLarge)
+                SEText(
+                    stringResource(R.string.expense_details),
+                    style = SETheme.typography.titleLarge,
+                )
                 SETextField(
                     value = description,
-                    onValueChange = { description = it; onDraftChanged() },
+                    onValueChange = {
+                        description = it
+                        onDraftChanged()
+                    },
                     labelText = stringResource(R.string.expense_description),
                     enabled = enabled,
                     isError = submitted && !descriptionValid,
-                    supportingText = if (submitted && !descriptionValid) {
-                        { SEText(stringResource(R.string.expense_description_error)) }
-                    } else null,
+                    supportingText =
+                        if (submitted && !descriptionValid) {
+                            { SEText(stringResource(R.string.expense_description_error)) }
+                        } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 SETextField(
                     value = amount,
-                    onValueChange = { amount = it; onDraftChanged() },
+                    onValueChange = {
+                        amount = it
+                        onDraftChanged()
+                    },
                     labelText = stringResource(R.string.expense_amount),
-                    trailingIcon = { SEText(group.currency, style = SETheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = SESpacing.medium)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    trailingIcon = {
+                        SEText(
+                            group.currency,
+                            style = SETheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = SESpacing.medium),
+                        )
+                    },
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     enabled = enabled,
                     isError = submitted && total == null,
-                    supportingText = if (submitted && total == null) {
-                        { SEText(stringResource(R.string.expense_amount_error)) }
-                    } else null,
+                    supportingText =
+                        if (submitted && total == null) {
+                            { SEText(stringResource(R.string.expense_amount_error)) }
+                        } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 val dateLabel = runCatching {
-                    LocalDate.parse(date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-                }.getOrDefault(date)
+                    LocalDate.parse(date)
+                        .format(
+                            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                        )
+                }
+                    .getOrDefault(date)
                 SEButton(
                     stringResource(R.string.expense_date_action, dateLabel),
                     onClick = { showDatePicker = true },
@@ -241,101 +366,181 @@ private fun ExpenseForm(
                     modifier = Modifier.fillMaxWidth(),
                     elevated = false,
                 )
-                SESelect(stringResource(R.string.ledger_category), LedgerCategory.entries.drop(1), category,
-                    { category = it; onDraftChanged() }, { stringResource(it.label) }, enabled = enabled)
-                members.firstOrNull { it.id == payerId }?.let { payer ->
-                    SESelect(
-                        label = stringResource(R.string.expense_payer), options = members, selected = payer,
-                        onSelected = { payerId = it.id; onDraftChanged() },
-                        optionLabel = { memberLabel(it.id, members) }, enabled = enabled,
-                        leadingContent = { MemberAvatar(it) },
-                    )
-                }
+                SESelect(
+                    stringResource(R.string.ledger_category),
+                    LedgerCategory.entries.drop(1),
+                    category,
+                    {
+                        category = it
+                        onDraftChanged()
+                    },
+                    { stringResource(it.label) },
+                    enabled = enabled,
+                )
+                members
+                    .firstOrNull { it.id == payerId }
+                    ?.let { payer ->
+                        SESelect(
+                            label = stringResource(R.string.expense_payer),
+                            options = members,
+                            selected = payer,
+                            onSelected = {
+                                payerId = it.id
+                                onDraftChanged()
+                            },
+                            optionLabel = { memberLabel(it.id, members) },
+                            enabled = enabled,
+                            leadingContent = { MemberAvatar(it) },
+                        )
+                    }
             }
             Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
-                SEText(stringResource(R.string.expense_split), style = SETheme.typography.titleLarge)
+                SEText(
+                    stringResource(R.string.expense_split),
+                    style = SETheme.typography.titleLarge,
+                )
                 SETabs(
                     items = ExpenseSplit.entries.map { SETabItem(it, stringResource(it.label)) },
                     selected = split,
-                    onSelect = { split = it; onDraftChanged() },
+                    onSelect = {
+                        split = it
+                        onDraftChanged()
+                    },
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (original?.splitType == "percentage") SEText(stringResource(R.string.expense_edit_percentage))
+                if (original?.splitType == "percentage")
+                    SEText(stringResource(R.string.expense_edit_percentage))
                 if (split != ExpenseSplit.Equal) {
-                    val remaining = if (split == ExpenseSplit.Exact) {
-                        (total ?: 0L) - participants.sumOf { it.amount ?: 0L }
-                    } else {
-                        10_000L - participants.sumOf { it.basisPoints ?: 0L }
-                    }
-                    val remainingLabel = if (split == ExpenseSplit.Exact) {
-                        formatMoney(kotlin.math.abs(remaining), group.currency, locale)
-                    } else {
-                        BigDecimal.valueOf(kotlin.math.abs(remaining), 2).stripTrailingZeros().toPlainString() + "%"
-                    }
+                    val remaining =
+                        if (split == ExpenseSplit.Exact) {
+                            (total ?: 0L) - participants.sumOf { it.amount ?: 0L }
+                        } else {
+                            10_000L - participants.sumOf { it.basisPoints ?: 0L }
+                        }
+                    val remainingLabel =
+                        if (split == ExpenseSplit.Exact) {
+                            formatMoney(kotlin.math.abs(remaining), group.currency, locale)
+                        } else {
+                            BigDecimal.valueOf(kotlin.math.abs(remaining), 2)
+                                .stripTrailingZeros()
+                                .toPlainString() + "%"
+                        }
                     SEText(
-                        stringResource(if (remaining < 0) R.string.expense_split_over else R.string.expense_split_remaining,
-                            remainingLabel),
-                        color = if (remaining < 0 || (submitted && !validSplit)) SETheme.colors.error else SETheme.colors.onSurfaceVariant,
+                        stringResource(
+                            if (remaining < 0) R.string.expense_split_over
+                            else R.string.expense_split_remaining,
+                            remainingLabel,
+                        ),
+                        color =
+                            if (remaining < 0 || (submitted && !validSplit)) SETheme.colors.error
+                            else SETheme.colors.onSurfaceVariant,
                     )
                 }
-                SEText(stringResource(R.string.expense_selected_count, participants.size),
-                    style = SETheme.typography.bodySmall, color = SETheme.colors.onSurfaceVariant)
-                val equalShares = if (split == ExpenseSplit.Equal && total != null && participants.isNotEmpty()) {
-                    participants.zip(splitAmounts(total, participants)).associate { it.first.userId to it.second }
-                } else emptyMap()
+                SEText(
+                    stringResource(R.string.expense_selected_count, participants.size),
+                    style = SETheme.typography.bodySmall,
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+                val equalShares =
+                    if (split == ExpenseSplit.Equal && total != null && participants.isNotEmpty()) {
+                        participants.zip(splitAmounts(total, participants)).associate {
+                            it.first.userId to it.second
+                        }
+                    } else emptyMap()
                 members.forEachIndexed { index, member ->
                     val label = memberLabel(member.id, members)
                     val checked = member.id in selectedIds
                     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-                        SECheckbox(checked, { include ->
-                            selectedIds = ArrayList(if (include) selectedIds + member.id else selectedIds - member.id)
-                            onDraftChanged()
-                        }, label = equalShares[member.id]?.let {
-                            stringResource(R.string.ledger_member_amount, label, formatMoney(it, group.currency, locale))
-                        } ?: label, enabled = enabled,leadingContent = { MemberAvatar(member) })
+                        SECheckbox(
+                            checked,
+                            { include ->
+                                selectedIds =
+                                    ArrayList(
+                                        if (include) selectedIds + member.id
+                                        else selectedIds - member.id
+                                    )
+                                onDraftChanged()
+                            },
+                            label =
+                                equalShares[member.id]?.let {
+                                    stringResource(
+                                        R.string.ledger_member_amount,
+                                        label,
+                                        formatMoney(it, group.currency, locale),
+                                    )
+                                } ?: label,
+                            enabled = enabled,
+                            leadingContent = { MemberAvatar(member) },
+                        )
                         if (checked && split == ExpenseSplit.Exact) {
                             SETextField(
                                 value = shareAmounts.getOrElse(index) { "" },
                                 onValueChange = { value ->
-                                    shareAmounts = ArrayList(members.indices.map { if (it == index) value else shareAmounts.getOrElse(it) { "" } })
+                                    shareAmounts =
+                                        ArrayList(
+                                            members.indices.map {
+                                                if (it == index) value
+                                                else shareAmounts.getOrElse(it) { "" }
+                                            }
+                                        )
                                     onDraftChanged()
                                 },
                                 labelText = stringResource(R.string.expense_share_for, label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.fillMaxWidth(), enabled = enabled,
+                                keyboardOptions =
+                                    KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = enabled,
                             )
                         }
                         if (checked && split == ExpenseSplit.Percentage) {
                             SETextField(
                                 value = percentages.getOrElse(index) { "" },
                                 onValueChange = { value ->
-                                    percentages = ArrayList(members.indices.map { if (it == index) value else percentages.getOrElse(it) { "" } })
+                                    percentages =
+                                        ArrayList(
+                                            members.indices.map {
+                                                if (it == index) value
+                                                else percentages.getOrElse(it) { "" }
+                                            }
+                                        )
                                     onDraftChanged()
                                 },
                                 labelText = stringResource(R.string.expense_percentage_for, label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.fillMaxWidth(), enabled = enabled,
+                                keyboardOptions =
+                                    KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = enabled,
                             )
                         }
                     }
                 }
                 if (submitted && participants.isEmpty()) {
-                    SEText(stringResource(R.string.expense_participants_error), color = SETheme.colors.error)
+                    SEText(
+                        stringResource(R.string.expense_participants_error),
+                        color = SETheme.colors.error,
+                    )
                 }
             }
         }
         Column(
-            Modifier.fillMaxWidth().background(SETheme.colors.surfaceContainerLowest).padding(SESpacing.large),
+            Modifier.fillMaxWidth()
+                .background(SETheme.colors.surfaceContainerLowest)
+                .padding(SESpacing.large),
             verticalArrangement = Arrangement.spacedBy(SESpacing.small),
         ) {
             total?.let {
-                SEText(stringResource(R.string.expense_total, formatMoney(it, group.currency, locale)),
-                    style = SETheme.typography.titleMedium)
+                SEText(
+                    stringResource(R.string.expense_total, formatMoney(it, group.currency, locale)),
+                    style = SETheme.typography.titleMedium,
+                )
             }
             if (submitted && !valid) {
-                SEText(stringResource(R.string.expense_check_fields), color = SETheme.colors.error,
-                    style = SETheme.typography.bodySmall)
+                SEText(
+                    stringResource(R.string.expense_check_fields),
+                    color = SETheme.colors.error,
+                    style = SETheme.typography.bodySmall,
+                )
             }
             SEButton(
                 stringResource(R.string.expense_review),
@@ -352,10 +557,12 @@ private fun ExpenseForm(
     if (showDatePicker) {
         SEDatePickerDialog(
             selectedDateMillis = runCatching {
-                LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            }.getOrNull(),
+                    LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                }
+                    .getOrNull(),
             onConfirm = { millis ->
-                val selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                val selectedDate =
+                    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
                 if (selectedDate != date) {
                     date = selectedDate
                     onDraftChanged()
@@ -367,20 +574,45 @@ private fun ExpenseForm(
         )
     }
     if (confirm && valid) {
-        val payload = ExpenseRequest(description.trim(), total, checkNotNull(payerId), split.value, participants, date, category.value)
+        val payload =
+            ExpenseRequest(
+                description.trim(),
+                total,
+                checkNotNull(payerId),
+                split.value,
+                participants,
+                date,
+                category.value,
+            )
         SEModal(
             title = stringResource(R.string.expense_review),
             onDismissRequest = { confirm = false },
             actions = {
-                LedgerButton(R.string.expense_save, { confirm = false; onSave(payload) }, enabled,
-                    style = SEButtonStyle.Primary, elevated = true)
+                LedgerButton(
+                    R.string.expense_save,
+                    {
+                        confirm = false
+                        onSave(payload)
+                    },
+                    enabled,
+                    style = SEButtonStyle.Primary,
+                    elevated = true,
+                )
             },
         ) {
             SEText(payload.description, style = SETheme.typography.titleMedium)
             SEText(formatMoney(total, group.currency, locale))
-            MemberIdentity(checkNotNull(payerId),members,supportingText = stringResource(R.string.group_paid_by_label))
+            MemberIdentity(
+                checkNotNull(payerId),
+                members,
+                supportingText = stringResource(R.string.group_paid_by_label),
+            )
             participants.zip(splitAmounts(total, participants)).forEach { (participant, share) ->
-                MemberIdentity(participant.userId,members,trailing = { SEText(formatMoney(share,group.currency,locale)) })
+                MemberIdentity(
+                    participant.userId,
+                    members,
+                    trailing = { SEText(formatMoney(share, group.currency, locale)) },
+                )
             }
         }
     }
@@ -398,33 +630,55 @@ internal fun splitAmounts(total: Long, participants: List<ExpenseParticipant>): 
     if (participants.any { it.basisPoints != null }) {
         val shares = products.map { it / 10_000 }.toMutableList()
         val remaining = (total - shares.sum()).toInt()
-        products.indices.sortedWith(compareByDescending<Int> { products[it] % 10_000 }.thenBy { participants[it].userId })
-            .take(remaining).forEach { shares[it]++ }
+        products.indices
+            .sortedWith(
+                compareByDescending<Int> { products[it] % 10_000 }
+                    .thenBy { participants[it].userId }
+            )
+            .take(remaining)
+            .forEach { shares[it]++ }
         return shares
     }
-    val remainderIds = participants.map { it.userId }.sorted().take((total % participants.size).toInt()).toSet()
+    val remainderIds =
+        participants.map { it.userId }.sorted().take((total % participants.size).toInt()).toSet()
     return participants.map { total / participants.size + if (it.userId in remainderIds) 1 else 0 }
 }
 
 internal fun parseMinorUnits(input: String, currency: String, locale: Locale): Long? =
-    parseDecimalUnits(input, Currency.getInstance(currency).defaultFractionDigits, locale, 1_000_000_000_000L)
+    parseDecimalUnits(
+        input,
+        Currency.getInstance(currency).defaultFractionDigits,
+        locale,
+        1_000_000_000_000L,
+    )
 
 private fun parseDecimalUnits(input: String, digits: Int, locale: Locale, max: Long): Long? {
     val decimal = DecimalFormatSymbols.getInstance(locale).decimalSeparator
     val normalized = input.trim().replace(decimal, '.')
     if (!normalized.matches(Regex("[0-9]+(\\.[0-9]+)?"))) return null
     return runCatching { normalized.toBigDecimal().movePointRight(digits).longValueExact() }
-        .getOrNull()?.takeIf { it in 0..max }
+        .getOrNull()
+        ?.takeIf { it in 0..max }
 }
 
 private fun amountInput(amount: Long, currency: String): String =
     BigDecimal.valueOf(amount, Currency.getInstance(currency).defaultFractionDigits).toPlainString()
 
 @Composable
-internal fun LedgerField(label: Int, value: String, onChange: (String) -> Unit, enabled: Boolean, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun LedgerField(
+    label: Int,
+    value: String,
+    onChange: (String) -> Unit,
+    enabled: Boolean,
+    keyboard: KeyboardType = KeyboardType.Text,
+) {
     SETextField(
-        value, onChange, modifier = Modifier.fillMaxWidth(), enabled = enabled,
-        labelText = stringResource(label), keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        value,
+        onChange,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        labelText = stringResource(label),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
     )
 }
 
@@ -435,9 +689,17 @@ internal fun LedgerButton(
     enabled: Boolean = true,
     style: SEButtonStyle = SEButtonStyle.Text,
     elevated: Boolean = false,
-    color: SEButtonColor = if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
+    color: SEButtonColor =
+        if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
 ) {
-    SEButton(stringResource(label), onClick, enabled = enabled, style = style, elevated = elevated, color = color)
+    SEButton(
+        stringResource(label),
+        onClick,
+        enabled = enabled,
+        style = style,
+        elevated = elevated,
+        color = color,
+    )
 }
 
 @Composable

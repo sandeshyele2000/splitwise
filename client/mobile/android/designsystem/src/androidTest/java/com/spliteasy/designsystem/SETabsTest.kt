@@ -29,13 +29,17 @@ class SETabsTest {
             var selected by remember { mutableStateOf("expenses") }
             SETheme {
                 SETabs(
-                    items = listOf(
-                        SETabItem("expenses", "Expenses"),
-                        SETabItem("balances", "Balances"),
-                        SETabItem("settlements", "Settlements", enabled = false),
-                    ),
+                    items =
+                        listOf(
+                            SETabItem("expenses", "Expenses"),
+                            SETabItem("balances", "Balances"),
+                            SETabItem("settlements", "Settlements", enabled = false),
+                        ),
                     selected = selected,
-                    onSelect = { selected = it; changes++ },
+                    onSelect = {
+                        selected = it
+                        changes++
+                    },
                 )
             }
         }

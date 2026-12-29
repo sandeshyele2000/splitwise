@@ -35,16 +35,21 @@ data class ExpenseEditorState(
 )
 
 @HiltViewModel
-class ExpenseEditorViewModel @Inject constructor(
+class ExpenseEditorViewModel
+@Inject
+constructor(
     private val groups: GroupsRepository,
     private val ledger: LedgerRepository,
     private val saved: SavedStateHandle,
     private val json: Json,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ExpenseEditorState(
-        pendingCreate = saved.get<String>(PendingRequest) != null,
-        done = saved.get<Boolean>(Done) == true,
-    ))
+    private val _state =
+        MutableStateFlow(
+            ExpenseEditorState(
+                pendingCreate = saved.get<String>(PendingRequest) != null,
+                done = saved.get<Boolean>(Done) == true,
+            )
+        )
     val state = _state.asStateFlow()
     private var expenseId: Long? = null
 
@@ -59,22 +64,27 @@ class ExpenseEditorViewModel @Inject constructor(
         loadRequested = true
         this.expenseId = expenseId
         val selected = saved.get<Long>(SelectedGroup) ?: groupId
-        if (selected == null) loadGroups(reset = true, refreshing = refreshing) else selectGroup(selected, refreshing)
+        if (selected == null) loadGroups(reset = true, refreshing = refreshing)
+        else selectGroup(selected, refreshing)
     }
 
-    fun loadGroups(reset: Boolean = false, refreshing: Boolean = false) = request(refreshing) {
-        val previous = if (reset) emptyList() else _state.value.groups
-        val page = groups.getGroups(GroupPageSize, previous.size)
-        _state.update { it.copy(groups = previous + page, moreGroups = page.size == GroupPageSize) }
-    }
+    fun loadGroups(reset: Boolean = false, refreshing: Boolean = false) =
+        request(refreshing) {
+            val previous = if (reset) emptyList() else _state.value.groups
+            val page = groups.getGroups(GroupPageSize, previous.size)
+            _state.update {
+                it.copy(groups = previous + page, moreGroups = page.size == GroupPageSize)
+            }
+        }
 
-    fun selectGroup(id: Long, refreshing: Boolean = false) = request(refreshing) {
-        val group = groups.getGroup(id)
-        val members = ledger.members(id)
-        val original = expenseId?.let { ledger.expense(id, it) }
-        saved[SelectedGroup] = id
-        _state.update { it.copy(group = group, members = members, original = original) }
-    }
+    fun selectGroup(id: Long, refreshing: Boolean = false) =
+        request(refreshing) {
+            val group = groups.getGroup(id)
+            val members = ledger.members(id)
+            val original = expenseId?.let { ledger.expense(id, it) }
+            saved[SelectedGroup] = id
+            _state.update { it.copy(group = group, members = members, original = original) }
+        }
 
     fun save(payload: ExpenseRequest?) = request {
         val group = checkNotNull(_state.value.group)
@@ -83,7 +93,8 @@ class ExpenseEditorViewModel @Inject constructor(
             ledger.updateExpense(group.id, original.id, original.version, checkNotNull(payload))
         } else {
             val key = saved.get<String>(RequestKey) ?: UUID.randomUUID().toString()
-            val encoded = saved.get<String>(PendingRequest) ?: json.encodeToString(checkNotNull(payload))
+            val encoded =
+                saved.get<String>(PendingRequest) ?: json.encodeToString(checkNotNull(payload))
             saved[RequestKey] = key
             saved[PendingRequest] = encoded
             _state.update { it.copy(pendingCreate = true) }
@@ -107,14 +118,18 @@ class ExpenseEditorViewModel @Inject constructor(
 
     private fun request(refreshing: Boolean = false, action: suspend () -> Unit) {
         if (_state.value.busy || _state.value.done) return
-        _state.update { it.copy(busy = true, refreshing = refreshing, failed = false, conflict = false) }
+        _state.update {
+            it.copy(busy = true, refreshing = refreshing, failed = false, conflict = false)
+        }
         viewModelScope.launch {
             try {
                 action()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _state.update { it.copy(failed = true, conflict = (error as? HttpException)?.code() == 409) }
+                _state.update {
+                    it.copy(failed = true, conflict = (error as? HttpException)?.code() == 409)
+                }
             } finally {
                 _state.update { it.copy(busy = false, refreshing = false) }
             }

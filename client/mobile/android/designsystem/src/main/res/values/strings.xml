@@ -145,4 +145,5 @@
     <string name="se_avatar_expression_happy_tears">Happy tears</string>
     <string name="se_avatar_expression_heart_eyes">Heart eyes</string>
     <string name="se_avatar_accessory_sunglasses">Sunglasses</string>
+    <string name="se_avatar_group_remaining">+%1$d</string>
 </resources>

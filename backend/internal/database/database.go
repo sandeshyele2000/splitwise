@@ -17,7 +17,10 @@ func Connect(ctx context.Context) (*gorm.DB, error) {
 		return nil, fmt.Errorf("DATABASE_URL is not set")
 	}
 
-	db, err := gorm.Open(postgres.Open(databaseURL), &gorm.Config{TranslateError: true, DisableAutomaticPing: true, Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(
+		postgres.Open(databaseURL),
+		&gorm.Config{TranslateError: true, DisableAutomaticPing: true, Logger: logger.Default.LogMode(logger.Silent)},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize GORM: %w", err)
 	}

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.sandesh.spliteasy.data.remote.dto.ExpenseRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
@@ -29,11 +28,14 @@ class ExpenseFabTest {
         var chosen: String? = null
         compose.setContent {
             SETheme {
-                SEFab("Add", listOf(
-                    SEFabAction("New group") { chosen = "group" },
-                    SEFabAction("Add expense") { chosen = "expense" },
-                    SEFabAction("Settle up") { chosen = "settlement" },
-                ))
+                SEFab(
+                    "Add",
+                    listOf(
+                        SEFabAction("New group") { chosen = "group" },
+                        SEFabAction("Add expense") { chosen = "expense" },
+                        SEFabAction("Settle up") { chosen = "settlement" },
+                    ),
+                )
             }
         }
         compose.onNodeWithContentDescription("Add").performClick()
@@ -59,16 +61,29 @@ class ExpenseFabTest {
             SETheme {
                 if (editor) {
                     ExpenseEditorScreen(
-                        state = ExpenseEditorState(
-                            groups = listOf(group), group = selected,
-                            members = listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
-                        ),
-                        editing = false, viewerId = 1, onBack = {},
-                        onGroup = { selected = group }, onLoadMore = {}, onReload = {},
+                        state =
+                            ExpenseEditorState(
+                                groups = listOf(group),
+                                group = selected,
+                                members =
+                                    listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
+                            ),
+                        editing = false,
+                        viewerId = 1,
+                        onBack = {},
+                        onGroup = { selected = group },
+                        onLoadMore = {},
+                        onReload = {},
                         onSave = { request = it },
                     )
                 } else {
-                    SEFab("Add", listOf(SEFabAction("New group") {}, SEFabAction("Add expense") { editor = true }))
+                    SEFab(
+                        "Add",
+                        listOf(
+                            SEFabAction("New group") {},
+                            SEFabAction("Add expense") { editor = true },
+                        ),
+                    )
                 }
             }
         }

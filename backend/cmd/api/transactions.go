@@ -139,7 +139,12 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 	}
 	if cursor != nil {
 		query += ` AND (created_at, type, id) < (@at, @kind, @id)`
-		args = append(args, sql.Named("at", cursor.CreatedAt), sql.Named("kind", cursor.Type), sql.Named("id", cursor.ID))
+		args = append(
+			args,
+			sql.Named("at", cursor.CreatedAt),
+			sql.Named("kind", cursor.Type),
+			sql.Named("id", cursor.ID),
+		)
 	}
 	query += ` ORDER BY created_at DESC, type DESC, id DESC LIMIT @limit`
 	var rows []struct {
@@ -158,7 +163,16 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 	result := transactionPage{UserID: userID, Items: make([]transaction, 0, min(limit, len(rows)))}
 	if len(rows) > limit {
 		last := rows[limit-1]
-		data, err := json.Marshal(transactionCursor{CreatedAt: last.CreatedAt, Type: last.Type, ID: uint64(last.ID), Filter: filter, From: from, To: to})
+		data, err := json.Marshal(
+			transactionCursor{
+				CreatedAt: last.CreatedAt,
+				Type:      last.Type,
+				ID:        uint64(last.ID),
+				Filter:    filter,
+				From:      from,
+				To:        to,
+			},
+		)
 		if err != nil {
 			writeAPIError(res, err)
 			return

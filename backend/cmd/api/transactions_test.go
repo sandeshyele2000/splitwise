@@ -34,14 +34,17 @@ func TestTransactionQueryValidation(t *testing.T) {
 			t.Errorf("accepted invalid query %q", query)
 		}
 	}
-	limit, filter, cursor, err := transactionQuery(httptest.NewRequest("GET", "/api/transactions?limit=100&cursor="+encode(valid), nil))
+	limit, filter, cursor, err := transactionQuery(
+		httptest.NewRequest("GET", "/api/transactions?limit=100&cursor="+encode(valid), nil),
+	)
 	if err != nil || limit != 100 || filter != "" || cursor.ID != 1 {
 		t.Fatalf("valid cursor rejected: %d %s %+v %v", limit, filter, cursor, err)
 	}
 	for _, id := range []uint64{0, 1 << 63} {
 		invalid := valid
 		invalid.ID = id
-		if _, _, _, err := transactionQuery(httptest.NewRequest("GET", "/api/transactions?cursor="+encode(invalid), nil)); err == nil {
+		if _, _, _, err := transactionQuery(httptest.NewRequest("GET", "/api/transactions?cursor="+
+			encode(invalid), nil)); err == nil {
 			t.Fatalf("accepted invalid cursor ID %d", id)
 		}
 	}
@@ -72,26 +75,49 @@ func TestTransactionsPersonalScopeAndRecordChanges(t *testing.T) {
 		t.Fatal("payer share used a rounded total")
 	}
 	// A payer omitted from the split still sees the expense with a zero share.
-	body := fmt.Sprintf(`{"description":"Gift","paidBy":%d,"amount":200,"splitType":"equal","participants":[{"userId":%d}]}`, f.ownerID, f.memberID)
+	body := fmt.Sprintf((`{"description":"Gift","paidBy":%d,"amount":200,` +
+		`"splitType":"equal","participants":[{"userId":%d}]}`), f.ownerID, f.memberID)
 	gift := decode[expense.Expense](t, request(t, f.api, f.ownerToken, "POST", f.path+"/expenses", body, 201))
 	owner = decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions", "", 200))
 	if len(owner.Items) != 2 || owner.Items[0].ID != gift.ID || *owner.Items[0].YourShare != 0 {
 		t.Fatalf("payer-only expense missing: %+v", owner)
 	}
 	payment := fmt.Sprintf(`{"fromUserId":%d,"toUserId":%d,"amount":100}`, f.memberID, f.ownerID)
-	settled := decode[expense.Settlement](t, request(t, f.api, f.memberToken, "POST", f.path+"/settlements", payment, 201))
-	settlements := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions?type=settlement", "", 200))
+	settled := decode[expense.Settlement](
+		t,
+		request(t, f.api, f.memberToken, "POST", f.path+"/settlements", payment, 201),
+	)
+	settlements := decode[transactionPage](
+		t,
+		request(t, f.api, f.ownerToken, "GET", "/api/transactions?type=settlement", "", 200),
+	)
 	if len(settlements.Items) != 1 || settlements.Items[0].ID != settled.ID || settlements.Items[0].YourShare != nil ||
-		settlements.Items[0].Payer.ID != f.memberID || settlements.Items[0].Payee == nil || settlements.Items[0].Payee.ID != f.ownerID {
+		settlements.Items[0].Payer.ID != f.memberID || settlements.Items[0].Payee == nil ||
+		settlements.Items[0].Payee.ID != f.ownerID {
 		t.Fatalf("incorrect settlement contract: %+v", settlements)
 	}
-	outside := decode[transactionPage](t, request(t, f.api, f.outsiderToken, "GET", "/api/transactions?userId="+fmt.Sprint(f.ownerID), "", 200))
+	outside := decode[transactionPage](
+		t,
+		request(t, f.api, f.outsiderToken, "GET", "/api/transactions?userId="+fmt.Sprint(f.ownerID), "", 200),
+	)
 	if len(outside.Items) != 0 {
 		t.Fatal("another user's transactions leaked")
 	}
 	request(t, f.api, f.memberToken, "DELETE", fmt.Sprintf("%s/settlements/%d", f.path, settled.ID), "", 204)
 	// An edit updates the existing row; a delete removes it. This is not an audit feed.
-	updated := decode[expense.Expense](t, request(t, f.api, f.ownerToken, "PUT", fmt.Sprintf("%s/expenses/%d", f.path, first.ID), f.body(600, "2024-01-01", "food"), 200, first.Version))
+	updated := decode[expense.Expense](
+		t,
+		request(
+			t,
+			f.api,
+			f.ownerToken,
+			"PUT",
+			fmt.Sprintf("%s/expenses/%d", f.path, first.ID),
+			f.body(600, "2024-01-01", "food"),
+			200,
+			first.Version,
+		),
+	)
 	request(t, f.api, f.ownerToken, "DELETE", fmt.Sprintf("%s/expenses/%d", f.path, gift.ID), "", 204, gift.Version)
 	page := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions", "", 200))
 	if len(page.Items) != 1 || page.Items[0].ID != updated.ID || page.Items[0].Amount != 600 {
@@ -114,11 +140,21 @@ func TestTransactionsCursorPagingAcrossTypesAndGroups(t *testing.T) {
 	f := newReportFixture(t)
 	first := f.create(t, 600, "2024-01-01", "food")
 	second := f.create(t, 600, "2024-01-02", "food")
-	other := decode[group.Group](t, request(t, f.api, f.ownerToken, "POST", "/api/groups", `{"name":"Japan","currency":"JPY"}`, 201))
-	body := fmt.Sprintf(`{"description":"Train","paidBy":%d,"amount":999,"splitType":"equal","participants":[{"userId":%d}]}`, f.ownerID, f.ownerID)
-	third := decode[expense.Expense](t, request(t, f.api, f.ownerToken, "POST", fmt.Sprintf("/api/groups/%d/expenses", other.ID), body, 201))
+	other := decode[group.Group](
+		t,
+		request(t, f.api, f.ownerToken, "POST", "/api/groups", `{"name":"Japan","currency":"JPY"}`, 201),
+	)
+	body := fmt.Sprintf((`{"description":"Train","paidBy":%d,"amount":999,` +
+		`"splitType":"equal","participants":[{"userId":%d}]}`), f.ownerID, f.ownerID)
+	third := decode[expense.Expense](
+		t,
+		request(t, f.api, f.ownerToken, "POST", fmt.Sprintf("/api/groups/%d/expenses", other.ID), body, 201),
+	)
 	payment := fmt.Sprintf(`{"fromUserId":%d,"toUserId":%d,"amount":100}`, f.memberID, f.ownerID)
-	settled := decode[expense.Settlement](t, request(t, f.api, f.memberToken, "POST", f.path+"/settlements", payment, 201))
+	settled := decode[expense.Settlement](
+		t,
+		request(t, f.api, f.memberToken, "POST", f.path+"/settlements", payment, 201),
+	)
 	// Same timestamp and overlapping table IDs must still page deterministically.
 	stamp := time.Date(2024, 1, 3, 12, 0, 0, 123456000, time.UTC)
 	if err := f.api.db.Exec("UPDATE expenses SET created_at=?", stamp).Error; err != nil {
@@ -128,16 +164,33 @@ func TestTransactionsCursorPagingAcrossTypesAndGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions?limit=2", "", 200))
-	if len(page.Items) != 2 || page.NextCursor == nil || page.Items[0].Type != "settlement" || page.Items[0].ID != settled.ID || page.Items[1].ID != third.ID || page.Items[1].Currency != "JPY" {
+	if len(page.Items) != 2 || page.NextCursor == nil || page.Items[0].Type != "settlement" ||
+		page.Items[0].ID != settled.ID ||
+		page.Items[1].ID != third.ID ||
+		page.Items[1].Currency != "JPY" {
 		t.Fatalf("incorrect merged ordering: %+v", page)
 	}
 	// A new first-page insertion must not shift the cursor's next page.
 	f.create(t, 100, "2024-01-04", "food")
-	next := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions?limit=2&cursor="+url.QueryEscape(*page.NextCursor), "", 200))
+	next := decode[transactionPage](
+		t,
+		request(
+			t,
+			f.api,
+			f.ownerToken,
+			"GET",
+			"/api/transactions?limit=2&cursor="+url.QueryEscape(*page.NextCursor),
+			"",
+			200,
+		),
+	)
 	if len(next.Items) != 2 || next.Items[0].ID != second.ID || next.Items[1].ID != first.ID || next.NextCursor != nil {
 		t.Fatalf("cursor skipped or duplicated a transaction: %+v", next)
 	}
-	filtered := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions?type=expense&limit=2", "", 200))
+	filtered := decode[transactionPage](
+		t,
+		request(t, f.api, f.ownerToken, "GET", "/api/transactions?type=expense&limit=2", "", 200),
+	)
 	if len(filtered.Items) != 2 || filtered.NextCursor == nil {
 		t.Fatalf("incorrect filtered page: %+v", filtered)
 	}
@@ -146,9 +199,28 @@ func TestTransactionsCursorPagingAcrossTypesAndGroups(t *testing.T) {
 			t.Fatal("filter returned a settlement")
 		}
 	}
-	request(t, f.api, f.ownerToken, "GET", "/api/transactions?type=settlement&cursor="+url.QueryEscape(*filtered.NextCursor), "", 400)
+	request(
+		t,
+		f.api,
+		f.ownerToken,
+		"GET",
+		"/api/transactions?type=settlement&cursor="+url.QueryEscape(*filtered.NextCursor),
+		"",
+		400,
+	)
 	// Even a copied valid cursor from another account cannot reveal its records.
-	empty := decode[transactionPage](t, request(t, f.api, f.outsiderToken, "GET", "/api/transactions?cursor="+url.QueryEscape(*page.NextCursor), "", 200))
+	empty := decode[transactionPage](
+		t,
+		request(
+			t,
+			f.api,
+			f.outsiderToken,
+			"GET",
+			"/api/transactions?cursor="+url.QueryEscape(*page.NextCursor),
+			"",
+			200,
+		),
+	)
 	if !reflect.DeepEqual(empty.Items, []transaction{}) || empty.NextCursor != nil {
 		t.Fatal("cursor crossed account boundaries")
 	}

@@ -34,7 +34,8 @@ func (c Config) Valid() bool {
 	if !slices.Contains([]string{"porcelain", "peach", "golden", "tan", "brown", "deep"}, c.Skin) ||
 		!slices.Contains([]string{"ink", "brown", "chestnut", "gold", "silver", "coral"}, c.HairColor) ||
 		!slices.Contains([]string{"blue", "green", "pink", "yellow", "violet", "slate"}, c.OutfitColor) ||
-		!(slices.Contains([]string{"none", "round_glasses", "square_glasses", "hoops"}, c.Accessory) || c.Version == 4 && c.Accessory == "sunglasses") ||
+		!(slices.Contains([]string{"none", "round_glasses", "square_glasses", "hoops"}, c.Accessory) ||
+			c.Version == 4 && c.Accessory == "sunglasses") ||
 		!slices.Contains([]string{"sky", "mint", "rose", "sand", "lilac", "cloud"}, c.Background) {
 		return false
 	}
@@ -42,14 +43,31 @@ func (c Config) Valid() bool {
 		if c.Face != "" || c.Nose != "" || c.Eyes != "" || c.Mouth != "" {
 			return false
 		}
-		if !slices.Contains([]string{"neutral", "soft_smile", "unimpressed", "side_eye", "curious", "surprised", "wink", "laugh", "worried", "starstruck", "happy_tears", "heart_eyes"}, c.Expression) {
+		if !slices.Contains(
+			[]string{
+				"neutral",
+				"soft_smile",
+				"unimpressed",
+				"side_eye",
+				"curious",
+				"surprised",
+				"wink",
+				"laugh",
+				"worried",
+				"starstruck",
+				"happy_tears",
+				"heart_eyes",
+			},
+			c.Expression,
+		) {
 			return false
 		}
 	} else {
 		if c.Expression != "" {
 			return false
 		}
-		if c.Version < 3 && (c.EyeColor != "" || c.Body != "" || !slices.Contains([]string{"smile", "grin", "soft"}, c.Mouth)) {
+		if c.Version < 3 && (c.EyeColor != "" || c.Body != "" || !slices.Contains([]string{"smile",
+			"grin", "soft"}, c.Mouth)) {
 			return false
 		}
 		if c.Version == 1 {
@@ -80,8 +98,42 @@ func (c Config) Valid() bool {
 	}
 	return validHairColor(c.HairColorHex) &&
 		slices.Contains([]string{"", "ink", "brown", "amber", "green", "teal", "blue"}, c.EyeColor) &&
-		slices.Contains([]string{"none", "crop", "sweep", "curls", "long", "bun", "pixie", "bob", "braids", "ponytail", "afro", "locs", "mohawk", "wavy"}, c.Hair) &&
-		slices.Contains([]string{"crew", "hoodie", "collar", "kurta", "sari", "sherwani", "kimono", "hanbok", "agbada", "blazer", "denim_jacket", "athleisure"}, c.Outfit)
+		slices.Contains(
+			[]string{
+				"none",
+				"crop",
+				"sweep",
+				"curls",
+				"long",
+				"bun",
+				"pixie",
+				"bob",
+				"braids",
+				"ponytail",
+				"afro",
+				"locs",
+				"mohawk",
+				"wavy",
+			},
+			c.Hair,
+		) &&
+		slices.Contains(
+			[]string{
+				"crew",
+				"hoodie",
+				"collar",
+				"kurta",
+				"sari",
+				"sherwani",
+				"kimono",
+				"hanbok",
+				"agbada",
+				"blazer",
+				"denim_jacket",
+				"athleisure",
+			},
+			c.Outfit,
+		)
 }
 
 func validHairColor(value string) bool {

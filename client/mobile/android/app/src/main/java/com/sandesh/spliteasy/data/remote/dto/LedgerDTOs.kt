@@ -3,16 +3,23 @@ package com.sandesh.spliteasy.data.remote.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MemberDTO(val userId: Long, val name: String? = null, val avatar: AvatarDTO? = null, val avatarVersion: Long = 0)
+data class MemberDTO(
+    val userId: Long,
+    val name: String? = null,
+    val avatar: AvatarDTO? = null,
+    val avatarVersion: Long = 0,
+)
+
+@Serializable data class MemberRequest(val userId: Long)
+
+@Serializable data class RenameGroupRequest(val name: String)
 
 @Serializable
-data class MemberRequest(val userId: Long)
-
-@Serializable
-data class RenameGroupRequest(val name: String)
-
-@Serializable
-data class ExpenseParticipant(val userId: Long, val amount: Long? = null, val basisPoints: Long? = null)
+data class ExpenseParticipant(
+    val userId: Long,
+    val amount: Long? = null,
+    val basisPoints: Long? = null,
+)
 
 @Serializable
 data class ExpenseRequest(
@@ -25,8 +32,7 @@ data class ExpenseRequest(
     val category: String = "other",
 )
 
-@Serializable
-data class ExpenseShareDTO(val userId: Long, val amount: Long)
+@Serializable data class ExpenseShareDTO(val userId: Long, val amount: Long)
 
 @Serializable
 data class ExpenseDTO(
@@ -42,20 +48,23 @@ data class ExpenseDTO(
     val category: String = "other",
 )
 
-@Serializable
-data class BalanceDTO(val userId: Long, val net: Long)
+@Serializable data class BalanceDTO(val userId: Long, val net: Long)
 
-@Serializable
-data class PaymentDTO(val fromUserId: Long, val toUserId: Long, val amount: Long)
+@Serializable data class PaymentDTO(val fromUserId: Long, val toUserId: Long, val amount: Long)
 
 @Serializable
 data class BalancesDTO(val balances: List<BalanceDTO>, val suggestedPayments: List<PaymentDTO>)
 
 @Serializable
-data class SettlementDTO(val id: Long, val fromUserId: Long, val toUserId: Long, val amount: Long, val createdBy: Long)
+data class SettlementDTO(
+    val id: Long,
+    val fromUserId: Long,
+    val toUserId: Long,
+    val amount: Long,
+    val createdBy: Long,
+)
 
-@Serializable
-data class CategorySpendingDTO(val category: String, val amount: String)
+@Serializable data class CategorySpendingDTO(val category: String, val amount: String)
 
 @Serializable
 data class PersonalSpendingDTO(

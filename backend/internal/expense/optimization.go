@@ -106,7 +106,12 @@ func OptimizeSuggestions(ctx context.Context, balances []Balance, mode Optimizat
 	}
 	if len(remaining) > ExactMemberLimit {
 		if mode == OptimizationExact {
-			return plan, fmt.Errorf("%w: %d remaining, maximum %d", ErrOptimizationLimit, len(remaining), ExactMemberLimit)
+			return plan, fmt.Errorf(
+				"%w: %d remaining, maximum %d",
+				ErrOptimizationLimit,
+				len(remaining),
+				ExactMemberLimit,
+			)
 		}
 		plan.Optimization.Reason = "member_limit"
 		sortPayments(plan.Payments)

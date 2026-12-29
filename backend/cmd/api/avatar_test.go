@@ -13,7 +13,19 @@ func TestAvatarSaveIsolationAndRevision(t *testing.T) {
 	api := testAPI(t)
 	owner, token := fixtureUser(t, api, "AvatarOwner")
 	_, otherToken := fixtureUser(t, api, "AvatarOther")
-	config := avatar.Config{Version: 1, Face: "round", Skin: "tan", Hair: "curls", HairColor: "ink", Eyes: "bright", Mouth: "grin", Outfit: "hoodie", OutfitColor: "blue", Accessory: "round_glasses", Background: "mint"}
+	config := avatar.Config{
+		Version:     1,
+		Face:        "round",
+		Skin:        "tan",
+		Hair:        "curls",
+		HairColor:   "ink",
+		Eyes:        "bright",
+		Mouth:       "grin",
+		Outfit:      "hoodie",
+		OutfitColor: "blue",
+		Accessory:   "round_glasses",
+		Background:  "mint",
+	}
 	revision := int64(0)
 	body := func() string {
 		value, err := json.Marshal(saveAvatarRequest{Avatar: config, Version: &revision})
@@ -43,7 +55,10 @@ func TestAvatarSaveIsolationAndRevision(t *testing.T) {
 	if other.Avatar != nil || other.AvatarVersion != 0 {
 		t.Fatal("modified another user")
 	}
-	for _, invalid := range []string{`{}`, `{"version":0}`, strings.Replace(body(), `"bun"`, `"unknown"`, 1), strings.Replace(body(), `"version":1`, `"version":2`, 1), strings.Replace(body(), `"face":`, `"extra":true,"face":`, 1), strings.Replace(body(), `"version":1`, `"version":null`, 1), strings.Replace(body(), `"version":1`, `"version":0`, 1)} {
+	for _, invalid := range []string{`{}`, `{"version":0}`, strings.Replace(body(), `"bun"`,
+		`"unknown"`, 1), strings.Replace(body(), `"version":1`, `"version":2`, 1), strings.Replace(body(),
+		`"face":`, `"extra":true,"face":`, 1), strings.Replace(body(), `"version":1`, `"version":null`,
+		1), strings.Replace(body(), `"version":1`, `"version":0`, 1)} {
 		request(t, api, token, "PUT", "/api/me/avatar", invalid, 400)
 	}
 }
@@ -51,7 +66,10 @@ func TestAvatarSaveIsolationAndRevision(t *testing.T) {
 func TestExpressiveAvatarPersistsCustomColorAndNose(t *testing.T) {
 	api := testAPI(t)
 	_, token := fixtureUser(t, api, "ExpressiveAvatar")
-	body := `{"version":0,"avatar":{"version":2,"face":"heart","skin":"brown","hair":"braids","hairColor":"ink","hairColorHex":"#a10fbf","eyes":"wink","nose":"wide","mouth":"soft","outfit":"sari","outfitColor":"violet","accessory":"hoops","background":"sand"}}`
+	body := (`{"version":0,"avatar":{"version":2,"face":"heart","skin":"brown",` +
+		`"hair":"braids","hairColor":"ink","hairColorHex":"#a10fbf",` +
+		`"eyes":"wink","nose":"wide","mouth":"soft","outfit":"sari",` +
+		`"outfitColor":"violet","accessory":"hoops","background":"sand"}}`)
 	saved := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
 	if saved.Avatar.HairColorHex != "#A10FBF" || saved.Avatar.Nose != "wide" || saved.AvatarVersion != 1 {
 		t.Fatalf("invalid expressive avatar: %+v", saved.Avatar)
@@ -69,7 +87,11 @@ func TestExpressiveAvatarPersistsCustomColorAndNose(t *testing.T) {
 func TestBodyAvatarPersistsWithoutFace(t *testing.T) {
 	api := testAPI(t)
 	_, token := fixtureUser(t, api, "BodyAvatar")
-	body := `{"version":0,"avatar":{"version":3,"body":"broad","eyeColor":"blue","skin":"brown","hair":"braids","hairColor":"ink","eyes":"round","nose":"wide","mouth":"laugh","outfit":"sari","outfitColor":"violet","accessory":"none","background":"sand"}}`
+	body := (`{"version":0,"avatar":{"version":3,"body":"broad",` +
+		`"eyeColor":"blue","skin":"brown","hair":"braids",` +
+		`"hairColor":"ink","eyes":"round","nose":"wide","mouth":"laugh",` +
+		`"outfit":"sari","outfitColor":"violet","accessory":"none",` +
+		`"background":"sand"}}`)
 	saved := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
 	if saved.Avatar.Body != "broad" || saved.Avatar.Face != "" || saved.Avatar.EyeColor != "blue" {
 		t.Fatal("body not persisted")
@@ -84,9 +106,14 @@ func TestBodyAvatarPersistsWithoutFace(t *testing.T) {
 func TestExpressionAvatarPersistsAndReplays(t *testing.T) {
 	api := testAPI(t)
 	_, token := fixtureUser(t, api, "ExpressionAvatar")
-	body := `{"version":0,"avatar":{"version":4,"body":"regular","expression":"heart_eyes","eyeColor":"blue","skin":"peach","hair":"sweep","hairColor":"brown","outfit":"crew","outfitColor":"blue","accessory":"sunglasses","background":"sky"}}`
+	body := (`{"version":0,"avatar":{"version":4,"body":"regular",` +
+		`"expression":"heart_eyes","eyeColor":"blue","skin":"peach",` +
+		`"hair":"sweep","hairColor":"brown","outfit":"crew",` +
+		`"outfitColor":"blue","accessory":"sunglasses",` +
+		`"background":"sky"}}`)
 	saved := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
-	if saved.Avatar.Expression != "heart_eyes" || saved.Avatar.Accessory != "sunglasses" || saved.Avatar.Nose != "" || saved.AvatarVersion != 1 {
+	if saved.Avatar.Expression != "heart_eyes" || saved.Avatar.Accessory != "sunglasses" || saved.Avatar.Nose != "" ||
+		saved.AvatarVersion != 1 {
 		t.Fatal("expression not persisted")
 	}
 	replay := decode[user.User](t, request(t, api, token, "PUT", "/api/me/avatar", body, 200))
@@ -97,5 +124,13 @@ func TestExpressionAvatarPersistsAndReplays(t *testing.T) {
 	if *profile.Avatar != *saved.Avatar {
 		t.Fatal("expression changed after profile read")
 	}
-	request(t, api, token, "PUT", "/api/me/avatar", strings.Replace(body, `"expression":"heart_eyes"`, `"expression":"unknown"`, 1), 400)
+	request(
+		t,
+		api,
+		token,
+		"PUT",
+		"/api/me/avatar",
+		strings.Replace(body, `"expression":"heart_eyes"`, `"expression":"unknown"`, 1),
+		400,
+	)
 }

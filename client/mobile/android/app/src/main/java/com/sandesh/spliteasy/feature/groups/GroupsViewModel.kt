@@ -27,9 +27,8 @@ data class GroupsUiState(
 )
 
 @HiltViewModel
-class GroupsViewModel @Inject constructor(
-    private val groupsRepository: GroupsRepository,
-) : ViewModel() {
+class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRepository) :
+    ViewModel() {
     private val _uiState = MutableStateFlow(GroupsUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -68,7 +67,12 @@ class GroupsViewModel @Inject constructor(
     fun loadGroups() {
         request?.cancel()
         _uiState.update {
-            it.copy(isLoading = true, isLoadingMore = false, hasError = false, loadMoreFailed = false)
+            it.copy(
+                isLoading = true,
+                isLoadingMore = false,
+                hasError = false,
+                loadMoreFailed = false,
+            )
         }
         request = viewModelScope.launch {
             try {
@@ -76,12 +80,12 @@ class GroupsViewModel @Inject constructor(
                 // Refresh recently created rows too, including membership/deletion changes.
                 val recentIds = recentGroups.keys.toList()
                 val recent = recentIds.mapNotNull { id ->
-                        try {
-                            page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
-                        } catch (error: HttpException) {
-                            if (error.code() == 403 || error.code() == 404) null else throw error
-                        }
+                    try {
+                        page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
+                    } catch (error: HttpException) {
+                        if (error.code() == 403 || error.code() == 404) null else throw error
                     }
+                }
                 currentCoroutineContext().ensureActive()
                 loadedGroups = page
                 nextOffset = page.size
@@ -89,7 +93,11 @@ class GroupsViewModel @Inject constructor(
                 recentIds.forEach { recentGroups.remove(it) }
                 recent.forEach { recentGroups[it.id] = it }
                 _uiState.update {
-                    it.copy(groups = visibleGroups(), isLoading = false, canLoadMore = page.size == PAGE_SIZE)
+                    it.copy(
+                        groups = visibleGroups(),
+                        isLoading = false,
+                        canLoadMore = page.size == PAGE_SIZE,
+                    )
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -112,7 +120,11 @@ class GroupsViewModel @Inject constructor(
                 loadedGroups = (loadedGroups + page).distinctBy { it.id }
                 page.forEach { if (it.id in recentGroups) recentGroups[it.id] = it }
                 _uiState.update {
-                    it.copy(groups = visibleGroups(), isLoadingMore = false, canLoadMore = page.size == PAGE_SIZE)
+                    it.copy(
+                        groups = visibleGroups(),
+                        isLoadingMore = false,
+                        canLoadMore = page.size == PAGE_SIZE,
+                    )
                 }
             } catch (error: CancellationException) {
                 throw error

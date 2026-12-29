@@ -26,8 +26,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -92,67 +92,82 @@ internal fun SEPressable(
         }
     }
 
-    val sweep = if (shineEnabled && pressed) {
-        val animation = remember(press) { Animatable(0f) }
-        LaunchedEffect(animation, motion.buttonShineMillis) {
-            animation.animateTo(1f, tween(motion.buttonShineMillis, easing = LinearEasing))
-        }
-        animation
-    } else null
+    val sweep =
+        if (shineEnabled && pressed) {
+            val animation = remember(press) { Animatable(0f) }
+            LaunchedEffect(animation, motion.buttonShineMillis) {
+                animation.animateTo(1f, tween(motion.buttonShineMillis, easing = LinearEasing))
+            }
+            animation
+        } else null
 
-    val displacement by animateDpAsState(
-        targetValue = if (pressed && enabled) depth else 0.dp,
-        animationSpec = if (pressed) snap() else tween(motion.releaseMillis, easing = motion.easing),
-        label = "SE press depth",
-    )
+    val displacement by
+        animateDpAsState(
+            targetValue = if (pressed && enabled) depth else 0.dp,
+            animationSpec =
+                if (pressed) snap() else tween(motion.releaseMillis, easing = motion.easing),
+            label = "SE press depth",
+        )
 
     Box(
-        modifier = modifier
-            .then(if (depth == 0.dp) Modifier.clip(shape) else Modifier)
-            .drawWithCache {
-                val faceSize = Size(size.width, (size.height - depth.toPx()).coerceAtLeast(0f))
-                val outline = shape.createOutline(faceSize, layoutDirection, this)
-                val faceClip = if (shineEnabled) Path().apply { addOutline(outline) } else null
-                val glare = if (shineEnabled && faceSize.minDimension > 0f) createShineGlare(faceSize) else null
+        modifier =
+            modifier
+                .then(if (depth == 0.dp) Modifier.clip(shape) else Modifier)
+                .drawWithCache {
+                    val faceSize = Size(size.width, (size.height - depth.toPx()).coerceAtLeast(0f))
+                    val outline = shape.createOutline(faceSize, layoutDirection, this)
+                    val faceClip = if (shineEnabled) Path().apply { addOutline(outline) } else null
+                    val glare =
+                        if (shineEnabled && faceSize.minDimension > 0f) createShineGlare(faceSize)
+                        else null
 
-                onDrawBehind {
-                    val faceOffset = displacement.toPx()
-                    val lipHeight = (depth - displacement).toPx()
-                    if (lipHeight > 0f) {
-                        // Keep the base behind the lower half of the face throughout the press.
-                        clipRect(top = faceOffset + faceSize.height / 2f) {
-                            translate(top = faceOffset + lipHeight) { drawOutline(outline, edge) }
-                        }
-                    }
-                    translate(top = faceOffset) {
-                        drawOutline(outline, face)
-                        val progress = sweep?.value
-                        if (glare != null && faceClip != null && progress != null && progress > 0f && progress < 1f) {
-                            val x = (faceSize.width + glare.width) * progress - glare.width
-                            clipPath(faceClip) {
-                                translate(left = x) { drawPath(glare.path, shineColor) }
+                    onDrawBehind {
+                        val faceOffset = displacement.toPx()
+                        val lipHeight = (depth - displacement).toPx()
+                        if (lipHeight > 0f) {
+                            // Keep the base behind the lower half of the face throughout the press.
+                            clipRect(top = faceOffset + faceSize.height / 2f) {
+                                translate(top = faceOffset + lipHeight) {
+                                    drawOutline(outline, edge)
+                                }
                             }
                         }
-                        drawOutline(
-                            outline,
-                            if (enabled && (focused || hovered)) focusColor else border,
-                            style = Stroke(
-                                if (enabled && focused) dimensions.focusBorder.toPx()
-                                else dimensions.border.toPx(),
-                            ),
-                        )
+                        translate(top = faceOffset) {
+                            drawOutline(outline, face)
+                            val progress = sweep?.value
+                            if (
+                                glare != null &&
+                                    faceClip != null &&
+                                    progress != null &&
+                                    progress > 0f &&
+                                    progress < 1f
+                            ) {
+                                val x = (faceSize.width + glare.width) * progress - glare.width
+                                clipPath(faceClip) {
+                                    translate(left = x) { drawPath(glare.path, shineColor) }
+                                }
+                            }
+                            drawOutline(
+                                outline,
+                                if (enabled && (focused || hovered)) focusColor else border,
+                                style =
+                                    Stroke(
+                                        if (enabled && focused) dimensions.focusBorder.toPx()
+                                        else dimensions.border.toPx()
+                                    ),
+                            )
+                        }
                     }
                 }
-            }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                role = role,
-                onClick = onClick,
-            )
-            .padding(bottom = depth)
-            .graphicsLayer { translationY = displacement.toPx() },
+                .clickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    enabled = enabled,
+                    role = role,
+                    onClick = onClick,
+                )
+                .padding(bottom = depth)
+                .graphicsLayer { translationY = displacement.toPx() },
         contentAlignment = contentAlignment,
     ) {
         content()
@@ -166,10 +181,11 @@ private fun createShineGlare(faceSize: Size): ShineGlare {
     val gap = faceSize.minDimension * 0.18f
     val tilt = faceSize.minDimension * 0.50f
     val secondStripe = stripeWidth + gap
-    val stripes = Path().apply {
-        addShineStripe(0f, stripeWidth, tilt, faceSize.height)
-        addShineStripe(secondStripe, stripeWidth, tilt, faceSize.height)
-    }
+    val stripes =
+        Path().apply {
+            addShineStripe(0f, stripeWidth, tilt, faceSize.height)
+            addShineStripe(secondStripe, stripeWidth, tilt, faceSize.height)
+        }
     return ShineGlare(stripes, width = secondStripe + stripeWidth + tilt)
 }
 

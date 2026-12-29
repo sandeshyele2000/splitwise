@@ -13,7 +13,11 @@ func TestMemberProfilesAreGroupScopedAndIncludeAvatars(t *testing.T) {
 	_, outsiderToken := fixtureUser(t, api, "Outsider")
 	g := fixtureGroup(t, api, ownerToken)
 	addMember(t, api, ownerToken, g.ID, member.ID, 201)
-	avatarBody := `{"version":0,"avatar":{"version":4,"body":"regular","expression":"soft_smile","eyeColor":"blue","skin":"peach","hair":"sweep","hairColor":"brown","outfit":"crew","outfitColor":"blue","accessory":"sunglasses","background":"sky"}}`
+	avatarBody := (`{"version":0,"avatar":{"version":4,"body":"regular",` +
+		`"expression":"soft_smile","eyeColor":"blue","skin":"peach",` +
+		`"hair":"sweep","hairColor":"brown","outfit":"crew",` +
+		`"outfitColor":"blue","accessory":"sunglasses",` +
+		`"background":"sky"}}`)
 	request(t, api, memberToken, "PUT", "/api/me/avatar", avatarBody, 200)
 	path := fmt.Sprintf("/api/groups/%d/members?limit=100", g.ID)
 	for _, token := range []string{ownerToken, memberToken} {
@@ -26,7 +30,8 @@ func TestMemberProfilesAreGroupScopedAndIncludeAvatars(t *testing.T) {
 		for _, profile := range profiles {
 			if profile.UserID == member.ID {
 				found = true
-				if profile.Name != "Member" || profile.Avatar == nil || profile.Avatar.Accessory != "sunglasses" || profile.AvatarVersion != 1 {
+				if profile.Name != "Member" || profile.Avatar == nil || profile.Avatar.Accessory != "sunglasses" ||
+					profile.AvatarVersion != 1 {
 					t.Fatal("member profile missing saved identity")
 				}
 			}
@@ -42,7 +47,10 @@ func TestMemberProfilesAreGroupScopedAndIncludeAvatars(t *testing.T) {
 	}
 	request(t, api, outsiderToken, "GET", path, "", 403)
 	request(t, api, "", "GET", path, "", 401)
-	page := decode[[]groupMemberProfile](t, request(t, api, ownerToken, "GET", fmt.Sprintf("/api/groups/%d/members?limit=1&offset=1", g.ID), "", 200))
+	page := decode[[]groupMemberProfile](
+		t,
+		request(t, api, ownerToken, "GET", fmt.Sprintf("/api/groups/%d/members?limit=1&offset=1", g.ID), "", 200),
+	)
 	if len(page) != 1 || page[0].UserID != member.ID {
 		t.Fatal("profile pagination changed")
 	}

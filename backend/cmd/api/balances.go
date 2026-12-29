@@ -18,16 +18,22 @@ import (
 // groupBalanceRows is the shared all-time balance calculation. Keep amounts as
 // PostgreSQL numeric so each caller can choose its own output representation.
 func groupBalanceRows(tx *gorm.DB, groupID uint) *gorm.DB {
-	return tx.Raw(`SELECT user_id, paid, owed, settled_paid, settled_received,
+	return tx.Raw(`
+SELECT user_id, paid, owed, settled_paid, settled_received,
         paid - owed + settled_paid - settled_received AS net
         FROM (
           SELECT m.user_id,
-          COALESCE((SELECT sum(e.amount) FROM expenses e WHERE e.group_id=m.group_id AND e.paid_by=m.user_id),0) AS paid,
-          COALESCE((SELECT sum(s.amount) FROM expense_shares s JOIN expenses e ON e.id=s.expense_id WHERE e.group_id=m.group_id AND s.user_id=m.user_id),0) AS owed,
-          COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND s.from_user_id=m.user_id),0) AS settled_paid,
-          COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND s.to_user_id=m.user_id),0) AS settled_received
+          COALESCE((SELECT sum(e.amount) FROM expenses e WHERE e.group_id=m.group_id AND
+        e.paid_by=m.user_id),0) AS paid,
+          COALESCE((SELECT sum(s.amount) FROM expense_shares s JOIN expenses e ON e.id=s.expense_id
+        WHERE e.group_id=m.group_id AND s.user_id=m.user_id),0) AS owed,
+          COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND
+        s.from_user_id=m.user_id),0) AS settled_paid,
+          COALESCE((SELECT sum(s.amount) FROM settlements s WHERE s.group_id=m.group_id AND
+        s.to_user_id=m.user_id),0) AS settled_received
           FROM group_members m WHERE m.group_id=?
-        ) totals ORDER BY user_id ASC`, groupID)
+        ) totals ORDER BY user_id ASC
+`, groupID)
 }
 
 func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
@@ -48,7 +54,11 @@ func groupBalances(tx *gorm.DB, groupID uint) ([]expense.Balance, error) {
 func (api *API) balancesHandler(res http.ResponseWriter, req *http.Request) {
 	values, err := url.ParseQuery(req.URL.RawQuery)
 	mode := expense.OptimizationMode(values.Get("optimization"))
-	if err != nil || (values.Has("optimization") && (len(values["optimization"]) != 1 || (mode != expense.OptimizationAuto && mode != expense.OptimizationExact && mode != expense.OptimizationGreedy))) {
+	if err != nil ||
+		(values.Has("optimization") && (len(values["optimization"]) != 1 ||
+			(mode != expense.OptimizationAuto &&
+				mode != expense.OptimizationExact &&
+				mode != expense.OptimizationGreedy))) {
 		httputil.WriteError(res, http.StatusBadRequest, "optimization must be auto, exact, or greedy, specified once")
 		return
 	}
@@ -59,7 +69,11 @@ func (api *API) balancesHandler(res http.ResponseWriter, req *http.Request) {
 		}
 		plan, err := expense.OptimizeSuggestions(req.Context(), balances, mode)
 		if errors.Is(err, expense.ErrOptimizationLimit) {
-			return nil, &apiError{status: http.StatusUnprocessableEntity, message: err.Error(), code: "optimization_limit"}
+			return nil, &apiError{
+				status:  http.StatusUnprocessableEntity,
+				message: err.Error(),
+				code:    "optimization_limit",
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -79,7 +93,10 @@ func (api *API) createSettlementHandler(res http.ResponseWriter, req *http.Reque
 		writeDecodeError(res, err)
 		return
 	}
-	if input.Amount <= 0 || input.Amount > expense.MaxAmount || input.FromUserID == 0 || input.ToUserID == 0 || input.FromUserID == input.ToUserID || uint64(input.FromUserID) > 1<<63-1 || uint64(input.ToUserID) > 1<<63-1 {
+	if input.Amount <= 0 || input.Amount > expense.MaxAmount || input.FromUserID == 0 || input.ToUserID == 0 ||
+		input.FromUserID == input.ToUserID ||
+		uint64(input.FromUserID) > 1<<63-1 ||
+		uint64(input.ToUserID) > 1<<63-1 {
 		httputil.WriteError(res, http.StatusBadRequest, "Provide distinct member IDs and a valid positive amount")
 		return
 	}
@@ -103,14 +120,27 @@ func (api *API) createSettlementHandler(res http.ResponseWriter, req *http.Reque
 		if from >= 0 || to <= 0 || input.Amount > to || from > -input.Amount {
 			return nil, problem(http.StatusConflict, "Settlement exceeds the outstanding debtor or creditor balance")
 		}
-		record := expense.Settlement{GroupID: g.ID, FromUserID: input.FromUserID, ToUserID: input.ToUserID, Amount: input.Amount, CreatedBy: currentUser(req)}
+		record := expense.Settlement{
+			GroupID:    g.ID,
+			FromUserID: input.FromUserID,
+			ToUserID:   input.ToUserID,
+			Amount:     input.Amount,
+			CreatedBy:  currentUser(req),
+		}
 		if err := tx.Create(&record).Error; err != nil {
 			return nil, err
 		}
 		if err := progression.Grant(tx, record.CreatedBy, record.ID, "settlement"); err != nil {
 			return nil, err
 		}
-		return &record, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "settlement_created", map[uint]int64{record.FromUserID: record.Amount, record.ToUserID: -record.Amount})
+		return &record, appendLedgerEvent(
+			tx,
+			g.ID,
+			currentUser(req),
+			record.ID,
+			"settlement_created",
+			map[uint]int64{record.FromUserID: record.Amount, record.ToUserID: -record.Amount},
+		)
 	})
 }
 
@@ -154,6 +184,13 @@ func (api *API) deleteSettlementHandler(res http.ResponseWriter, req *http.Reque
 		if err := tx.Delete(&record).Error; err != nil {
 			return nil, err
 		}
-		return nil, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "settlement_undone", map[uint]int64{record.FromUserID: -record.Amount, record.ToUserID: record.Amount})
+		return nil, appendLedgerEvent(
+			tx,
+			g.ID,
+			currentUser(req),
+			record.ID,
+			"settlement_undone",
+			map[uint]int64{record.FromUserID: -record.Amount, record.ToUserID: record.Amount},
+		)
 	})
 }

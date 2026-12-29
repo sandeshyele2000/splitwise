@@ -19,7 +19,9 @@ import com.spliteasy.designsystem.theme.SETheme
 
 data class SEBarChartItem(val label: String, val fraction: Float, val valueLabel: String) {
     init {
-        require(fraction.isFinite() && fraction in 0f..1f) { "Chart fractions must be between zero and one" }
+        require(fraction.isFinite() && fraction in 0f..1f) {
+            "Chart fractions must be between zero and one"
+        }
     }
 }
 
@@ -36,18 +38,33 @@ fun SEBarChart(
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(SESpacing.small),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                    SEText(item.label, modifier = Modifier.weight(1f), style = SETheme.typography.labelLarge)
-                    SEText(item.valueLabel, modifier = Modifier.weight(2f),
-                        style = SETheme.typography.bodySmall, textAlign = TextAlign.End)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SESpacing.small),
+                ) {
+                    SEText(
+                        item.label,
+                        modifier = Modifier.weight(1f),
+                        style = SETheme.typography.labelLarge,
+                    )
+                    SEText(
+                        item.valueLabel,
+                        modifier = Modifier.weight(2f),
+                        style = SETheme.typography.bodySmall,
+                        textAlign = TextAlign.End,
+                    )
                 }
                 Box(
-                    Modifier.fillMaxWidth().height(12.dp).clip(SETheme.shapes.extraSmall)
-                        .background(SETheme.colors.surfaceContainerHighest),
+                    Modifier.fillMaxWidth()
+                        .height(12.dp)
+                        .clip(SETheme.shapes.extraSmall)
+                        .background(SETheme.colors.surfaceContainerHighest)
                 ) {
                     Box(
-                        Modifier.fillMaxWidth(item.fraction).height(12.dp)
-                            .clip(SETheme.shapes.extraSmall).background(color),
+                        Modifier.fillMaxWidth(item.fraction)
+                            .height(12.dp)
+                            .clip(SETheme.shapes.extraSmall)
+                            .background(color)
                     )
                 }
             }

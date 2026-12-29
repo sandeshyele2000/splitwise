@@ -28,7 +28,15 @@ class SECalendarTest {
         var date by mutableStateOf(LocalDate.of(2026, 12, 31))
         var expanded by mutableStateOf(true)
         compose.setContent {
-            SETheme { SECalendar(date, { date = it }, expanded, { expanded = it }, Modifier.testTag("calendar")) }
+            SETheme {
+                SECalendar(
+                    date,
+                    { date = it },
+                    expanded,
+                    { expanded = it },
+                    Modifier.testTag("calendar"),
+                )
+            }
         }
         val monthHeight = compose.onNodeWithTag("calendar").fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithContentDescription("Week view").performClick()
@@ -45,8 +53,16 @@ class SECalendarTest {
     fun rangeDisablesDatesAndNavigationOutsideItsBounds() {
         var date by mutableStateOf(LocalDate.of(2026, 12, 10))
         compose.setContent {
-            SETheme { SECalendar(date, { date = it }, true, {},
-                minDate = LocalDate.of(2026, 12, 10), maxDate = LocalDate.of(2026, 12, 12)) }
+            SETheme {
+                SECalendar(
+                    date,
+                    { date = it },
+                    true,
+                    {},
+                    minDate = LocalDate.of(2026, 12, 10),
+                    maxDate = LocalDate.of(2026, 12, 12),
+                )
+            }
         }
         compose.onNodeWithText("9").assertIsNotEnabled()
         compose.onNodeWithText("13").assertIsNotEnabled()

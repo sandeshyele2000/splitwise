@@ -30,7 +30,13 @@ class SECalendarAnimationTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SETheme(darkTheme = false) {
-                SEMonthCalendar(YearMonth.of(2026, 12), selected, emptySet(), { selected = it }, Modifier.testTag("grid"))
+                SEMonthCalendar(
+                    YearMonth.of(2026, 12),
+                    selected,
+                    emptySet(),
+                    { selected = it },
+                    Modifier.testTag("grid"),
+                )
             }
         }
         compose.mainClock.advanceTimeByFrame()
@@ -41,10 +47,16 @@ class SECalendarAnimationTest {
         val middle = highlightBounds().first
         compose.mainClock.advanceTimeBy(300)
         val end = highlightBounds()
-        assertTrue("The highlight must render between the dates during its animation",
-            middle > minOf(start, end.first) && middle < maxOf(start, end.first))
-        val target = compose.onNodeWithText("12").assertIsSelected().fetchSemanticsNode().boundsInRoot
-        assertTrue("The visible box should be smaller than the touch target", end.last - end.first + 1 < target.width)
+        assertTrue(
+            "The highlight must render between the dates during its animation",
+            middle > minOf(start, end.first) && middle < maxOf(start, end.first),
+        )
+        val target =
+            compose.onNodeWithText("12").assertIsSelected().fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "The visible box should be smaller than the touch target",
+            end.last - end.first + 1 < target.width,
+        )
     }
 
     private fun highlightBounds(): IntRange {

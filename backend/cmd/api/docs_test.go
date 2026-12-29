@@ -38,7 +38,8 @@ func TestDocumentationThroughProxy(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if response.StatusCode != 200 || response.Request.URL.String() != base+"/docs/" || !strings.Contains(string(body), "swagger-ui-bundle.js") {
+			if response.StatusCode != 200 || response.Request.URL.String() != base+"/docs/" ||
+				!strings.Contains(string(body), "swagger-ui-bundle.js") {
 				t.Fatalf("documentation redirect failed: status=%d url=%s", response.StatusCode, response.Request.URL)
 			}
 			if response.Header.Get("Cache-Control") != "no-store" {
@@ -59,8 +60,15 @@ func TestDocumentationThroughProxy(t *testing.T) {
 				if readErr != nil {
 					t.Fatal(readErr)
 				}
-				if response.StatusCode != 200 || !strings.Contains(response.Header.Get("Content-Type"), resource.contentType) || !strings.Contains(string(data), resource.contains) {
-					t.Fatalf("invalid docs asset %s: status=%d type=%s", resource.path, response.StatusCode, response.Header.Get("Content-Type"))
+				if response.StatusCode != 200 ||
+					!strings.Contains(response.Header.Get("Content-Type"), resource.contentType) ||
+					!strings.Contains(string(data), resource.contains) {
+					t.Fatalf(
+						"invalid docs asset %s: status=%d type=%s",
+						resource.path,
+						response.StatusCode,
+						response.Header.Get("Content-Type"),
+					)
 				}
 			}
 			response, err = http.Get(base + "/docs/index.html")
@@ -181,7 +189,13 @@ func TestOpenAPIReferencesAndRouteCoverage(t *testing.T) {
 	if len(routes) == 0 {
 		t.Fatal("no API routes discovered")
 	}
-	public := map[string]bool{"GET /api/health": true, "GET /api/ready": true, "POST /api/auth/register": true, "POST /api/auth/login": true, "POST /api/invites/preview": true}
+	public := map[string]bool{
+		"GET /api/health":           true,
+		"GET /api/ready":            true,
+		"POST /api/auth/register":   true,
+		"POST /api/auth/login":      true,
+		"POST /api/invites/preview": true,
+	}
 	operationIDs := make(map[string]bool)
 	for path, item := range spec["paths"].(map[string]any) {
 		for method, operation := range item.(map[string]any) {
@@ -211,7 +225,9 @@ func TestOpenAPIReferencesAndRouteCoverage(t *testing.T) {
 			for _, entry := range optionalArray(op["parameters"]) {
 				parameter := entry.(map[string]any)
 				if reference, ok := parameter["$ref"].(string); ok {
-					parameter = spec["components"].(map[string]any)["parameters"].(map[string]any)[strings.TrimPrefix(reference, "#/components/parameters/")].(map[string]any)
+					components := spec["components"].(map[string]any)
+					parameters := components["parameters"].(map[string]any)
+					parameter = parameters[strings.TrimPrefix(reference, "#/components/parameters/")].(map[string]any)
 				}
 				if parameter["in"] == "path" && parameter["required"] == true {
 					pathParameters[parameter["name"].(string)] = true

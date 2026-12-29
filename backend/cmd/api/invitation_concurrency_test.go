@@ -42,7 +42,10 @@ func TestConcurrentInvitationAcceptance(t *testing.T) {
 	config.RuntimeParams["search_path"] = schema
 	pool := stdlib.OpenDB(*config)
 	t.Cleanup(func() { pool.Close() })
-	db, err := gorm.Open(postgres.New(postgres.Config{Conn: pool}), &gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(
+		postgres.New(postgres.Config{Conn: pool}),
+		&gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

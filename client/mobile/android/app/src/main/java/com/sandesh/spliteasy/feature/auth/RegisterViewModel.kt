@@ -5,13 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-data class RegisterState(val busy: Boolean = false, val failed: Boolean = false, val email: String? = null)
+data class RegisterState(
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+    val email: String? = null,
+)
 
 @HiltViewModel
 class RegisterViewModel @Inject constructor(private val repository: AuthRepository) : ViewModel() {

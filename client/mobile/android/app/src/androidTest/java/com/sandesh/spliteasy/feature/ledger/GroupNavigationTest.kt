@@ -48,19 +48,25 @@ class GroupNavigationTest {
     private fun group(viewer: Long) {
         // These navigation interactions use supplied state and make no API requests.
         val retrofit = Retrofit.Builder().baseUrl("http://localhost:1/").build()
-        val model = GroupLedgerViewModel(
-            GroupsRepository(retrofit.create(GroupsApi::class.java)),
-            LedgerRepository(retrofit.create(LedgerApi::class.java)),
-        )
+        val model =
+            GroupLedgerViewModel(
+                GroupsRepository(retrofit.create(GroupsApi::class.java)),
+                LedgerRepository(retrofit.create(LedgerApi::class.java)),
+            )
         compose.setContent {
             SETheme {
                 GroupLedgerScreen(
-                    id = 2, viewer = viewer,
-                    state = GroupLedgerState(
-                        group = GroupDTO(2, 1, "Trip", "USD", "2026-01-01T00:00:00Z"),
-                        members = listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
-                    ),
-                    viewModel = model, onBack = {}, onAddExpense = {}, onEditExpense = {},
+                    id = 2,
+                    viewer = viewer,
+                    state =
+                        GroupLedgerState(
+                            group = GroupDTO(2, 1, "Trip", "USD", "2026-01-01T00:00:00Z"),
+                            members = listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
+                        ),
+                    viewModel = model,
+                    onBack = {},
+                    onAddExpense = {},
+                    onEditExpense = {},
                 )
             }
         }

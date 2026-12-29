@@ -281,7 +281,10 @@
     <string name="invite_open_friends">View friends</string>
     <string name="friends_selected_count">%1$d friends selected</string>
     <string name="invite_group_full">This group has reached its 100-member limit.</string>
-    <string name="group_avatar_members">%1$d members: %2$s</string>
+    <plurals name="group_avatar_members">
+        <item quantity="one">%1$d member: %2$s</item>
+        <item quantity="other">%1$d members: %2$s</item>
+    </plurals>
     <string name="home_group_balances">Your group balances</string>
     <string name="home_group_owed">You owe %1$s</string>
     <string name="home_group_receivable">Owed to you %1$s</string>

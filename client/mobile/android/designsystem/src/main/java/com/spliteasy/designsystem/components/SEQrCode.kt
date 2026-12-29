@@ -21,13 +21,17 @@ fun SEQrCode(value: String, description: String, modifier: Modifier = Modifier) 
     require(value.isNotEmpty() && value.length <= 2048)
     val matrix = remember(value) { QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 0, 0) }
     val ink = SETheme.feedback.qrInk
-    Canvas(modifier.size(SETheme.dimensions.qrCode).background(SETheme.feedback.qrPaper)
-        .semantics { contentDescription = description }) {
+    Canvas(
+        modifier.size(SETheme.dimensions.qrCode).background(SETheme.feedback.qrPaper).semantics {
+            contentDescription = description
+        }
+    ) {
         val cell = floor(size.minDimension / matrix.width)
         val left = floor((size.width - cell * matrix.width) / 2)
         val top = floor((size.height - cell * matrix.height) / 2)
         for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
-            if (matrix[x, y]) drawRect(ink, Offset(left + x * cell, top + y * cell), Size(cell, cell))
+            if (matrix[x, y])
+                drawRect(ink, Offset(left + x * cell, top + y * cell), Size(cell, cell))
         }
     }
 }

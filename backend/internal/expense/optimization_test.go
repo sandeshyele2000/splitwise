@@ -10,7 +10,14 @@ import (
 )
 
 func greedyCounterexample() []Balance {
-	return []Balance{{UserID: 1, Net: 8}, {UserID: 2, Net: 7}, {UserID: 3, Net: -5}, {UserID: 4, Net: -4}, {UserID: 5, Net: -3}, {UserID: 6, Net: -3}}
+	return []Balance{
+		{UserID: 1, Net: 8},
+		{UserID: 2, Net: 7},
+		{UserID: 3, Net: -5},
+		{UserID: 4, Net: -4},
+		{UserID: 5, Net: -3},
+		{UserID: 6, Net: -3},
+	}
 }
 
 func assertSettles(t *testing.T, balances []Balance, payments []Payment) {
@@ -22,7 +29,9 @@ func assertSettles(t *testing.T, balances []Balance, payments []Payment) {
 	for _, p := range payments {
 		from, fromOK := remaining[p.FromUserID]
 		to, toOK := remaining[p.ToUserID]
-		if !fromOK || !toOK || p.FromUserID == p.ToUserID || p.Amount <= 0 || from >= 0 || to <= 0 || p.Amount > -from || p.Amount > to {
+		if !fromOK || !toOK || p.FromUserID == p.ToUserID || p.Amount <= 0 || from >= 0 || to <= 0 ||
+			p.Amount > -from ||
+			p.Amount > to {
 			t.Fatalf("invalid or excessive payment %+v against %v", p, remaining)
 		}
 		remaining[p.FromUserID] += p.Amount
@@ -42,13 +51,15 @@ func TestMinimumTransfersBeatsGreedy(t *testing.T) {
 	}
 	for _, mode := range []OptimizationMode{"", OptimizationAuto, OptimizationExact} {
 		plan, err := OptimizeSuggestions(context.Background(), balances, mode)
-		if err != nil || len(plan.Payments) != 4 || !plan.Optimization.Optimal || plan.Optimization.Algorithm != "exact" {
+		if err != nil || len(plan.Payments) != 4 || !plan.Optimization.Optimal ||
+			plan.Optimization.Algorithm != "exact" {
 			t.Fatalf("mode %q: %+v, %v", mode, plan, err)
 		}
 		assertSettles(t, balances, plan.Payments)
 	}
 	greedy, err := OptimizeSuggestions(context.Background(), balances, OptimizationGreedy)
-	if err != nil || len(greedy.Payments) != 5 || greedy.Optimization.Optimal || greedy.Optimization.Reason != "not_requested" {
+	if err != nil || len(greedy.Payments) != 5 || greedy.Optimization.Optimal ||
+		greedy.Optimization.Reason != "not_requested" {
 		t.Fatalf("incorrect explicit greedy result: %+v %v", greedy, err)
 	}
 }
@@ -110,7 +121,13 @@ func TestOptimizerAgainstIndependentOracle(t *testing.T) {
 }
 
 func TestOptimizerOverflowAndEmptyInputs(t *testing.T) {
-	balances := []Balance{{UserID: 1, Net: math.MaxInt64}, {UserID: 2, Net: math.MaxInt64}, {UserID: 3, Net: -(math.MaxInt64 - 1)}, {UserID: 4, Net: -(math.MaxInt64 - 1)}, {UserID: 5, Net: -2}}
+	balances := []Balance{
+		{UserID: 1, Net: math.MaxInt64},
+		{UserID: 2, Net: math.MaxInt64},
+		{UserID: 3, Net: -(math.MaxInt64 - 1)},
+		{UserID: 4, Net: -(math.MaxInt64 - 1)},
+		{UserID: 5, Net: -2},
+	}
 	plan, err := OptimizeSuggestions(context.Background(), balances, OptimizationExact)
 	if err != nil || !plan.Optimization.Optimal || len(plan.Payments) != 4 {
 		t.Fatalf("overflow changed the optimum: %+v %v", plan, err)
@@ -135,18 +152,26 @@ func aboveExactLimit() []Balance {
 func TestOptimizerLimitsAreExplicit(t *testing.T) {
 	balances := aboveExactLimit()
 	plan, err := OptimizeSuggestions(context.Background(), balances, OptimizationAuto)
-	if err != nil || plan.Optimization.Optimal || plan.Optimization.Reason != "member_limit" || plan.Optimization.Algorithm != "greedy" {
+	if err != nil || plan.Optimization.Optimal || plan.Optimization.Reason != "member_limit" ||
+		plan.Optimization.Algorithm != "greedy" {
 		t.Fatalf("uncertified plan mislabeled: %+v %v", plan, err)
 	}
 	assertSettles(t, balances, plan.Payments)
-	if _, err := OptimizeSuggestions(context.Background(), balances, OptimizationExact); !errors.Is(err, ErrOptimizationLimit) {
+	if _, err := OptimizeSuggestions(context.Background(), balances, OptimizationExact); !errors.Is(
+		err,
+		ErrOptimizationLimit,
+	) {
 		t.Fatalf("exact mode must fail explicitly: %v", err)
 	}
 	// A large group can still be proven optimal using the lower bound or by
 	// eliminating opposite pairs before solving the residual problem.
 	many := greedyCounterexample()
 	for i := range 47 {
-		many = append(many, Balance{UserID: uint(7 + 2*i), Net: int64(1000 + i)}, Balance{UserID: uint(8 + 2*i), Net: -int64(1000 + i)})
+		many = append(
+			many,
+			Balance{UserID: uint(7 + 2*i), Net: int64(1000 + i)},
+			Balance{UserID: uint(8 + 2*i), Net: -int64(1000 + i)},
+		)
 	}
 	plan, err = OptimizeSuggestions(context.Background(), many, OptimizationExact)
 	if err != nil || !plan.Optimization.Optimal || len(plan.Payments) != 51 || plan.Optimization.ActiveMembers != 100 {
@@ -193,7 +218,8 @@ func TestOptimizerAtExactLimit(t *testing.T) {
 
 func TestInvalidOptimizationInputs(t *testing.T) {
 	for _, balances := range [][]Balance{
-		{{UserID: 1, Net: 1}}, {{UserID: 1, Net: 1}, {UserID: 1, Net: -1}}, {{UserID: 0, Net: 0}}, {{UserID: 1, Net: math.MinInt64}, {UserID: 2, Net: math.MaxInt64}, {UserID: 3, Net: 1}},
+		{{UserID: 1, Net: 1}}, {{UserID: 1, Net: 1}, {UserID: 1, Net: -1}}, {{UserID: 0, Net: 0}},
+		{{UserID: 1, Net: math.MinInt64}, {UserID: 2, Net: math.MaxInt64}, {UserID: 3, Net: 1}},
 	} {
 		if _, err := OptimizeSuggestions(context.Background(), balances, OptimizationAuto); err == nil {
 			t.Errorf("invalid balances accepted: %+v", balances)
@@ -204,7 +230,10 @@ func TestInvalidOptimizationInputs(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := OptimizeSuggestions(ctx, greedyCounterexample(), OptimizationExact); !errors.Is(err, context.Canceled) {
+	if _, err := OptimizeSuggestions(ctx, greedyCounterexample(), OptimizationExact); !errors.Is(
+		err,
+		context.Canceled,
+	) {
 		t.Fatalf("cancellation ignored: %v", err)
 	}
 }

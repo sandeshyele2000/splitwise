@@ -13,7 +13,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.rememberSEHapticFeedback
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -58,9 +57,15 @@ fun <T> SETabs(
                         onSelect(item.key)
                     }
                 },
-                modifier = Modifier.drawBehind {
-                    if (isSelected) drawRect(indicatorColor, Offset(0f, size.height-indicatorWidth.toPx()), Size(size.width,indicatorWidth.toPx()))
-                },
+                modifier =
+                    Modifier.drawBehind {
+                        if (isSelected)
+                            drawRect(
+                                indicatorColor,
+                                Offset(0f, size.height - indicatorWidth.toPx()),
+                                Size(size.width, indicatorWidth.toPx()),
+                            )
+                    },
                 selectedContentColor = SETheme.colors.secondary,
                 unselectedContentColor = SETheme.colors.onSurfaceVariant,
                 text = {
@@ -99,7 +104,8 @@ fun <T> SEIconTabs(
     require(index >= 0)
     val feedback = rememberSEHapticFeedback()
     PrimaryScrollableTabRow(
-        selectedTabIndex = index, modifier = modifier,
+        selectedTabIndex = index,
+        modifier = modifier,
         containerColor = SETheme.colors.surfaceContainerLowest,
         contentColor = SETheme.colors.secondary,
         edgePadding = SETheme.spacing.none,
@@ -109,7 +115,9 @@ fun <T> SEIconTabs(
     ) {
         items.forEach { item ->
             val active = item.key == selected
-            Tab(selected = active, enabled = enabled && item.enabled,
+            Tab(
+                selected = active,
+                enabled = enabled && item.enabled,
                 onClick = {
                     if (!active) {
                         feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -118,10 +126,18 @@ fun <T> SEIconTabs(
                 },
                 selectedContentColor = SETheme.colors.secondary,
                 unselectedContentColor = SETheme.colors.onSurfaceVariant,
-                modifier = Modifier.drawBehind {
-                    if (active) drawRect(indicatorColor, Offset(0f, size.height - indicatorWidth.toPx()), Size(size.width, indicatorWidth.toPx()))
-                }.semantics { contentDescription = item.label },
-                icon = { SEIcon(item.painter, null) })
+                modifier =
+                    Modifier.drawBehind {
+                            if (active)
+                                drawRect(
+                                    indicatorColor,
+                                    Offset(0f, size.height - indicatorWidth.toPx()),
+                                    Size(size.width, indicatorWidth.toPx()),
+                                )
+                        }
+                        .semantics { contentDescription = item.label },
+                icon = { SEIcon(item.painter, null) },
+            )
         }
     }
 }

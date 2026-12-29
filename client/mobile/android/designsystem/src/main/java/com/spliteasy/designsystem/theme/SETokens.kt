@@ -1,13 +1,13 @@
 package com.spliteasy.designsystem.theme
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -24,7 +24,23 @@ data class SESpacingTokens(
     val itemGap: Dp = medium,
 ) {
     init {
-        require(listOf(none, extraSmall, small, medium, large, extraLarge, huge, screenPadding, sectionGap, itemGap).all { it >= 0.dp }) { "Dimensions must be non-negative" }
+        require(
+            listOf(
+                    none,
+                    extraSmall,
+                    small,
+                    medium,
+                    large,
+                    extraLarge,
+                    huge,
+                    screenPadding,
+                    sectionGap,
+                    itemGap,
+                )
+                .all { it >= 0.dp }
+        ) {
+            "Dimensions must be non-negative"
+        }
     }
 }
 
@@ -77,15 +93,76 @@ data class SEDimensionTokens(
     val groupCardMinimumWidth: Dp = 128.dp,
 ) {
     init {
-        require(listOf(touchTarget, buttonHeight, buttonDepth, cardDepth, border, focusBorder, icon, checkbox, checkStroke, progress, buttonProgress, progressStroke, topBarHeight, sheetHandleWidth, sheetHandleHeight, switchThumb, switchThumbDepth, switchInset, switchTravel, tooltipMaxWidth, tooltipMaxHeight, illustrationCompact, illustration, illustrationHero, fab, floatingActionsInset, calendarSelection, avatarPreview, avatarPreviewMinimum, avatarOption, avatarThumbnail, colorPickerMaxHeight, colorSpectrumHeight, iconTabWidth, avatarSwatch, profileSheetMaxHeight).all { it >= 0.dp }) { "Dimensions must be non-negative" }
-        require(iconTabWidth >= touchTarget && avatarSwatch > 0.dp && avatarSwatch <= touchTarget && profileSheetMaxHeight >= touchTarget)
+        require(
+            listOf(
+                    touchTarget,
+                    buttonHeight,
+                    buttonDepth,
+                    cardDepth,
+                    border,
+                    focusBorder,
+                    icon,
+                    checkbox,
+                    checkStroke,
+                    progress,
+                    buttonProgress,
+                    progressStroke,
+                    topBarHeight,
+                    sheetHandleWidth,
+                    sheetHandleHeight,
+                    switchThumb,
+                    switchThumbDepth,
+                    switchInset,
+                    switchTravel,
+                    tooltipMaxWidth,
+                    tooltipMaxHeight,
+                    illustrationCompact,
+                    illustration,
+                    illustrationHero,
+                    fab,
+                    floatingActionsInset,
+                    calendarSelection,
+                    avatarPreview,
+                    avatarPreviewMinimum,
+                    avatarOption,
+                    avatarThumbnail,
+                    colorPickerMaxHeight,
+                    colorSpectrumHeight,
+                    iconTabWidth,
+                    avatarSwatch,
+                    profileSheetMaxHeight,
+                )
+                .all { it >= 0.dp }
+        ) {
+            "Dimensions must be non-negative"
+        }
+        require(
+            iconTabWidth >= touchTarget &&
+                avatarSwatch > 0.dp &&
+                avatarSwatch <= touchTarget &&
+                profileSheetMaxHeight >= touchTarget
+        )
         require(qrCode >= touchTarget)
         require(avatarGroup > 0.dp)
-        require(memberAvatar > 0.dp && groupCoverHeight > 0.dp && groupCoverCompact > 0.dp && groupCardMinimumWidth > 0.dp)
+        require(
+            memberAvatar > 0.dp &&
+                groupCoverHeight > 0.dp &&
+                groupCoverCompact > 0.dp &&
+                groupCardMinimumWidth > 0.dp
+        )
         require(colorPickerMaxHeight >= touchTarget)
-        require(avatarPreview >= avatarPreviewMinimum && avatarPreviewMinimum > 0.dp && avatarOption >= touchTarget && avatarThumbnail > 0.dp)
-        require(calendarSelection > 0.dp && calendarSelection <= touchTarget) { "Keep the calendar highlight within its touch target" }
-        require(touchTarget >= 48.dp && buttonHeight >= touchTarget) { "Keep interactive targets at least 48 dp" }
+        require(
+            avatarPreview >= avatarPreviewMinimum &&
+                avatarPreviewMinimum > 0.dp &&
+                avatarOption >= touchTarget &&
+                avatarThumbnail > 0.dp
+        )
+        require(calendarSelection > 0.dp && calendarSelection <= touchTarget) {
+            "Keep the calendar highlight within its touch target"
+        }
+        require(touchTarget >= 48.dp && buttonHeight >= touchTarget) {
+            "Keep interactive targets at least 48 dp"
+        }
     }
 }
 
@@ -102,8 +179,13 @@ data class SEMotionTokens(
 ) {
     init {
         require(
-            minimumPressMillis >= 0 && releaseMillis >= 0 && selectionMillis >= 0 &&
-                buttonShineMillis >= 0 && navigationSlideMillis >= 0 && calendarSelectionMillis >= 0 && bottomBarSelectionMillis >= 0,
+            minimumPressMillis >= 0 &&
+                releaseMillis >= 0 &&
+                selectionMillis >= 0 &&
+                buttonShineMillis >= 0 &&
+                navigationSlideMillis >= 0 &&
+                calendarSelectionMillis >= 0 &&
+                bottomBarSelectionMillis >= 0
         )
     }
 }
@@ -123,13 +205,23 @@ data class SEAppearanceTokens(
     val avatarBroadBodyWidth: Float = 1.22f,
 ) {
     init {
-        require(avatarSlimBodyWidth > 0f && avatarSlimBodyWidth < 1f && avatarBroadBodyWidth > 1f && avatarBroadBodyWidth <= 1.5f)
+        require(
+            avatarSlimBodyWidth > 0f &&
+                avatarSlimBodyWidth < 1f &&
+                avatarBroadBodyWidth > 1f &&
+                avatarBroadBodyWidth <= 1.5f
+        )
         require(avatarCornerPercent in 0..50)
         require(avatarStageScale in 0.1f..1f)
         require(avatarHeadZoom in 1f..2f)
         require(avatarProfileHeightFraction in 0.1f..0.5f)
         require(avatarPreviewHeightFraction in 0.1f..0.5f)
-        require(disabledContent in 0f..1f && edgeBlend in 0f..1f && progressTrackAlpha in 0f..1f && buttonShineAlpha in 0f..1f)
+        require(
+            disabledContent in 0f..1f &&
+                edgeBlend in 0f..1f &&
+                progressTrackAlpha in 0f..1f &&
+                buttonShineAlpha in 0f..1f
+        )
     }
 }
 
@@ -148,10 +240,11 @@ val SEMotion: SEMotionTokens
 internal val SEOpacity: SEAppearanceTokens
     @Composable get() = LocalAppearance.current
 
-val SEShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
-)
+val SEShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(6.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(24.dp),
+        extraLarge = RoundedCornerShape(32.dp),
+    )

@@ -33,12 +33,17 @@ fun SessionStartupScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight).padding(SESpacing.screenPadding),
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(SESpacing.screenPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 SEText(
-                    stringResource(if (hasError) R.string.session_restore_failed else R.string.session_restoring),
+                    stringResource(
+                        if (hasError) R.string.session_restore_failed
+                        else R.string.session_restoring
+                    ),
                     textAlign = TextAlign.Center,
                 )
             }

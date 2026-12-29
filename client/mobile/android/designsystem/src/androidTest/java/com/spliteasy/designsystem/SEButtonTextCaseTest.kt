@@ -36,9 +36,10 @@ class SEButtonTextCaseTest {
     @Test
     fun casingUsesTheActiveLocale() {
         compose.setContent {
-            val configuration = Configuration(LocalConfiguration.current).apply {
-                setLocales(LocaleList.forLanguageTags("tr-TR"))
-            }
+            val configuration =
+                Configuration(LocalConfiguration.current).apply {
+                    setLocales(LocaleList.forLanguageTags("tr-TR"))
+                }
             CompositionLocalProvider(LocalConfiguration provides configuration) {
                 SETheme { SEButton("iş", {}) }
             }

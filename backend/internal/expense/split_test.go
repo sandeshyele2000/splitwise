@@ -15,8 +15,10 @@ func TestSplit(t *testing.T) {
 		{"equal remainder", "equal", 100, []Participant{{UserID: 3}, {UserID: 1}, {UserID: 2}}, []int64{34, 33, 33}},
 		{"small amount", "equal", 1, []Participant{{UserID: 1}, {UserID: 2}}, []int64{1, 0}},
 		{"exact", "exact", 100, []Participant{{UserID: 1, Amount: 20}, {UserID: 2, Amount: 80}}, []int64{20, 80}},
-		{"percentage rounding", "percentage", 101, []Participant{{UserID: 1, BasisPoints: 5000}, {UserID: 2, BasisPoints: 5000}}, []int64{51, 50}},
-		{"largest remainder", "percentage", 2, []Participant{{UserID: 1, BasisPoints: 1000}, {UserID: 2, BasisPoints: 9000}}, []int64{0, 2}},
+		{"percentage rounding", "percentage", 101, []Participant{{UserID: 1, BasisPoints: 5000},
+			{UserID: 2, BasisPoints: 5000}}, []int64{51, 50}},
+		{"largest remainder", "percentage", 2, []Participant{{UserID: 1, BasisPoints: 1000}, {UserID: 2,
+			BasisPoints: 9000}}, []int64{0, 2}},
 		{"maximum", "percentage", MaxAmount, []Participant{{UserID: 1, BasisPoints: 10000}}, []int64{MaxAmount}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -98,7 +100,8 @@ func FuzzEqualSplit(f *testing.F) {
 func TestSuggestions(t *testing.T) {
 	balances := []Balance{{UserID: 1, Net: 100}, {UserID: 2, Net: -60}, {UserID: 3, Net: -40}}
 	payments := Suggestions(balances)
-	if len(payments) != 2 || payments[0] != (Payment{FromUserID: 2, ToUserID: 1, Amount: 60}) || payments[1].Amount != 40 {
+	if len(payments) != 2 || payments[0] != (Payment{FromUserID: 2, ToUserID: 1, Amount: 60}) ||
+		payments[1].Amount != 40 {
 		t.Fatalf("unexpected suggestions: %+v", payments)
 	}
 	if len(Suggestions([]Balance{{UserID: 1}})) != 0 {

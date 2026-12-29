@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,29 +23,42 @@ import org.junit.Test
 class SEAvatarCatalogTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun renderEveryShapeForVisualReview() {
-        val base=SEAvatarConfig(background = SEAvatarBackground.Sand)
+    @Test
+    fun renderEveryShapeForVisualReview() {
+        val base = SEAvatarConfig(background = SEAvatarBackground.Sand)
         var config by mutableStateOf(base)
-        var background=0
+        var background = 0
         compose.setContent {
             SETheme(darkTheme = false) {
-                background=SETheme.avatarColors.background.getValue(SEAvatarBackground.Sand).toArgb()
-                SEAvatar(config,Modifier.size(200.dp,182.dp).testTag("avatar"),shape = RectangleShape)
+                background =
+                    SETheme.avatarColors.background.getValue(SEAvatarBackground.Sand).toArgb()
+                SEAvatar(
+                    config,
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    shape = RectangleShape,
+                )
             }
         }
-        val cases=SEAvatarHair.entries.map { "hair-${it.id}" to base.copy(hair = it) } +
-            SEAvatarOutfit.selectableEntries.map { "outfit-${it.id}" to base.copy(outfit = it) } +
-            SEAvatarExpression.entries.map { "expression-${it.id}" to base.copy(expression = it) } +
-            SEAvatarAccessory.entries.map { "accessory-${it.id}" to base.copy(accessory = it) } +
-            SEAvatarBody.entries.map { "body-${it.id}" to base.copy(body = it) }
-        for ((name,candidate) in cases) {
-            compose.runOnIdle { config=candidate }
-            val capture=compose.onNodeWithTag("avatar").captureToImage()
-            val bitmap=capture.asAndroidBitmap()
+        val cases =
+            SEAvatarHair.entries.map { "hair-${it.id}" to base.copy(hair = it) } +
+                SEAvatarOutfit.selectableEntries.map {
+                    "outfit-${it.id}" to base.copy(outfit = it)
+                } +
+                SEAvatarExpression.entries.map {
+                    "expression-${it.id}" to base.copy(expression = it)
+                } +
+                SEAvatarAccessory.entries.map {
+                    "accessory-${it.id}" to base.copy(accessory = it)
+                } +
+                SEAvatarBody.entries.map { "body-${it.id}" to base.copy(body = it) }
+        for ((name, candidate) in cases) {
+            compose.runOnIdle { config = candidate }
+            val capture = compose.onNodeWithTag("avatar").captureToImage()
+            val bitmap = capture.asAndroidBitmap()
             for (x in 0 until bitmap.width) {
-                assertEquals("$name is clipped at the top edge",background,bitmap.getPixel(x,0))
+                assertEquals("$name is clipped at the top edge", background, bitmap.getPixel(x, 0))
             }
-            saveAccessoryCapture(bitmap,"catalog-$name.png")
+            saveAccessoryCapture(bitmap, "catalog-$name.png")
         }
     }
 }

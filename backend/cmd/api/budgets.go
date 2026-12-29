@@ -23,8 +23,8 @@ type budget struct {
 	ID       uint         `json:"id"`
 	GroupID  uint         `json:"groupId"`
 	Category string       `json:"category"`
-	FromDate expense.Date `json:"from" gorm:"type:date"`
-	ToDate   expense.Date `json:"to" gorm:"type:date"`
+	FromDate expense.Date `json:"from"          gorm:"type:date"`
+	ToDate   expense.Date `json:"to"            gorm:"type:date"`
 	Amount   int64        `json:"amount,string"`
 	Version  int64        `json:"version"`
 }
@@ -48,8 +48,17 @@ func decodeBudget(res http.ResponseWriter, req *http.Request) (budgetRequest, bo
 	}
 	from, fromErr := time.Parse(time.DateOnly, string(input.From))
 	to, toErr := time.Parse(time.DateOnly, string(input.To))
-	if (input.Category != "all" && !expense.ValidCategory(input.Category)) || fromErr != nil || toErr != nil || !to.After(from) || to.After(from.AddDate(0, 0, 366)) || input.Amount <= 0 || input.Amount > expense.MaxAmount {
-		httputil.WriteError(res, http.StatusBadRequest, "Provide a valid category, a date range of 1–366 days, and a positive budget amount within the expense limit")
+	if (input.Category != "all" && !expense.ValidCategory(input.Category)) || fromErr != nil || toErr != nil ||
+		!to.After(from) ||
+		to.After(from.AddDate(0, 0, 366)) ||
+		input.Amount <= 0 ||
+		input.Amount > expense.MaxAmount {
+		httputil.WriteError(
+			res,
+			http.StatusBadRequest,
+			("Provide a valid category, a date range of 1–366 days, and a " +
+				"positive budget amount within the expense limit"),
+		)
 		return input, false
 	}
 	return input, true
@@ -57,14 +66,16 @@ func decodeBudget(res http.ResponseWriter, req *http.Request) (budgetRequest, bo
 
 func readBudgetProgress(tx *gorm.DB, g *group.Group, b budget) (budgetProgress, error) {
 	result := budgetProgress{budget: b, Currency: g.Currency}
-	db := tx.Table("expenses").Where("group_id = ? AND expense_date >= ? AND expense_date < ?", g.ID, b.FromDate, b.ToDate)
+	db := tx.Table("expenses").
+		Where("group_id = ? AND expense_date >= ? AND expense_date < ?", g.ID, b.FromDate, b.ToDate)
 	if b.Category != "all" {
 		db = db.Where("category = ?", b.Category)
 	}
 	var total struct{ Spent, Remaining, UtilizationPercent string }
 	err := db.Select(`COALESCE(sum(amount),0)::text AS spent,
         (?::numeric - COALESCE(sum(amount),0))::text AS remaining,
-        round(COALESCE(sum(amount),0) * 100 / ?::numeric, 2)::text AS utilization_percent`, b.Amount, b.Amount).Scan(&total).Error
+        round(COALESCE(sum(amount),0) * 100 / ?::numeric, 2)::text AS utilization_percent`,
+		b.Amount, b.Amount).Scan(&total).Error
 	result.Spent, result.Remaining, result.UtilizationPercent = total.Spent, total.Remaining, total.UtilizationPercent
 	return result, err
 }
@@ -75,7 +86,14 @@ func (api *API) createBudgetHandler(res http.ResponseWriter, req *http.Request) 
 		return
 	}
 	api.groupAction(res, req, http.StatusCreated, true, func(tx *gorm.DB, g *group.Group) (any, error) {
-		b := budget{GroupID: g.ID, Category: input.Category, FromDate: input.From, ToDate: input.To, Amount: input.Amount, Version: 1}
+		b := budget{
+			GroupID:  g.ID,
+			Category: input.Category,
+			FromDate: input.From,
+			ToDate:   input.To,
+			Amount:   input.Amount,
+			Version:  1,
+		}
 		if err := tx.Create(&b).Error; err != nil {
 			return nil, err
 		}
@@ -91,7 +109,8 @@ func (api *API) listBudgetsHandler(res http.ResponseWriter, req *http.Request) {
 	}
 	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
 		var budgets []budget
-		if err := tx.Where("group_id = ?", g.ID).Order("id DESC").Limit(limit).Offset(offset).Find(&budgets).Error; err != nil {
+		if err := tx.Where("group_id = ?", g.ID).Order("id DESC").Limit(limit).Offset(offset).
+			Find(&budgets).Error; err != nil {
 			return nil, err
 		}
 		result := make([]budgetProgress, 0, len(budgets))
@@ -126,7 +145,11 @@ func checkBudgetVersion(req *http.Request, b budget) error {
 		return problem(http.StatusBadRequest, "Budget-Version must be a positive integer")
 	}
 	if version != b.Version {
-		return &apiError{status: http.StatusConflict, message: "This budget has changed; reload it before retrying", code: "budget_version_conflict"}
+		return &apiError{
+			status:  http.StatusConflict,
+			message: "This budget has changed; reload it before retrying",
+			code:    "budget_version_conflict",
+		}
 	}
 	return nil
 }

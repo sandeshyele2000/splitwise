@@ -23,14 +23,22 @@ import org.junit.Test
 class SEAvatarRenderingTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun bodyChangesOutfitWidthWhileHeadStaysFixed() {
+    @Test
+    fun bodyChangesOutfitWidthWhileHeadStaysFixed() {
         var body by mutableStateOf(SEAvatarBody.Regular)
         var outfitColor = 0
         compose.setContent {
             SETheme {
-                outfitColor = SETheme.avatarColors.outfit.getValue(SEAvatarOutfitColor.Blue).toArgb()
-                SEAvatar(SEAvatarConfig(body = body, hair = SEAvatarHair.None, outfit = SEAvatarOutfit.Crew),
-                    Modifier.size(200.dp, 182.dp).testTag("avatar"))
+                outfitColor =
+                    SETheme.avatarColors.outfit.getValue(SEAvatarOutfitColor.Blue).toArgb()
+                SEAvatar(
+                    SEAvatarConfig(
+                        body = body,
+                        hair = SEAvatarHair.None,
+                        outfit = SEAvatarOutfit.Crew,
+                    ),
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                )
             }
         }
         fun capture() = compose.onNodeWithTag("avatar").captureToImage().toPixelMap()
@@ -52,7 +60,8 @@ class SEAvatarRenderingTest {
         }
     }
 
-    @Test fun closeRoundEyesHaveConnectedWhiteNotchesAndNoBrows() {
+    @Test
+    fun closeRoundEyesHaveConnectedWhiteNotchesAndNoBrows() {
         var skin = 0
         var white = 0
         var iris = 0
@@ -61,38 +70,43 @@ class SEAvatarRenderingTest {
                 skin = SETheme.avatarColors.skin.getValue(SEAvatarSkin.Peach).toArgb()
                 white = SETheme.avatarColors.white.toArgb()
                 iris = SETheme.avatarColors.eyes.getValue(SEAvatarEyeColor.Ink).toArgb()
-                SEAvatar(SEAvatarConfig(hair = SEAvatarHair.None),
-                    Modifier.size(200.dp, 182.dp).testTag("avatar"))
+                SEAvatar(
+                    SEAvatarConfig(hair = SEAvatarHair.None),
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                )
             }
         }
         val map = compose.onNodeWithTag("avatar").captureToImage().toPixelMap()
-        fun pixel(x: Int, y: Int) = map[map.width*x/200, map.height*y/182].toArgb()
-        for (y in 50..54) for (x in 75..125) assertEquals(skin, pixel(x,y))
-        assertEquals(white, pixel(73,80))
-        assertEquals(skin, pixel(100,80))
-        assertEquals(white, pixel(128,80))
+        fun pixel(x: Int, y: Int) = map[map.width * x / 200, map.height * y / 182].toArgb()
+        for (y in 50..54) for (x in 75..125) assertEquals(skin, pixel(x, y))
+        assertEquals(white, pixel(73, 80))
+        assertEquals(skin, pixel(100, 80))
+        assertEquals(white, pixel(128, 80))
         // Each notch opens into the sclera on the left of the solid iris.
-        for (x in listOf(80,110)) {
-            assertEquals(white, pixel(x,68))
-            assertEquals(white, pixel(x-4,68))
-            assertEquals(iris, pixel(x+5,83))
+        for (x in listOf(80, 110)) {
+            assertEquals(white, pixel(x, 68))
+            assertEquals(white, pixel(x - 4, 68))
+            assertEquals(iris, pixel(x + 5, 83))
         }
     }
 
-    @Test fun skinChangesUseTheFixedNosePairs() {
+    @Test
+    fun skinChangesUseTheFixedNosePairs() {
         var skin by mutableStateOf(SEAvatarSkin.Peach)
         var expected = 0
         compose.setContent {
             SETheme {
                 expected = SETheme.avatarColors.nose.getValue(skin).toArgb()
-                SEAvatar(SEAvatarConfig(skin = skin, hair = SEAvatarHair.None),
-                    Modifier.size(200.dp,182.dp).testTag("avatar"))
+                SEAvatar(
+                    SEAvatarConfig(skin = skin, hair = SEAvatarHair.None),
+                    Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                )
             }
         }
         for (tone in SEAvatarSkin.entries) {
             compose.runOnIdle { skin = tone }
             val map = compose.onNodeWithTag("avatar").captureToImage().toPixelMap()
-            assertEquals(expected, map[map.width/2,map.height*99/182].toArgb())
+            assertEquals(expected, map[map.width / 2, map.height * 99 / 182].toArgb())
         }
     }
 }

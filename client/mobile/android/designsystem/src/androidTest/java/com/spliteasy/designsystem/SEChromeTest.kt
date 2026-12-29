@@ -48,7 +48,9 @@ class SEChromeTest {
                 SETopBar(
                     modifier = Modifier.testTag("bar"),
                     left = { SECheckbox(checked, { checked = it }, label = "Left") },
-                    center = { SETextField(text, { text = it }, modifier = Modifier.testTag("center")) },
+                    center = {
+                        SETextField(text, { text = it }, modifier = Modifier.testTag("center"))
+                    },
                     right = { SEButton("Right", { actions++ }) },
                 )
             }
@@ -69,18 +71,30 @@ class SEChromeTest {
             var selected by remember { mutableStateOf(0) }
             SETheme {
                 SEBottomBar(
-                    items = listOf(
-                        SENavigationItem(0, "First", ColorPainter(Color.Red)),
-                        SENavigationItem(1, "Second", ColorPainter(Color.Blue)),
-                        SENavigationItem(2, "Disabled", ColorPainter(Color.Gray), enabled = false),
-                    ),
+                    items =
+                        listOf(
+                            SENavigationItem(0, "First", ColorPainter(Color.Red)),
+                            SENavigationItem(1, "Second", ColorPainter(Color.Blue)),
+                            SENavigationItem(
+                                2,
+                                "Disabled",
+                                ColorPainter(Color.Gray),
+                                enabled = false,
+                            ),
+                        ),
                     selected = selected,
-                    onSelect = { selected = it; selections++ },
+                    onSelect = {
+                        selected = it
+                        selections++
+                    },
                 )
             }
         }
-        compose.onNodeWithText("Second").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-            .performClick().assertIsSelected()
+        compose
+            .onNodeWithText("Second")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            .performClick()
+            .assertIsSelected()
         compose.onNodeWithText("Second").performClick()
         compose.onNodeWithText("Disabled").assertIsNotEnabled()
         compose.runOnIdle { assertEquals(1, selections) }
@@ -93,15 +107,27 @@ class SEChromeTest {
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             SETheme {
-                if (open) SEModal(
-                    title = "Decision",
-                    onDismissRequest = { dismissals++; open = false },
-                    dismissOnBackPress = false,
-                    showCloseButton = false,
-                    actions = { SEButton("Confirm", { confirmations++; open = false }) },
-                ) {
-                    SETextField("", {}, label = { SEText("Content") })
-                }
+                if (open)
+                    SEModal(
+                        title = "Decision",
+                        onDismissRequest = {
+                            dismissals++
+                            open = false
+                        },
+                        dismissOnBackPress = false,
+                        showCloseButton = false,
+                        actions = {
+                            SEButton(
+                                "Confirm",
+                                {
+                                    confirmations++
+                                    open = false
+                                },
+                            )
+                        },
+                    ) {
+                        SETextField("", {}, label = { SEText("Content") })
+                    }
             }
         }
         Espresso.pressBack()
@@ -118,9 +144,16 @@ class SEChromeTest {
         compose.setContent {
             var open by remember { mutableStateOf(true) }
             SETheme {
-                if (open) SEModal("Dismiss", { open = false; dismissals++ }) {
-                    SEText("Content")
-                }
+                if (open)
+                    SEModal(
+                        "Dismiss",
+                        {
+                            open = false
+                            dismissals++
+                        },
+                    ) {
+                        SEText("Content")
+                    }
             }
         }
         Espresso.pressBack()

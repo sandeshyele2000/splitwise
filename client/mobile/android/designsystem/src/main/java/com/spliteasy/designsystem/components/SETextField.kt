@@ -40,16 +40,21 @@ fun SETextField(
         verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall),
     ) {
         if (labelText != null) {
-            SEText(labelText, modifier = Modifier.clearAndSetSemantics {}, style = SETheme.typography.bodyMedium)
+            SEText(
+                labelText,
+                modifier = Modifier.clearAndSetSemantics {},
+                style = SETheme.typography.bodyMedium,
+            )
         } else {
             label?.invoke()
         }
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().semantics {
-                if (labelText != null) contentDescription = labelText
-            },
+            modifier =
+                Modifier.fillMaxWidth().semantics {
+                    if (labelText != null) contentDescription = labelText
+                },
             enabled = enabled,
             readOnly = readOnly,
             textStyle = SETheme.typography.bodyLarge,
@@ -63,11 +68,12 @@ fun SETextField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             shape = SETheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = SETheme.colors.outlineVariant,
-                focusedContainerColor = SETheme.colors.surfaceContainerLowest,
-                unfocusedContainerColor = SETheme.colors.surfaceContainerLowest,
-            ),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = SETheme.colors.outlineVariant,
+                    focusedContainerColor = SETheme.colors.surfaceContainerLowest,
+                    unfocusedContainerColor = SETheme.colors.surfaceContainerLowest,
+                ),
         )
     }
 }

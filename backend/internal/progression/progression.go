@@ -16,7 +16,9 @@ func (Event) TableName() string { return "progression_events" }
 
 // Grant runs in the ledger transaction; source uniqueness makes retries harmless.
 func Grant(tx *gorm.DB, userID, sourceID uint, kind string) error {
-	return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&Event{UserID: userID, SourceID: sourceID, Kind: kind}).Error
+	return tx.Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&Event{UserID: userID, SourceID: sourceID, Kind: kind}).
+		Error
 }
 func Revoke(tx *gorm.DB, sourceID uint, kind string) error {
 	return tx.Model(&Event{}).Where("kind = ? AND source_id = ?", kind, sourceID).Update("revoked", true).Error
@@ -37,7 +39,10 @@ type Summary struct {
 func Read(tx *gorm.DB, userID uint) (Summary, error) {
 	var kinds []string
 	err := tx.Model(&Event{}).Where("user_id = ? AND revoked = FALSE", userID).Distinct().Pluck("kind", &kinds).Error
-	result := Summary{Level: 1, Achievements: []Achievement{{ID: "first_expense", XP: 20}, {ID: "first_settlement", XP: 30}}}
+	result := Summary{
+		Level:        1,
+		Achievements: []Achievement{{ID: "first_expense", XP: 20}, {ID: "first_settlement", XP: 30}},
+	}
 	for i := range result.Achievements {
 		kind := []string{"expense", "settlement"}[i]
 		for _, found := range kinds {

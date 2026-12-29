@@ -13,7 +13,8 @@ func TestActivityDatesFilterBeforePagingAndBindCursor(t *testing.T) {
 	var expected []uint
 	for i, stamp := range stamps {
 		record := f.create(t, 100, "2026-12-01", "food")
-		if err := f.api.db.Model(&expense.Expense{}).Where("id = ?", record.ID).Update("created_at", stamp).Error; err != nil {
+		if err := f.api.db.Model(&expense.Expense{}).Where("id = ?", record.ID).Update("created_at",
+			stamp).Error; err != nil {
 			t.Fatal(err)
 		}
 		if i == 1 || i == 2 {
@@ -27,7 +28,10 @@ func TestActivityDatesFilterBeforePagingAndBindCursor(t *testing.T) {
 		t.Fatalf("incorrect dated first page: %+v", first)
 	}
 	dates.Set("cursor", *first.NextCursor)
-	second := decode[transactionPage](t, request(t, f.api, f.ownerToken, "GET", "/api/transactions?"+dates.Encode(), "", 200))
+	second := decode[transactionPage](
+		t,
+		request(t, f.api, f.ownerToken, "GET", "/api/transactions?"+dates.Encode(), "", 200),
+	)
 	if len(second.Items) != 1 || second.Items[0].ID != expected[0] || second.NextCursor != nil {
 		t.Fatalf("incorrect dated second page: %+v", second)
 	}
@@ -49,6 +53,9 @@ func TestActivityRejectsInvalidRanges(t *testing.T) {
 		"from=2026-12-02T00:00:00Z&to=2026-12-01T00:00:00Z",
 		"from=2026-12-01T00:00:00Z&from=2026-12-02T00:00:00Z&to=2026-12-03T00:00:00Z",
 	} {
-		t.Run(fmt.Sprint(query), func(t *testing.T) { request(t, f.api, f.ownerToken, "GET", "/api/transactions?"+query, "", 400) })
+		t.Run(
+			fmt.Sprint(query),
+			func(t *testing.T) { request(t, f.api, f.ownerToken, "GET", "/api/transactions?"+query, "", 400) },
+		)
 	}
 }

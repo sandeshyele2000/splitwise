@@ -75,7 +75,13 @@ func (api *API) manageInvite(res http.ResponseWriter, req *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		record := invitation.Invitation{OwnerID: currentUser(req), GroupID: groupID, Kind: kind, TokenHash: hash, ExpiresAt: time.Now().Add(7 * 24 * time.Hour)}
+		record := invitation.Invitation{
+			OwnerID:   currentUser(req),
+			GroupID:   groupID,
+			Kind:      kind,
+			TokenHash: hash,
+			ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+		}
 		if err := tx.Create(&record).Error; err != nil {
 			return nil, err
 		}
@@ -91,7 +97,8 @@ func (api *API) manageInvite(res http.ResponseWriter, req *http.Request) {
 	} else {
 		err = api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
 			var owner user.User
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id").First(&owner, currentUser(req)).Error; err != nil {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id").First(&owner,
+				currentUser(req)).Error; err != nil {
 				return err
 			}
 			result, err = action(tx, nil)
@@ -131,7 +138,10 @@ func (api *API) optionalInviteSession(next http.HandlerFunc) http.HandlerFunc {
 		parts := strings.Fields(req.Header.Get("Authorization"))
 		if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") && len(parts[1]) == 43 {
 			var session auth.Session
-			err := api.db.WithContext(req.Context()).Where("token_hash = ? AND expires_at > ?", auth.TokenHash(parts[1]), time.Now()).First(&session).Error
+			err := api.db.WithContext(req.Context()).
+				Where("token_hash = ? AND expires_at > ?", auth.TokenHash(parts[1]), time.Now()).
+				First(&session).
+				Error
 			if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 				writeAPIError(res, err)
 				return
@@ -184,10 +194,14 @@ func (api *API) invitePreview(req *http.Request, token string) (invitePreview, e
 	if currentUser(req) != 0 {
 		var count int64
 		if invite.GroupID != nil {
-			err = tx.Model(&group.GroupMember{}).Where("group_id = ? AND user_id = ?", *invite.GroupID, currentUser(req)).Count(&count).Error
+			err = tx.Model(&group.GroupMember{}).
+				Where("group_id = ? AND user_id = ?", *invite.GroupID, currentUser(req)).
+				Count(&count).
+				Error
 		} else {
 			low, high := orderedUsers(invite.OwnerID, currentUser(req))
-			err = tx.Model(&invitation.Friendship{}).Where("user_low = ? AND user_high = ?", low, high).Count(&count).Error
+			err = tx.Model(&invitation.Friendship{}).Where("user_low = ? AND user_high = ?", low, high).
+				Count(&count).Error
 		}
 		result.AlreadyMember = count > 0
 	}
@@ -217,11 +231,18 @@ func (api *API) acceptInvite(res http.ResponseWriter, req *http.Request) {
 			if err := addMembers(tx, g.ID, []uint{currentUser(req)}); err != nil {
 				return err
 			}
-			result = invitePreview{Kind: "group", GroupID: &g.ID, Name: g.Name, AlreadyMember: true, ExpiresAt: record.ExpiresAt}
+			result = invitePreview{
+				Kind:          "group",
+				GroupID:       &g.ID,
+				Name:          g.Name,
+				AlreadyMember: true,
+				ExpiresAt:     record.ExpiresAt,
+			}
 		} else {
 			ids := []uint{record.OwnerID, currentUser(req)}
 			var owners []user.User
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id").Where("id IN ?", ids).Order("id").Find(&owners).Error; err != nil {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id").Where("id IN ?", ids).
+				Order("id").Find(&owners).Error; err != nil {
 				return err
 			}
 			if _, err := readInvite(tx, input.Token); err != nil {
@@ -231,10 +252,12 @@ func (api *API) acceptInvite(res http.ResponseWriter, req *http.Request) {
 				return problem(http.StatusConflict, "This is your own friend invitation")
 			}
 			low, high := orderedUsers(record.OwnerID, currentUser(req))
-			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&invitation.Friendship{UserLow: low, UserHigh: high}).Error; err != nil {
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).
+				Create(&invitation.Friendship{UserLow: low, UserHigh: high}).Error; err != nil {
 				return err
 			}
-			result = invitePreview{Kind: "friend", Name: "Friend added", AlreadyMember: true, ExpiresAt: record.ExpiresAt}
+			result = invitePreview{Kind: "friend", Name: "Friend added", AlreadyMember: true,
+				ExpiresAt: record.ExpiresAt}
 		}
 		return nil
 	})
@@ -289,7 +312,8 @@ func validateFriends(tx *gorm.DB, viewer uint, ids []uint) error {
 		return nil
 	}
 	var relations []invitation.Friendship
-	if err := tx.Where("(user_low = ? AND user_high IN ?) OR (user_high = ? AND user_low IN ?)", viewer, ids, viewer, ids).Find(&relations).Error; err != nil {
+	if err := tx.Where("(user_low = ? AND user_high IN ?) OR (user_high = ? AND user_low IN ?)",
+		viewer, ids, viewer, ids).Find(&relations).Error; err != nil {
 		return err
 	}
 	valid := map[uint]bool{}
@@ -328,7 +352,11 @@ func (api *API) listFriends(res http.ResponseWriter, req *http.Request) {
 	var people []user.User
 	err = api.db.WithContext(req.Context()).Select("id", "name", "avatar", "created_at").Where("id IN (?) OR id IN (?)",
 		api.db.Model(&invitation.Friendship{}).Select("user_low").Where("user_high = ?", currentUser(req)),
-		api.db.Model(&invitation.Friendship{}).Select("user_high").Where("user_low = ?", currentUser(req))).Order("id").Limit(limit).Offset(offset).Find(&people).Error
+		api.db.Model(&invitation.Friendship{}).
+			Select("user_high").
+			Where("user_low = ?", currentUser(req)),
+	).
+		Order("id").Limit(limit).Offset(offset).Find(&people).Error
 	if err != nil {
 		writeAPIError(res, err)
 		return
@@ -348,12 +376,15 @@ func (api *API) getPublicProfile(res http.ResponseWriter, req *http.Request) {
 	tx := api.db.WithContext(req.Context())
 	low, high := orderedUsers(uint(id), currentUser(req))
 	var friends, shared int64
-	if err := tx.Model(&invitation.Friendship{}).Where("user_low = ? AND user_high = ?", low, high).Count(&friends).Error; err != nil {
+	if err := tx.Model(&invitation.Friendship{}).Where("user_low = ? AND user_high = ?", low, high).
+		Count(&friends).Error; err != nil {
 		writeAPIError(res, err)
 		return
 	}
 	if uint(id) != currentUser(req) && friends == 0 {
-		if err := tx.Model(&group.GroupMember{}).Where("user_id = ? AND group_id IN (?)", id, tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", currentUser(req))).Count(&shared).Error; err != nil {
+		if err := tx.Model(&group.GroupMember{}).Where("user_id = ? AND group_id IN (?)", id,
+			tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", currentUser(req))).
+			Count(&shared).Error; err != nil {
 			writeAPIError(res, err)
 			return
 		}

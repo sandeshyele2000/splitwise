@@ -1,5 +1,25 @@
 # SplitEasy implementation plan
 
+## Repository formatting and final verification, 2026-12-29
+
+- Wrapped handwritten Kotlin/Gradle scripts to 100 columns and other source to
+  120, including Go, Python generators/tests, SQL, YAML and TOML. Added root
+  `.editorconfig`, `docs/CODE_STYLE.md` and a standard-library line-length checker;
+  all 250 checked source files pass. Bundled/generated assets and resource data
+  remain outside the source-wrapping scope.
+- Kept Python ASTs and parsed Compose/version-catalog values unchanged. SQL
+  formatting changes whitespace only; existing migrations retain their behavior.
+  Kotlin formatter, Black, gofmt, Python syntax and checker boundary checks pass.
+- Final review localized the avatar overflow count, added singular member copy
+  and allowed the count badge to grow with large text. Added tests for a 100-member
+  count at 200% font scale and the single-member description. Fixed a test wait
+  that could observe completion before a queued refresh finished.
+- After the broad 58-test device regression pass, the final 22 targeted device
+  checks passed. Final app/Storybook builds, app JVM tests and lint across app,
+  design system and Storybook passed. The formatted backend passed all tests with
+  PostgreSQL/race detection and vet. No new migration or image publication is
+  part of this change; Atlas needs the updated backend for group summaries.
+
 ## Member groups, identity labels and Home balances, 2026-12-29
 
 - Added `SEAvatarGroup`: three transparent head previews and an overflow count,

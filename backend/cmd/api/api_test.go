@@ -22,7 +22,13 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func request(t *testing.T, api *API, token, method, path, body string, status int, versions ...int64) *httptest.ResponseRecorder {
+func request(
+	t *testing.T,
+	api *API,
+	token, method, path, body string,
+	status int,
+	versions ...int64,
+) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -88,14 +94,18 @@ func TestRequestValidation(t *testing.T) {
 		{"null", `null`, api.createUserHandler, 400},
 		{"multiple values", `{} {}`, api.createUserHandler, 400},
 		{"large body", fmt.Sprintf(`{"name":%q}`, strings.Repeat("a", 1<<20)), api.createUserHandler, 413},
-		{"long name", fmt.Sprintf(`{"name":%q,"email":"a@example.com"}`, strings.Repeat("界", 101)), api.createUserHandler, 400},
-		{"long email", fmt.Sprintf(`{"name":"A","email":%q}`, strings.Repeat("a", 250)+"@example.com"), api.createUserHandler, 400},
+		{"long name", fmt.Sprintf(`{"name":%q,"email":"a@example.com"}`, strings.Repeat("界", 101)),
+			api.createUserHandler, 400},
+		{"long email", fmt.Sprintf(`{"name":"A","email":%q}`, strings.Repeat("a", 250)+"@example.com"),
+			api.createUserHandler, 400},
 		{"blank group", `{"name":" "}`, api.createGroupHandler, 400},
 		{"long group", fmt.Sprintf(`{"name":%q}`, strings.Repeat("a", 101)), api.createGroupHandler, 400},
 		{"unsupported currency", `{"name":"Trip","currency":"XYZ"}`, api.createGroupHandler, 400},
 		{"missing member", `{}`, api.addGroupMemberHandler, 400},
 		{"overflow member", `{"userId":9223372036854775808}`, api.addGroupMemberHandler, 400},
-		{"zero expense", `{"paidBy":1,"description":"Meal","amount":0,"splitType":"equal","participants":[{"userId":1}]}`, api.createExpenseHandler, 400},
+		{"zero expense",
+			`{"paidBy":1,"description":"Meal","amount":0,"splitType":"equal","participants":[{"userId":1}]}`,
+			api.createExpenseHandler, 400},
 		{"invalid settlement", `{"fromUserId":1,"toUserId":1,"amount":10}`, api.createSettlementHandler, 400},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -142,7 +152,8 @@ func TestIDsAndPagination(t *testing.T) {
 }
 
 func TestAuthenticationRequired(t *testing.T) {
-	for _, path := range []string{"/api/transactions", "/api/me", "/api/groups", "/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
+	for _, path := range []string{"/api/transactions", "/api/me", "/api/groups",
+		"/api/groups/1/members", "/api/groups/1/expenses", "/api/groups/1/balances", "/api/groups/1/settlements"} {
 		request(t, &API{}, "", "GET", path, "", 401)
 	}
 	request(t, &API{}, "", "GET", "/api/missing", "", 404)
@@ -163,7 +174,10 @@ func testAPI(t *testing.T) *API {
 	if dsn == "" {
 		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(
+		postgres.Open(dsn),
+		&gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)},
+	)
 	if err != nil {
 		t.Fatal("could not connect to test database")
 	}
@@ -177,7 +191,8 @@ func testAPI(t *testing.T) *API {
 		t.Fatal(tx.Error)
 	}
 	t.Cleanup(func() { tx.Rollback() })
-	if err := tx.Exec("CREATE TEMP TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)").Error; err != nil {
+	if err := tx.Exec(("CREATE TEMP TABLE schema_migrations (version TEXT PRIMARY KEY, " +
+		"applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)")).Error; err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir("../../internal/database/migrations")
@@ -214,7 +229,8 @@ func fixtureUser(t *testing.T, api *API, name string) (user.User, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := api.db.Create(&auth.Session{TokenHash: auth.TokenHash(token), UserID: person.ID, ExpiresAt: time.Now().Add(time.Hour)}).Error; err != nil {
+	if err := api.db.Create(&auth.Session{TokenHash: auth.TokenHash(token), UserID: person.ID,
+		ExpiresAt: time.Now().Add(time.Hour)}).Error; err != nil {
 		t.Fatal(err)
 	}
 	return person, token
@@ -222,12 +238,23 @@ func fixtureUser(t *testing.T, api *API, name string) (user.User, string) {
 
 func fixtureGroup(t *testing.T, api *API, token string) group.Group {
 	t.Helper()
-	return decode[group.Group](t, request(t, api, token, "POST", "/api/groups", `{"name":"Trip","currency":"INR"}`, 201))
+	return decode[group.Group](
+		t,
+		request(t, api, token, "POST", "/api/groups", `{"name":"Trip","currency":"INR"}`, 201),
+	)
 }
 
 func addMember(t *testing.T, api *API, token string, gid, uid uint, status int) {
 	t.Helper()
-	request(t, api, token, "POST", fmt.Sprintf("/api/groups/%d/members", gid), fmt.Sprintf(`{"userId":%d}`, uid), status)
+	request(
+		t,
+		api,
+		token,
+		"POST",
+		fmt.Sprintf("/api/groups/%d/members", gid),
+		fmt.Sprintf(`{"userId":%d}`, uid),
+		status,
+	)
 }
 
 func TestAuthLifecycle(t *testing.T) {
@@ -242,28 +269,42 @@ func TestAuthLifecycle(t *testing.T) {
 		t.Fatal("password hash leaked")
 	}
 	var stored user.User
-	if err := api.db.First(&stored, person.ID).Error; err != nil || stored.PasswordHash == "" || strings.Contains(stored.PasswordHash, "correct horse") {
+	if err := api.db.First(&stored, person.ID).Error; err != nil || stored.PasswordHash == "" ||
+		strings.Contains(stored.PasswordHash, "correct horse") {
 		t.Fatal("password was not securely stored")
 	}
 	request(t, api, "", "POST", "/api/auth/register", body, 409)
 	request(t, api, "", "POST", "/api/auth/login", `{"email":"alice@example.com","password":"incorrect password"}`, 401)
-	request(t, api, "", "POST", "/api/auth/login", `{"email":"nobody@example.com","password":"incorrect password"}`, 401)
+	request(
+		t,
+		api,
+		"",
+		"POST",
+		"/api/auth/login",
+		`{"email":"nobody@example.com","password":"incorrect password"}`,
+		401,
+	)
 	login := decode[struct {
 		Token     string
 		ExpiresAt time.Time
-	}](t, request(t, api, "", "POST", "/api/auth/login", `{"email":"ALICE@example.com","password":"correct horse battery staple"}`, 200))
+	}](t, request(t, api, "", "POST", "/api/auth/login",
+		(`{"email":"ALICE@example.com","password":"correct horse battery `+
+			`staple"}`), 200))
 	if len(login.Token) != 43 || !login.ExpiresAt.After(time.Now()) {
 		t.Fatal("invalid session")
 	}
 	var session auth.Session
-	if err := api.db.First(&session, "token_hash = ?", auth.TokenHash(login.Token)).Error; err != nil || session.TokenHash == login.Token {
+	if err := api.db.First(&session, "token_hash = ?", auth.TokenHash(login.Token)).Error; err != nil ||
+		session.TokenHash == login.Token {
 		t.Fatal("session token not hashed")
 	}
 	request(t, api, login.Token, "GET", "/api/me", "", 200)
 	request(t, api, login.Token, "POST", "/api/auth/logout", "", 204)
 	request(t, api, login.Token, "GET", "/api/me", "", 401)
 	_, expired := fixtureUser(t, api, "Expired")
-	api.db.Model(&auth.Session{}).Where("token_hash = ?", auth.TokenHash(expired)).Update("expires_at", time.Now().Add(-time.Hour))
+	api.db.Model(&auth.Session{}).
+		Where("token_hash = ?", auth.TokenHash(expired)).
+		Update("expires_at", time.Now().Add(-time.Hour))
 	request(t, api, expired, "GET", "/api/me", "", 401)
 }
 
@@ -321,7 +362,8 @@ func TestExpenseToSettlement(t *testing.T) {
 	addMember(t, api, aliceToken, g.ID, bob.ID, 201)
 	path := fmt.Sprintf("/api/groups/%d", g.ID)
 	makeBody := func(amount int64, uid uint) string {
-		return fmt.Sprintf(`{"description":"Dinner","paidBy":%d,"amount":%d,"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`, alice.ID, amount, alice.ID, uid)
+		return fmt.Sprintf((`{"description":"Dinner","paidBy":%d,"amount":%d,` +
+			`"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`), alice.ID, amount, alice.ID, uid)
 	}
 	request(t, api, outsiderToken, "GET", path+"/balances", "", 403)
 	request(t, api, outsiderToken, "GET", path+"/expenses", "", 403)
@@ -330,13 +372,19 @@ func TestExpenseToSettlement(t *testing.T) {
 	if len(list) != 0 {
 		t.Fatal("invalid expense was partially committed")
 	}
-	created := decode[expense.Expense](t, request(t, api, aliceToken, "POST", path+"/expenses", makeBody(101, bob.ID), 201))
+	created := decode[expense.Expense](
+		t,
+		request(t, api, aliceToken, "POST", path+"/expenses", makeBody(101, bob.ID), 201),
+	)
 	if len(created.Shares) != 2 || created.Shares[0].Amount != 51 || created.Shares[1].Amount != 50 {
 		t.Fatalf("incorrect rounding: %+v", created)
 	}
 	detail := fmt.Sprintf("%s/expenses/%d", path, created.ID)
 	request(t, api, bobToken, "PUT", detail, makeBody(200, bob.ID), 403)
-	updated := decode[expense.Expense](t, request(t, api, aliceToken, "PUT", detail, makeBody(200, bob.ID), 200, created.Version))
+	updated := decode[expense.Expense](
+		t,
+		request(t, api, aliceToken, "PUT", detail, makeBody(200, bob.ID), 200, created.Version),
+	)
 	getBalances := func() []expense.Balance {
 		t.Helper()
 		response := decode[struct {
@@ -392,12 +440,14 @@ func TestExpenseDeletionAndIsolation(t *testing.T) {
 	g := fixtureGroup(t, api, token)
 	other := fixtureGroup(t, api, otherToken)
 	path := fmt.Sprintf("/api/groups/%d", g.ID)
-	body := fmt.Sprintf(`{"description":"Solo","paidBy":%d,"amount":123,"splitType":"exact","participants":[{"userId":%d,"amount":123}]}`, alice.ID, alice.ID)
+	body := fmt.Sprintf((`{"description":"Solo","paidBy":%d,"amount":123,` +
+		`"splitType":"exact","participants":[{"userId":%d,"amount":123}]}`), alice.ID, alice.ID)
 	created := decode[expense.Expense](t, request(t, api, token, "POST", path+"/expenses", body, 201))
 	request(t, api, otherToken, "GET", fmt.Sprintf("/api/groups/%d/expenses/%d", other.ID, created.ID), "", 404)
 	request(t, api, token, "DELETE", fmt.Sprintf("%s/expenses/%d", path, created.ID), "", 204, created.Version)
 	var count int64
-	if err := api.db.Model(&expense.Share{}).Where("expense_id = ?", created.ID).Count(&count).Error; err != nil || count != 0 {
+	if err := api.db.Model(&expense.Share{}).Where("expense_id = ?", created.ID).Count(&count).Error; err != nil ||
+		count != 0 {
 		t.Fatal("expense shares were not deleted")
 	}
 	empty := decode[[]expense.Expense](t, request(t, api, token, "GET", path+"/expenses", "", 200))
@@ -414,13 +464,18 @@ func TestStaleExpenseMutations(t *testing.T) {
 	addMember(t, api, ownerToken, g.ID, creator.ID, 201)
 	path := fmt.Sprintf("/api/groups/%d/expenses", g.ID)
 	body := func(amount int) string {
-		return fmt.Sprintf(`{"description":"Dinner","paidBy":%d,"amount":%d,"splitType":"equal","participants":[{"userId":%d}]}`, creator.ID, amount, creator.ID)
+		return fmt.Sprintf((`{"description":"Dinner","paidBy":%d,"amount":%d,` +
+			`"splitType":"equal","participants":[{"userId":%d}]}`), creator.ID, amount, creator.ID)
 	}
 	created := decode[expense.Expense](t, request(t, api, creatorToken, "POST", path, body(100), 201))
 	detail := fmt.Sprintf("%s/%d", path, created.ID)
 	snapshot := decode[expense.Expense](t, request(t, api, ownerToken, "GET", detail, "", 200))
 	if created.Version != 1 || snapshot.Version != created.Version {
-		t.Fatalf("expected both editors to start at version 1: created=%d fetched=%d", created.Version, snapshot.Version)
+		t.Fatalf(
+			"expected both editors to start at version 1: created=%d fetched=%d",
+			created.Version,
+			snapshot.Version,
+		)
 	}
 	request(t, api, ownerToken, "PUT", detail, body(200), 400)
 	request(t, api, ownerToken, "DELETE", detail, "", 400, 0)
@@ -436,7 +491,8 @@ func TestStaleExpenseMutations(t *testing.T) {
 		}
 	}
 	latest := decode[expense.Expense](t, request(t, api, ownerToken, "GET", detail, "", 200))
-	if latest.Version != updated.Version || latest.Amount != 200 || len(latest.Shares) != 1 || latest.Shares[0].Amount != 200 {
+	if latest.Version != updated.Version || latest.Amount != 200 || len(latest.Shares) != 1 ||
+		latest.Shares[0].Amount != 200 {
 		t.Fatalf("stale request modified the expense or its shares: %+v", latest)
 	}
 	request(t, api, ownerToken, "DELETE", detail, "", 204, latest.Version)
@@ -450,10 +506,13 @@ func TestExpenseRollback(t *testing.T) {
 	g := fixtureGroup(t, api, token)
 	addMember(t, api, token, g.ID, bob.ID, 201)
 	// Force the second insert (shares) to fail after the expense row is inserted.
-	if err := api.db.Exec("ALTER TABLE expense_shares ADD CONSTRAINT test_share_failure CHECK (amount <> 51)").Error; err != nil {
+	if err := api.db.Exec(
+		"ALTER TABLE expense_shares ADD CONSTRAINT test_share_failure CHECK (amount <> 51)",
+	).Error; err != nil {
 		t.Fatal(err)
 	}
-	body := fmt.Sprintf(`{"description":"Meal","paidBy":%d,"amount":101,"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`, alice.ID, alice.ID, bob.ID)
+	body := fmt.Sprintf((`{"description":"Meal","paidBy":%d,"amount":101,` +
+		`"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`), alice.ID, alice.ID, bob.ID)
 	request(t, api, token, "POST", fmt.Sprintf("/api/groups/%d/expenses", g.ID), body, 500)
 	var count int64
 	if err := api.db.Model(&expense.Expense{}).Count(&count).Error; err != nil || count != 0 {

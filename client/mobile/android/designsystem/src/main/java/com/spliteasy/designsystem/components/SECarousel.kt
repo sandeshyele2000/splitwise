@@ -44,7 +44,9 @@ fun <T> SECarousel(
             modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
             userScrollEnabled = swipeEnabled,
             verticalAlignment = Alignment.Top,
-        ) { index -> items.getOrNull(index)?.let { itemContent(it) } }
+        ) { index ->
+            items.getOrNull(index)?.let { itemContent(it) }
+        }
         if (showPageCount && items.size > 1) {
             CarouselIndicators(page, items.size)
         }
@@ -69,12 +71,14 @@ private fun CarouselIndicators(page: Int, pageCount: Int) {
         repeat(visibleCount) { index ->
             val active = first + index == page
             Spacer(
-                Modifier
-                    .size(width = if (active) SESpacing.extraLarge else SESpacing.small, height = SESpacing.small)
+                Modifier.size(
+                        width = if (active) SESpacing.extraLarge else SESpacing.small,
+                        height = SESpacing.small,
+                    )
                     .background(
                         if (active) SETheme.colors.primary else SETheme.colors.outlineVariant,
                         CircleShape,
-                    ),
+                    )
             )
         }
     }
@@ -102,7 +106,10 @@ private fun CarouselActions(pager: PagerState, page: Int, lastPage: Int, onFinis
         val canAdvance = page < lastPage
         if (canAdvance || onFinish != null) {
             SEButton(
-                text = stringResource(if (canAdvance) R.string.se_carousel_next else R.string.se_carousel_done),
+                text =
+                    stringResource(
+                        if (canAdvance) R.string.se_carousel_next else R.string.se_carousel_done
+                    ),
                 onClick = {
                     if (canAdvance) scope.launch { pager.animateScrollToPage(page + 1) }
                     else onFinish?.invoke()

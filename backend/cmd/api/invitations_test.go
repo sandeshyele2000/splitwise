@@ -53,7 +53,8 @@ func TestFriendInvitationAndPrivateProfiles(t *testing.T) {
 	}
 	created := decode[struct {
 		ID uint `json:"id"`
-	}](t, request(t, api, a, "POST", "/api/groups", fmt.Sprintf(`{"name":"Friends","currency":"USD","friendIds":[%d]}`, friend.ID), 201))
+	}](t, request(t, api, a, "POST", "/api/groups",
+		fmt.Sprintf(`{"name":"Friends","currency":"USD","friendIds":[%d]}`, friend.ID), 201))
 	request(t, api, b, "GET", fmt.Sprintf("/api/groups/%d", created.ID), "", 200)
 	request(t, api, c, "GET", path, "", 403)
 	request(t, api, a, "DELETE", "/api/me/friend-invite", "", 204)
@@ -79,7 +80,8 @@ func TestGroupInvitationExpiryRevocationAndCapacity(t *testing.T) {
 	}
 	second := issueInvite(t, api, a, manage)
 	request(t, api, c, "POST", "/api/invites/accept", tokenBody(first), 410)
-	if err := api.db.Model(&invitation.Invitation{}).Where("group_id = ? AND revoked_at IS NULL", g.ID).Update("expires_at", time.Now().Add(-time.Minute)).Error; err != nil {
+	if err := api.db.Model(&invitation.Invitation{}).Where("group_id = ? AND revoked_at IS NULL",
+		g.ID).Update("expires_at", time.Now().Add(-time.Minute)).Error; err != nil {
 		t.Fatal(err)
 	}
 	request(t, api, c, "POST", "/api/invites/accept", tokenBody(second), 410)
@@ -89,9 +91,25 @@ func TestGroupInvitationExpiryRevocationAndCapacity(t *testing.T) {
 		addMember(t, api, a, g.ID, person.ID, 201)
 	}
 	request(t, api, c, "POST", "/api/invites/accept", tokenBody(third), 409)
-	request(t, api, b, "POST", "/api/invites/accept", tokenBody(third), 200) // Already joined still succeeds at capacity.
+	request(
+		t,
+		api,
+		b,
+		"POST",
+		"/api/invites/accept",
+		tokenBody(third),
+		200,
+	) // Already joined still succeeds at capacity.
 	request(t, api, c, "GET", fmt.Sprintf("/api/groups/%d", g.ID), "", 403)
-	request(t, api, a, "POST", fmt.Sprintf("/api/groups/%d/friends", g.ID), fmt.Sprintf(`{"userIds":[%d]}`, member.ID), 403)
+	request(
+		t,
+		api,
+		a,
+		"POST",
+		fmt.Sprintf("/api/groups/%d/friends", g.ID),
+		fmt.Sprintf(`{"userIds":[%d]}`, member.ID),
+		403,
+	)
 }
 func TestInvitationLandingAndAssetLinks(t *testing.T) {
 	api := testAPI(t)
@@ -102,7 +120,8 @@ func TestInvitationLandingAndAssetLinks(t *testing.T) {
 	if page.Code != 200 {
 		t.Fatal(page.Code)
 	}
-	if !strings.Contains(page.Body.String(), "Connect with Owner") || page.Header().Get("Referrer-Policy") != "no-referrer" {
+	if !strings.Contains(page.Body.String(), "Connect with Owner") ||
+		page.Header().Get("Referrer-Policy") != "no-referrer" {
 		t.Fatal("missing safe landing")
 	}
 	wrong := httptest.NewRecorder()
@@ -127,7 +146,8 @@ func TestInviteTokensAreRedactedFromRequestLogs(t *testing.T) {
 	handler := requestLog(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest("GET", "/invite/group/private-token?secret=value", nil))
-	if response.Code != 204 || strings.Contains(output.String(), "private-token") || strings.Contains(output.String(), "value") {
+	if response.Code != 204 || strings.Contains(output.String(), "private-token") ||
+		strings.Contains(output.String(), "value") {
 		t.Fatal("invite token leaked into access log")
 	}
 }

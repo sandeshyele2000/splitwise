@@ -36,7 +36,8 @@ class SEThemeOverrideTest {
         var dark by mutableStateOf(false)
         var style by mutableStateOf(SEButtonStyle.Primary)
         compose.setContent {
-            val colors = if (dark) darkColorScheme(secondary = Color(0xFFFFAADD))
+            val colors =
+                if (dark) darkColorScheme(secondary = Color(0xFFFFAADD))
                 else lightColorScheme(secondary = Color(0xFF178C72))
             SETheme(darkTheme = dark, colors = colors) {
                 SEButton("Contrast", {}, style = style, modifier = Modifier.testTag("button"))
@@ -44,12 +45,19 @@ class SEThemeOverrideTest {
         }
         for (isDark in listOf(false, true)) {
             for (variant in listOf(SEButtonStyle.Primary, SEButtonStyle.Danger)) {
-                compose.runOnIdle { dark = isDark; style = variant }
+                compose.runOnIdle {
+                    dark = isDark
+                    style = variant
+                }
                 val pixels = compose.onNodeWithTag("button").captureToImage().toPixelMap()
                 // Sample above the label: the center pixel may belong to dark text.
                 val face = pixels[pixels.width / 2, pixels.height / 8]
                 val edge = pixels[pixels.width / 2, pixels.height - 2]
-                assertTrue("$variant must have a darker edge (dark=$isDark): face=$face edge=$edge size=${pixels.width}x${pixels.height}", edge.luminance() < face.luminance())
+                assertTrue(
+                    "$variant must have a darker edge (dark=$isDark): " +
+                        "face=$face edge=$edge size=${pixels.width}x${pixels.height}",
+                    edge.luminance() < face.luminance(),
+                )
             }
         }
     }

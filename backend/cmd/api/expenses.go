@@ -34,7 +34,8 @@ func decodeExpense(res http.ResponseWriter, req *http.Request) (expenseRequest, 
 		return input, nil, false
 	}
 	input.Description = strings.TrimSpace(input.Description)
-	if input.Description == "" || utf8.RuneCountInString(input.Description) > 500 || input.PaidBy == 0 || uint64(input.PaidBy) > 1<<63-1 {
+	if input.Description == "" || utf8.RuneCountInString(input.Description) > 500 || input.PaidBy == 0 ||
+		uint64(input.PaidBy) > 1<<63-1 {
 		httputil.WriteError(res, http.StatusBadRequest, "Provide paidBy and a description of 1 to 500 characters")
 		return input, nil, false
 	}
@@ -57,7 +58,8 @@ func checkParticipants(tx *gorm.DB, groupID uint, paidBy uint, shares []expense.
 		values = append(values, id)
 	}
 	var count int64
-	if err := tx.Model(&group.GroupMember{}).Where("group_id = ? AND user_id IN ?", groupID, values).Count(&count).Error; err != nil {
+	if err := tx.Model(&group.GroupMember{}).Where("group_id = ? AND user_id IN ?", groupID, values).
+		Count(&count).Error; err != nil {
 		return err
 	}
 	if count != int64(len(ids)) {
@@ -101,7 +103,12 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 			err := tx.First(&receipt, "group_id = ? AND user_id = ? AND key = ?", g.ID, currentUser(req), key).Error
 			if err == nil {
 				if receipt.RequestHash != requestHash {
-					return nil, &apiError{status: http.StatusConflict, code: "idempotency_key_conflict", message: "This Idempotency-Key was already used with a different expense request"}
+					return nil, &apiError{
+						status: http.StatusConflict,
+						code:   "idempotency_key_conflict",
+						message: ("This Idempotency-Key was already used with a different expense " +
+							"request"),
+					}
 				}
 				return json.RawMessage(receipt.Response), nil
 			}
@@ -118,7 +125,16 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if input.Category == "" {
 			input.Category = expense.CategoryOther
 		}
-		record := expense.Expense{ExpenseDate: input.ExpenseDate, Category: input.Category, GroupID: g.ID, PaidBy: input.PaidBy, CreatedBy: currentUser(req), Description: input.Description, Amount: input.Amount, SplitType: input.SplitType}
+		record := expense.Expense{
+			ExpenseDate: input.ExpenseDate,
+			Category:    input.Category,
+			GroupID:     g.ID,
+			PaidBy:      input.PaidBy,
+			CreatedBy:   currentUser(req),
+			Description: input.Description,
+			Amount:      input.Amount,
+			SplitType:   input.SplitType,
+		}
 		if err := tx.Omit("Shares").Create(&record).Error; err != nil {
 			return nil, err
 		}
@@ -138,7 +154,13 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 			if err != nil {
 				return nil, err
 			}
-			receipt := expenseCreationReceipt{GroupID: g.ID, UserID: currentUser(req), Key: key, RequestHash: requestHash, Response: string(response)}
+			receipt := expenseCreationReceipt{
+				GroupID:     g.ID,
+				UserID:      currentUser(req),
+				Key:         key,
+				RequestHash: requestHash,
+				Response:    string(response),
+			}
 			if err := tx.Create(&receipt).Error; err != nil {
 				return nil, err
 			}
@@ -155,7 +177,13 @@ func (api *API) listExpensesHandler(res http.ResponseWriter, req *http.Request) 
 	}
 	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
 		records := make([]expense.Expense, 0)
-		err := tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).Where("group_id = ?", g.ID).Order("id DESC").Limit(limit).Offset(offset).Find(&records).Error
+		err := tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).
+			Where("group_id = ?", g.ID).
+			Order("id DESC").
+			Limit(limit).
+			Offset(offset).
+			Find(&records).
+			Error
 		return records, err
 	})
 }
@@ -166,12 +194,20 @@ func loadExpense(tx *gorm.DB, req *http.Request, g *group.Group) (*expense.Expen
 		return nil, problem(http.StatusBadRequest, "Invalid expense ID")
 	}
 	var record expense.Expense
-	err = tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).First(&record, "id = ? AND group_id = ?", id, g.ID).Error
+	err = tx.Preload("Shares", func(db *gorm.DB) *gorm.DB { return db.Order("user_id ASC") }).
+		First(&record, "id = ? AND group_id = ?", id, g.ID).
+		Error
 	return &record, err
 }
 
 func (api *API) getExpenseHandler(res http.ResponseWriter, req *http.Request) {
-	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) { return loadExpense(tx, req, g) })
+	api.groupAction(
+		res,
+		req,
+		http.StatusOK,
+		false,
+		func(tx *gorm.DB, g *group.Group) (any, error) { return loadExpense(tx, req, g) },
+	)
 }
 
 func canEditExpense(tx *gorm.DB, req *http.Request, g *group.Group, record *expense.Expense) error {

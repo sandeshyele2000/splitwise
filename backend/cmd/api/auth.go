@@ -29,7 +29,9 @@ func (api *API) authenticated(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		var session auth.Session
-		err := api.db.WithContext(req.Context()).First(&session, "token_hash = ? AND expires_at > ?", auth.TokenHash(parts[1]), time.Now()).Error
+		err := api.db.WithContext(req.Context()).
+			First(&session, "token_hash = ? AND expires_at > ?", auth.TokenHash(parts[1]), time.Now()).
+			Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			httputil.WriteError(res, http.StatusUnauthorized, "Session expired or invalid")
 			return
@@ -71,7 +73,10 @@ func (api *API) loginHandler(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 	var person user.User
-	err = api.db.WithContext(req.Context()).Where("lower(email) = ?", strings.ToLower(strings.TrimSpace(input.Email))).First(&person).Error
+	err = api.db.WithContext(req.Context()).
+		Where("lower(email) = ?", strings.ToLower(strings.TrimSpace(input.Email))).
+		First(&person).
+		Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		writeAPIError(res, err)
 		return
@@ -90,7 +95,11 @@ func (api *API) loginHandler(res http.ResponseWriter, req *http.Request) {
 		writeAPIError(res, err)
 		return
 	}
-	session := auth.Session{TokenHash: auth.TokenHash(token), UserID: person.ID, ExpiresAt: time.Now().Add(7 * 24 * time.Hour)}
+	session := auth.Session{
+		TokenHash: auth.TokenHash(token),
+		UserID:    person.ID,
+		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+	}
 	if err := api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
 		return tx.Create(&session).Error
 	}); err != nil {
@@ -107,7 +116,8 @@ func (api *API) loginHandler(res http.ResponseWriter, req *http.Request) {
 
 func (api *API) logoutHandler(res http.ResponseWriter, req *http.Request) {
 	token := strings.Fields(req.Header.Get("Authorization"))[1]
-	if err := api.db.WithContext(req.Context()).Delete(&auth.Session{}, "token_hash = ?", auth.TokenHash(token)).Error; err != nil {
+	if err := api.db.WithContext(req.Context()).Delete(&auth.Session{}, "token_hash = ?",
+		auth.TokenHash(token)).Error; err != nil {
 		writeAPIError(res, err)
 		return
 	}

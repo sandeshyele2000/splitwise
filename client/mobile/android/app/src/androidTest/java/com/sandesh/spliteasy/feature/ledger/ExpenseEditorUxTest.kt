@@ -26,7 +26,10 @@ class ExpenseEditorUxTest {
         compose.onNodeWithContentDescription("Description").performTextInput("Lunch")
         compose.onNodeWithContentDescription("Amount").performTextInput("10.01")
         compose.onNodeWithText("Selected participants · 2").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Review expense", ignoreCase = true).assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("Review expense", ignoreCase = true)
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithText("Save expense", ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(1001L, saved?.amount)
@@ -59,12 +62,18 @@ class ExpenseEditorUxTest {
         compose.setContent {
             SETheme {
                 ExpenseEditorScreen(
-                    state = ExpenseEditorState(
-                        group = GroupDTO(2, 1, "Trip", "USD", "2026-01-01T00:00:00Z"),
-                        members = listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
-                    ),
-                    editing = false, viewerId = 1, onBack = onBack,
-                    onGroup = {}, onLoadMore = {}, onReload = {}, onSave = onSave,
+                    state =
+                        ExpenseEditorState(
+                            group = GroupDTO(2, 1, "Trip", "USD", "2026-01-01T00:00:00Z"),
+                            members = listOf(LedgerMember(1, "Morgan"), LedgerMember(2, "Alex")),
+                        ),
+                    editing = false,
+                    viewerId = 1,
+                    onBack = onBack,
+                    onGroup = {},
+                    onLoadMore = {},
+                    onReload = {},
+                    onSave = onSave,
                 )
             }
         }

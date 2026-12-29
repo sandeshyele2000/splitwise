@@ -2,11 +2,15 @@ package com.sandesh.spliteasy.data.repository
 
 import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
-import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginRequest
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
-import com.sandesh.spliteasy.data.remote.dto.UserDTO
+import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
+import com.sandesh.spliteasy.data.remote.dto.UserDTO
+import java.time.Instant
+import java.time.format.DateTimeParseException
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -19,13 +23,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
-import java.time.Instant
-import java.time.format.DateTimeParseException
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
-class AuthRepository @Inject constructor(
+class AuthRepository
+@Inject
+constructor(
     private val authApi: AuthApi,
     private val sessionStore: SessionStore,
 ) {
@@ -41,7 +43,10 @@ class AuthRepository @Inject constructor(
         val links = current.savedInvites.toMutableMap()
         if (value == null) links.remove(scope) else links[scope] = value
         val updated = current.copy(savedInvites = links)
-        withContext(NonCancellable) { sessionStore.save(updated); _session.value = updated }
+        withContext(NonCancellable) {
+            sessionStore.save(updated)
+            _session.value = updated
+        }
     }
 
     suspend fun register(request: RegisterRequest): UserDTO = authApi.register(request)
@@ -76,19 +81,22 @@ class AuthRepository @Inject constructor(
         return cacheProfile(current.token, authApi.saveAvatar("Bearer ${current.token}", request))
     }
 
-    private suspend fun cacheProfile(token: String, profile: UserDTO): UserDTO = sessionChanges.withLock {
-        currentCoroutineContext().ensureActive()
-        val current = _session.value?.takeIf { it.token == token && it.user.id == profile.id }
-            ?: throw CancellationException("Session changed")
-        // A slow refresh must never replace a newer saved avatar.
-        val latest = if (profile.avatarVersion < current.user.avatarVersion) current.user else profile
-        withContext(NonCancellable) {
-            val updated = current.copy(user = latest)
-            sessionStore.save(updated)
-            _session.value = updated
+    private suspend fun cacheProfile(token: String, profile: UserDTO): UserDTO =
+        sessionChanges.withLock {
+            currentCoroutineContext().ensureActive()
+            val current =
+                _session.value?.takeIf { it.token == token && it.user.id == profile.id }
+                    ?: throw CancellationException("Session changed")
+            // A slow refresh must never replace a newer saved avatar.
+            val latest =
+                if (profile.avatarVersion < current.user.avatarVersion) current.user else profile
+            withContext(NonCancellable) {
+                val updated = current.copy(user = latest)
+                sessionStore.save(updated)
+                _session.value = updated
+            }
+            latest
         }
-        latest
-    }
 
     suspend fun logout() {
         val current = session.value ?: return
@@ -115,9 +123,10 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    private fun hasTimeRemaining(expiresAt: String): Boolean = try {
-        Instant.parse(expiresAt).isAfter(Instant.now())
-    } catch (_: DateTimeParseException) {
-        false
-    }
+    private fun hasTimeRemaining(expiresAt: String): Boolean =
+        try {
+            Instant.parse(expiresAt).isAfter(Instant.now())
+        } catch (_: DateTimeParseException) {
+            false
+        }
 }

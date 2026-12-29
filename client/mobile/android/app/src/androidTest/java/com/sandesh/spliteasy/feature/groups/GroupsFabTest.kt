@@ -23,11 +23,17 @@ class GroupsFabTest {
         compose.setContent {
             SETheme {
                 GroupsScreen(
-                    state = GroupsUiState(groups = listOf(
-                        GroupDTO(1, 1, "Trip", "INR", "2026-12-01T00:00:00Z"),
-                        GroupDTO(2, 1, "House", "USD", "2026-12-01T00:00:00Z"),
-                    )),
-                    onRefresh = {}, onLoadMore = {}, onDismissConfirmation = {},
+                    state =
+                        GroupsUiState(
+                            groups =
+                                listOf(
+                                    GroupDTO(1, 1, "Trip", "INR", "2026-12-01T00:00:00Z"),
+                                    GroupDTO(2, 1, "House", "USD", "2026-12-01T00:00:00Z"),
+                                )
+                        ),
+                    onRefresh = {},
+                    onLoadMore = {},
+                    onDismissConfirmation = {},
                 )
             }
         }
@@ -43,11 +49,18 @@ class GroupsFabTest {
         compose.setContent {
             SETheme {
                 GroupsScreen(
-                    state = GroupsUiState(groups = listOf(
-                        GroupDTO(1, 1, "Trip", "INR", "2026-12-01T00:00:00Z"),
-                        GroupDTO(2, 1, "House", "USD", "2026-12-01T00:00:00Z"),
-                    ), canLoadMore = true),
-                    onRefresh = {}, onLoadMore = {}, onDismissConfirmation = {},
+                    state =
+                        GroupsUiState(
+                            groups =
+                                listOf(
+                                    GroupDTO(1, 1, "Trip", "INR", "2026-12-01T00:00:00Z"),
+                                    GroupDTO(2, 1, "House", "USD", "2026-12-01T00:00:00Z"),
+                                ),
+                            canLoadMore = true,
+                        ),
+                    onRefresh = {},
+                    onLoadMore = {},
+                    onDismissConfirmation = {},
                 )
             }
         }
@@ -64,12 +77,17 @@ class GroupsFabTest {
             SETheme {
                 GroupsScreen(
                     state = GroupsUiState(),
-                    onRefresh = {}, onLoadMore = {}, onDismissConfirmation = {},
+                    onRefresh = {},
+                    onLoadMore = {},
+                    onDismissConfirmation = {},
                     floatingActionButton = {
-                        SEFab("Add", listOf(
-                            SEFabAction("Create group") { created++ },
-                            SEFabAction("Add expense") {},
-                        ))
+                        SEFab(
+                            "Add",
+                            listOf(
+                                SEFabAction("Create group") { created++ },
+                                SEFabAction("Add expense") {},
+                            ),
+                        )
                     },
                 )
             }

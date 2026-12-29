@@ -45,48 +45,101 @@ fun AccountScreen(
     },
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    SEScreen(title = stringResource(R.string.account_title), topBar = {}, modifier = modifier,
-        onRefresh = onRefresh, isRefreshing = isRefreshing, refreshEnabled = !isSigningOut) {
+    SEScreen(
+        title = stringResource(R.string.account_title),
+        topBar = {},
+        modifier = modifier,
+        onRefresh = onRefresh,
+        isRefreshing = isRefreshing,
+        refreshEnabled = !isSigningOut,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val heroHeight = minOf(maxWidth, maxHeight * SETheme.appearance.avatarProfileHeightFraction)
+            val heroHeight =
+                minOf(maxWidth, maxHeight * SETheme.appearance.avatarProfileHeightFraction)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                SEAvatarStage(user.avatar?.toConfig() ?: SEAvatarConfig(),
+                SEAvatarStage(
+                    user.avatar?.toConfig() ?: SEAvatarConfig(),
                     modifier = Modifier.fillMaxWidth().height(heroHeight),
                     onClick = onEditAvatar,
-                    enabled = !isSigningOut && !isRefreshing && !isLoadingProfile && user.avatar?.supported != false,
+                    enabled =
+                        !isSigningOut &&
+                            !isRefreshing &&
+                            !isLoadingProfile &&
+                            user.avatar?.supported != false,
                     avatar = avatar,
                     overlay = {
-                        SEIconButton(painterResource(R.drawable.ic_settings), stringResource(R.string.profile_settings),
-                            { settingsOpen = true }, modifier = Modifier.align(Alignment.TopEnd).padding(SESpacing.small),
-                            enabled = !isSigningOut, elevated = false, outlined = false,
-                            contentColor = SETheme.avatarColors.ink)
-                    })
-                Column(Modifier.fillMaxWidth().padding(SESpacing.screenPadding),
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap)) {
+                        SEIconButton(
+                            painterResource(R.drawable.ic_settings),
+                            stringResource(R.string.profile_settings),
+                            { settingsOpen = true },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(SESpacing.small),
+                            enabled = !isSigningOut,
+                            elevated = false,
+                            outlined = false,
+                            contentColor = SETheme.avatarColors.ink,
+                        )
+                    },
+                )
+                Column(
+                    Modifier.fillMaxWidth().padding(SESpacing.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
+                ) {
                     ProfileIdentity(user)
                     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-                        SEText(stringResource(R.string.email_label), style = SETheme.typography.labelLarge,
-                            color = SETheme.colors.onSurfaceVariant)
+                        SEText(
+                            stringResource(R.string.email_label),
+                            style = SETheme.typography.labelLarge,
+                            color = SETheme.colors.onSurfaceVariant,
+                        )
                         SEText(user.email, style = SETheme.typography.bodyMedium)
                     }
                     if (user.avatar?.supported == false) {
-                        SEText(stringResource(R.string.avatar_update_required), style = SETheme.typography.bodySmall)
+                        SEText(
+                            stringResource(R.string.avatar_update_required),
+                            style = SETheme.typography.bodySmall,
+                        )
                     }
                     if (profileRefreshFailed) {
-                        SEText(stringResource(R.string.profile_refresh_failed), color = SETheme.colors.onSurfaceVariant)
+                        SEText(
+                            stringResource(R.string.profile_refresh_failed),
+                            color = SETheme.colors.onSurfaceVariant,
+                        )
                     }
                     onViewFriends?.let { open ->
-                        SEButton(stringResource(R.string.friends_title), open, Modifier.fillMaxWidth(), style = SEButtonStyle.Secondary, elevated = false)
+                        SEButton(
+                            stringResource(R.string.friends_title),
+                            open,
+                            Modifier.fillMaxWidth(),
+                            style = SEButtonStyle.Secondary,
+                            elevated = false,
+                        )
                     }
                     if (onViewGroups != null || onViewActivity != null) {
-                        SEText(stringResource(R.string.profile_shortcuts), style = SETheme.typography.titleMedium)
+                        SEText(
+                            stringResource(R.string.profile_shortcuts),
+                            style = SETheme.typography.titleMedium,
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                            if (onViewGroups != null) SEButton(stringResource(R.string.groups_title), onViewGroups,
-                                Modifier.weight(1f), style = SEButtonStyle.Secondary, color = SEButtonColor.Secondary,
-                                elevated = false, enabled = !isSigningOut)
-                            if (onViewActivity != null) SEButton(stringResource(R.string.history_title), onViewActivity,
-                                Modifier.weight(1f), style = SEButtonStyle.Secondary, color = SEButtonColor.Secondary,
-                                elevated = false, enabled = !isSigningOut)
+                            if (onViewGroups != null)
+                                SEButton(
+                                    stringResource(R.string.groups_title),
+                                    onViewGroups,
+                                    Modifier.weight(1f),
+                                    style = SEButtonStyle.Secondary,
+                                    color = SEButtonColor.Secondary,
+                                    elevated = false,
+                                    enabled = !isSigningOut,
+                                )
+                            if (onViewActivity != null)
+                                SEButton(
+                                    stringResource(R.string.history_title),
+                                    onViewActivity,
+                                    Modifier.weight(1f),
+                                    style = SEButtonStyle.Secondary,
+                                    color = SEButtonColor.Secondary,
+                                    elevated = false,
+                                    enabled = !isSigningOut,
+                                )
                         }
                     }
                 }
@@ -95,8 +148,11 @@ fun AccountScreen(
     }
     if (settingsOpen) {
         SEBottomSheet(stringResource(R.string.profile_settings), { settingsOpen = false }) {
-            Column(Modifier.heightIn(max = SETheme.dimensions.profileSheetMaxHeight)
-                .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SESpacing.large)) {
+            Column(
+                Modifier.heightIn(max = SETheme.dimensions.profileSheetMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(SESpacing.large),
+            ) {
                 SEText(user.name, style = SETheme.typography.titleLarge)
                 SEText(user.email, style = SETheme.typography.bodyMedium)
                 AccountSignOut(isSigningOut, logoutFailed, onSignOut)
@@ -107,11 +163,12 @@ fun AccountScreen(
 
 @Composable
 private fun ProfileIdentity(user: UserDTO) {
-    val joinedAt = try {
-        Instant.parse(user.createdAt).toEpochMilli()
-    } catch (_: DateTimeParseException) {
-        null
-    }
+    val joinedAt =
+        try {
+            Instant.parse(user.createdAt).toEpochMilli()
+        } catch (_: DateTimeParseException) {
+            null
+        }
     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
         SEText(
             user.name,
@@ -119,12 +176,15 @@ private fun ProfileIdentity(user: UserDTO) {
             style = SETheme.typography.headlineMedium,
         )
         if (joinedAt != null) {
-            val monthAndYear = DateUtils.formatDateTime(
-                LocalContext.current,
-                joinedAt,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or
-                    DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_UTC,
-            )
+            val monthAndYear =
+                DateUtils.formatDateTime(
+                    LocalContext.current,
+                    joinedAt,
+                    DateUtils.FORMAT_SHOW_DATE or
+                        DateUtils.FORMAT_NO_MONTH_DAY or
+                        DateUtils.FORMAT_SHOW_YEAR or
+                        DateUtils.FORMAT_UTC,
+                )
             SEText(
                 stringResource(R.string.profile_member_since, monthAndYear),
                 style = SETheme.typography.bodyMedium,

@@ -42,7 +42,6 @@ import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SEIconButton
-import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.theme.SESpacing
@@ -86,141 +85,154 @@ private fun SignInContent(
             onSignIn()
         }
     }
-        BoxWithConstraints(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 440.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().imePadding(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier =
+                Modifier.widthIn(max = 440.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .padding(SESpacing.screenPadding),
-                verticalArrangement = Arrangement.spacedBy(
+            verticalArrangement =
+                Arrangement.spacedBy(
                     SESpacing.sectionGap,
                     Alignment.CenterVertically,
                 ),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                    SEText(
-                        stringResource(R.string.sign_in_title),
-                        style = SETheme.typography.headlineLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    SEText(
-                        stringResource(R.string.sign_in_description),
-                        style = SETheme.typography.bodyLarge,
-                        color = SETheme.colors.onSurfaceVariant,
-                    )
-                }
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+                SEText(
+                    stringResource(R.string.sign_in_title),
+                    style = SETheme.typography.headlineLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+                SEText(
+                    stringResource(R.string.sign_in_description),
+                    style = SETheme.typography.bodyLarge,
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+            }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
                         .background(SETheme.colors.secondaryContainer, SETheme.shapes.large)
                         .padding(SESpacing.large),
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
-                ) {
-                    SETextField(
-                        value = state.email,
-                        onValueChange = onEmailChange,
-                        labelText = stringResource(R.string.email_label),
-                        placeholder = { SEText(stringResource(R.string.email_placeholder)) },
-                        keyboardOptions = KeyboardOptions(
+                verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+            ) {
+                SETextField(
+                    value = state.email,
+                    onValueChange = onEmailChange,
+                    labelText = stringResource(R.string.email_label),
+                    placeholder = { SEText(stringResource(R.string.email_placeholder)) },
+                    keyboardOptions =
+                        KeyboardOptions(
                             keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Next,
                         ),
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                        ),
-                        isError = state.emailError,
-                        supportingText = if (state.emailError) {
+                    keyboardActions =
+                        KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                    isError = state.emailError,
+                    supportingText =
+                        if (state.emailError) {
                             { SEText(stringResource(R.string.email_error)) }
                         } else null,
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-                    val visibilityDescription = stringResource(
-                        if (passwordVisible) R.string.hide_password else R.string.show_password,
+                val visibilityDescription =
+                    stringResource(
+                        if (passwordVisible) R.string.hide_password else R.string.show_password
                     )
-                    SETextField(
-                        value = state.password,
-                        onValueChange = onPasswordChange,
-                        labelText = stringResource(R.string.password_label),
-                        visualTransformation = if (passwordVisible) VisualTransformation.None
-                            else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            SEIconButton(
-                                painter = painterResource(
+                SETextField(
+                    value = state.password,
+                    onValueChange = onPasswordChange,
+                    labelText = stringResource(R.string.password_label),
+                    visualTransformation =
+                        if (passwordVisible) VisualTransformation.None
+                        else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        SEIconButton(
+                            painter =
+                                painterResource(
                                     if (passwordVisible) R.drawable.ic_visibility_off
-                                    else R.drawable.ic_visibility,
+                                    else R.drawable.ic_visibility
                                 ),
-                                contentDescription = visibilityDescription,
-                                onClick = { passwordVisible = !passwordVisible },
-                                enabled = enabled,
-                                elevated = false,
-                                outlined = false,
-                                size = 36.dp,
-                                iconSize = 20.dp,
-                            )
-                        },
-                        keyboardOptions = KeyboardOptions(
+                            contentDescription = visibilityDescription,
+                            onClick = { passwordVisible = !passwordVisible },
+                            enabled = enabled,
+                            elevated = false,
+                            outlined = false,
+                            size = 36.dp,
+                            iconSize = 20.dp,
+                        )
+                    },
+                    keyboardOptions =
+                        KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
-                        isError = state.passwordError,
-                        supportingText = if (state.passwordError) {
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    isError = state.passwordError,
+                    supportingText =
+                        if (state.passwordError) {
                             { SEText(stringResource(R.string.password_error)) }
                         } else null,
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-                    if (state.hasError) {
-                        SEText(
-                            stringResource(R.string.sign_in_failed),
-                            color = SETheme.colors.onErrorContainer,
-                            style = SETheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth()
+                if (state.hasError) {
+                    SEText(
+                        stringResource(R.string.sign_in_failed),
+                        color = SETheme.colors.onErrorContainer,
+                        style = SETheme.typography.bodyMedium,
+                        modifier =
+                            Modifier.fillMaxWidth()
                                 .background(SETheme.colors.errorContainer, SETheme.shapes.small)
                                 .padding(SESpacing.medium)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-
-                    SEButton(
-                        text = stringResource(if (state.isLoading) R.string.signing_in else R.string.sign_in),
-                        color = SEButtonColor.Primary,
-                        onClick = submit,
-                        loading = state.isLoading,
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
-                if (onRegister != null) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall),
-                    ) {
-                        SEText(
-                            stringResource(R.string.sign_in_new_account),
-                            color = SETheme.colors.onSurfaceVariant,
-                            style = SETheme.typography.bodyMedium,
-                        )
-                        SEButton(
-                            stringResource(R.string.register_title),
-                            onRegister,
-                            enabled = enabled,
-                            style = SEButtonStyle.Text,
-                            color = SEButtonColor.Secondary,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                SEButton(
+                    text =
+                        stringResource(
+                            if (state.isLoading) R.string.signing_in else R.string.sign_in
+                        ),
+                    color = SEButtonColor.Primary,
+                    onClick = submit,
+                    loading = state.isLoading,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
+            if (onRegister != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall),
+                ) {
+                    SEText(
+                        stringResource(R.string.sign_in_new_account),
+                        color = SETheme.colors.onSurfaceVariant,
+                        style = SETheme.typography.bodyMedium,
+                    )
+                    SEButton(
+                        stringResource(R.string.register_title),
+                        onRegister,
+                        enabled = enabled,
+                        style = SEButtonStyle.Text,
+                        color = SEButtonColor.Secondary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
     }
 }
 

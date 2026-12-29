@@ -11,25 +11,28 @@ internal class SessionInterceptor(
     private val currentToken: () -> String?,
     private val invalidateSession: suspend (token: String, notify: Boolean) -> Unit,
 ) : Interceptor {
-    private val publicAuthUrls = setOf(apiBaseUrl.resolve("api/auth/login"), apiBaseUrl.resolve("api/auth/register"))
+    private val publicAuthUrls =
+        setOf(apiBaseUrl.resolve("api/auth/login"), apiBaseUrl.resolve("api/auth/register"))
     private val logoutUrl = apiBaseUrl.resolve("api/auth/logout")
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!isApiOrigin(request.url) || request.url in publicAuthUrls) return chain.proceed(request)
+        if (!isApiOrigin(request.url) || request.url in publicAuthUrls)
+            return chain.proceed(request)
         val token = currentToken() ?: return chain.proceed(request)
 
         val bearer = "Bearer $token"
-        val authenticated = if (request.header("Authorization") == null) {
-            request.newBuilder().header("Authorization", bearer).build()
-        } else {
-            request
-        }
+        val authenticated =
+            if (request.header("Authorization") == null) {
+                request.newBuilder().header("Authorization", bearer).build()
+            } else {
+                request
+            }
         val response = chain.proceed(authenticated)
         if (
             response.code == 401 &&
-            isApiOrigin(response.request.url) &&
-            response.request.header("Authorization") == bearer
+                isApiOrigin(response.request.url) &&
+                response.request.header("Authorization") == bearer
         ) {
             try {
                 runBlocking { invalidateSession(token, request.url != logoutUrl) }
@@ -42,5 +45,7 @@ internal class SessionInterceptor(
     }
 
     private fun isApiOrigin(url: HttpUrl): Boolean =
-        url.scheme == apiBaseUrl.scheme && url.host == apiBaseUrl.host && url.port == apiBaseUrl.port
+        url.scheme == apiBaseUrl.scheme &&
+            url.host == apiBaseUrl.host &&
+            url.port == apiBaseUrl.port
 }

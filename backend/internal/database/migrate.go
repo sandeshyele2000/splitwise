@@ -17,7 +17,9 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(832947102)").Error; err != nil {
 			return err
 		}
-		if err := tx.Exec("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)").Error; err != nil {
+		if err := tx.Exec(("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT " +
+			"PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT " +
+			"CURRENT_TIMESTAMP)")).Error; err != nil {
 			return err
 		}
 		entries, err := migrations.ReadDir("migrations")

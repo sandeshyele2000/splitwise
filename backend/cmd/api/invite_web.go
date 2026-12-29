@@ -26,7 +26,25 @@ func (api *API) inviteWork(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-var invitePage = template.Must(template.New("invite").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SplitEasy invitation</title><body><main><h1>{{.Title}}</h1><p>{{.Message}}</p><p>If SplitEasy is installed, reopen the original invitation with supported links enabled, or paste this page’s address into Join from invite in the app.</p><p>Otherwise, install the SplitEasy build provided by the sender, then reopen the invitation. Installation does not accept the invitation automatically.</p><p>Sign in and confirm before joining. Opening this page does not accept the invitation.</p></main></body></html>`))
+var invitePage = template.Must(template.New("invite").Parse(`
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplitEasy invitation</title>
+<body>
+<main>
+<h1>{{.Title}}</h1>
+<p>{{.Message}}</p>
+<p>If SplitEasy is installed, reopen the original invitation with supported links enabled, or paste
+        this page’s address into Join from invite in the app.</p>
+<p>Otherwise, install the SplitEasy build provided by the sender, then reopen the invitation.
+        Installation does not accept the invitation automatically.</p>
+<p>Sign in and confirm before joining. Opening this page does not accept the invitation.</p>
+</main>
+</body>
+</html>
+`))
 
 func (api *API) inviteLanding(res http.ResponseWriter, req *http.Request) {
 	preview, err := api.invitePreview(req, req.PathValue("token"))
@@ -43,7 +61,8 @@ func (api *API) inviteLanding(res http.ResponseWriter, req *http.Request) {
 		message = "This invitation expires on " + preview.ExpiresAt.UTC().Format("2 January 2006") + "."
 	}
 	res.Header().Set("Content-Type", "text/html; charset=utf-8")
-	res.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	res.Header().Set("Content-Security-Policy", ("default-src 'none'; frame-ancestors 'none'; base-uri 'none'; " +
+		"form-action 'none'"))
 	res.WriteHeader(status)
 	_ = invitePage.Execute(res, struct{ Title, Message string }{title, message})
 }
@@ -51,7 +70,10 @@ func (api *API) inviteLanding(res http.ResponseWriter, req *http.Request) {
 var certificateFingerprint = regexp.MustCompile(`^[0-9A-F]{2}(:[0-9A-F]{2}){31}$`)
 
 func (api *API) assetLinks(res http.ResponseWriter, req *http.Request) {
-	fingerprints := strings.FieldsFunc(strings.ToUpper(os.Getenv("ANDROID_APP_SHA256")), func(r rune) bool { return r == ',' || r == ' ' || r == '\n' })
+	fingerprints := strings.FieldsFunc(
+		strings.ToUpper(os.Getenv("ANDROID_APP_SHA256")),
+		func(r rune) bool { return r == ',' || r == ' ' || r == '\n' },
+	)
 	if len(fingerprints) == 0 {
 		httputil.WriteError(res, 503, "Android link verification is not configured")
 		return
@@ -62,5 +84,18 @@ func (api *API) assetLinks(res http.ResponseWriter, req *http.Request) {
 			return
 		}
 	}
-	httputil.WriteJSON(res, 200, []any{map[string]any{"relation": []string{"delegate_permission/common.handle_all_urls"}, "target": map[string]any{"namespace": "android_app", "package_name": "com.sandesh.spliteasy", "sha256_cert_fingerprints": fingerprints}}})
+	httputil.WriteJSON(
+		res,
+		200,
+		[]any{
+			map[string]any{
+				"relation": []string{"delegate_permission/common.handle_all_urls"},
+				"target": map[string]any{
+					"namespace":                "android_app",
+					"package_name":             "com.sandesh.spliteasy",
+					"sha256_cert_fingerprints": fingerprints,
+				},
+			},
+		},
+	)
 }

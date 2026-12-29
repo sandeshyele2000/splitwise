@@ -33,7 +33,8 @@ func keyedExpenseRequest(api *API, token, path, body, key string) *httptest.Resp
 }
 
 func TestExpenseIdempotencyKeyValidation(t *testing.T) {
-	for _, values := range [][]string{{""}, {"a", "b"}, {"a,b"}, {" key"}, {"key "}, {"é"}, {strings.Repeat("a", 129)}} {
+	for _, values := range [][]string{{""}, {"a", "b"}, {"a,b"}, {" key"}, {"key "}, {"é"},
+		{strings.Repeat("a", 129)}} {
 		req := httptest.NewRequest("POST", "/", nil)
 		for _, value := range values {
 			req.Header.Add("Idempotency-Key", value)
@@ -61,7 +62,8 @@ func TestExpenseCreationIdempotency(t *testing.T) {
 	g := fixtureGroup(t, api, token)
 	addMember(t, api, token, g.ID, member.ID, 201)
 	path := fmt.Sprintf("/api/groups/%d/expenses", g.ID)
-	body := fmt.Sprintf(`{"description":"Dinner","paidBy":%d,"amount":101,"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`, owner.ID, owner.ID, member.ID)
+	body := fmt.Sprintf((`{"description":"Dinner","paidBy":%d,"amount":101,` +
+		`"splitType":"equal","participants":[{"userId":%d},{"userId":%d}]}`), owner.ID, owner.ID, member.ID)
 	first := keyedExpenseRequest(api, token, path, body, "mobile-1")
 	assertResponse(t, first, 201)
 	created := decode[expense.Expense](t, first)
@@ -78,7 +80,10 @@ func TestExpenseCreationIdempotency(t *testing.T) {
 	assertResponse(t, keyedExpenseRequest(api, outsiderToken, path, body, "mobile-1"), 403)
 	// Replays are original creation receipts, even after a later update/deletion.
 	detail := fmt.Sprintf("%s/%d", path, created.ID)
-	updated := decode[expense.Expense](t, request(t, api, token, "PUT", detail, strings.Replace(body, "101", "102", 1), 200, created.Version))
+	updated := decode[expense.Expense](
+		t,
+		request(t, api, token, "PUT", detail, strings.Replace(body, "101", "102", 1), 200, created.Version),
+	)
 	assertResponse(t, keyedExpenseRequest(api, token, path, body, "mobile-1"), 201)
 	request(t, api, token, "DELETE", detail, "", 204, updated.Version)
 	replay = keyedExpenseRequest(api, token, path, body, "mobile-1")
@@ -110,9 +115,11 @@ func TestExpenseIdempotencyRollback(t *testing.T) {
 	person, token := fixtureUser(t, api, "Owner")
 	g := fixtureGroup(t, api, token)
 	path := fmt.Sprintf("/api/groups/%d/expenses", g.ID)
-	body := fmt.Sprintf(`{"description":"Solo","paidBy":%d,"amount":100,"splitType":"equal","participants":[{"userId":%d}]}`, person.ID, person.ID)
+	body := fmt.Sprintf((`{"description":"Solo","paidBy":%d,"amount":100,` +
+		`"splitType":"equal","participants":[{"userId":%d}]}`), person.ID, person.ID)
 	// Failing the final receipt write must roll back expense, shares and ledger.
-	if err := api.db.Exec("ALTER TABLE expense_creation_receipts ADD CONSTRAINT test_receipt_failure CHECK (key <> 'retry')").Error; err != nil {
+	if err := api.db.Exec(("ALTER TABLE expense_creation_receipts ADD CONSTRAINT " +
+		"test_receipt_failure CHECK (key <> 'retry')")).Error; err != nil {
 		t.Fatal(err)
 	}
 	assertResponse(t, keyedExpenseRequest(api, token, path, body, "retry"), 500)
@@ -122,7 +129,9 @@ func TestExpenseIdempotencyRollback(t *testing.T) {
 			t.Fatalf("%s did not roll back: count=%d error=%v", table, count, err)
 		}
 	}
-	if err := api.db.Exec("ALTER TABLE expense_creation_receipts DROP CONSTRAINT test_receipt_failure").Error; err != nil {
+	if err := api.db.Exec(
+		"ALTER TABLE expense_creation_receipts DROP CONSTRAINT test_receipt_failure",
+	).Error; err != nil {
 		t.Fatal(err)
 	}
 	assertResponse(t, keyedExpenseRequest(api, token, path, body, "retry"), 201)
@@ -153,7 +162,10 @@ func TestConcurrentExpenseIdempotency(t *testing.T) {
 	config.RuntimeParams["search_path"] = schema
 	pool := stdlib.OpenDB(*config)
 	t.Cleanup(func() { pool.Close() })
-	db, err := gorm.Open(postgres.New(postgres.Config{Conn: pool}), &gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(
+		postgres.New(postgres.Config{Conn: pool}),
+		&gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +176,8 @@ func TestConcurrentExpenseIdempotency(t *testing.T) {
 	person, token := fixtureUser(t, api, "Owner")
 	g := fixtureGroup(t, api, token)
 	path := fmt.Sprintf("/api/groups/%d/expenses", g.ID)
-	body := fmt.Sprintf(`{"description":"Dinner","paidBy":%d,"amount":100,"splitType":"equal","participants":[{"userId":%d}]}`, person.ID, person.ID)
+	body := fmt.Sprintf((`{"description":"Dinner","paidBy":%d,"amount":100,` +
+		`"splitType":"equal","participants":[{"userId":%d}]}`), person.ID, person.ID)
 	const attempts = 8
 	responses := make([]*httptest.ResponseRecorder, attempts)
 	var wg sync.WaitGroup

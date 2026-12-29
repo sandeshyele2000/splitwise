@@ -36,7 +36,11 @@ import com.spliteasy.designsystem.theme.SEDimensions
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
-enum class SETooltipPlacement { Auto, Above, Below }
+enum class SETooltipPlacement {
+    Auto,
+    Above,
+    Below,
+}
 
 /** The popup points to its parent layout. Use [SEFTUJ] to anchor it to arbitrary content. */
 @Composable
@@ -61,14 +65,16 @@ fun <T> SETooltip(
     val density = LocalDensity.current
     val margin = with(density) { SESpacing.screenPadding.roundToPx() }
     var pointer by remember { mutableStateOf<TooltipPointer?>(null) }
-    val position = remember(placement, margin) {
-        TooltipPositionProvider(placement, margin) { pointer = it }
-    }
+    val position =
+        remember(placement, margin) {
+            TooltipPositionProvider(placement, margin) { pointer = it }
+        }
 
     Popup(
         popupPositionProvider = position,
         onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true, dismissOnClickOutside = dismissOnOutsideClick),
+        properties =
+            PopupProperties(focusable = true, dismissOnClickOutside = dismissOnOutsideClick),
     ) {
         TooltipSurface(
             modifier.widthIn(max = maxWidth).heightIn(max = maxHeight),
@@ -116,8 +122,10 @@ private fun TooltipSurface(
                 }
             }
             .padding(vertical = arrow)
-            .padding(SESpacing.large),
-    ) { content() }
+            .padding(SESpacing.large)
+    ) {
+        content()
+    }
 }
 
 private fun CacheDrawScope.tooltipOutline(
@@ -127,11 +135,12 @@ private fun CacheDrawScope.tooltipOutline(
     cornerInset: Float,
 ): Path {
     val arrowHeight = arrow.coerceAtMost(size.height / 2f)
-    val body = Path().apply {
-        val bodySize = Size(size.width, size.height - arrowHeight * 2f)
-        addOutline(shape.createOutline(bodySize, layoutDirection, this@tooltipOutline))
-        translate(Offset(0f, arrowHeight))
-    }
+    val body =
+        Path().apply {
+            val bodySize = Size(size.width, size.height - arrowHeight * 2f)
+            addOutline(shape.createOutline(bodySize, layoutDirection, this@tooltipOutline))
+            translate(Offset(0f, arrowHeight))
+        }
     if (pointer == null || arrowHeight == 0f) return body
 
     val half = arrow.coerceAtMost(size.width / 2f)
@@ -141,14 +150,15 @@ private fun CacheDrawScope.tooltipOutline(
     // Overlap the body before taking the union so the pointer's base has no border.
     val base = if (pointer.above) size.height - arrowHeight * 2f else arrowHeight * 2f
     val edge = if (pointer.above) size.height - arrowHeight else arrowHeight
-    val triangle = Path().apply {
-        moveTo(center, tip)
-        lineTo(center - half, edge)
-        lineTo(center - half, base)
-        lineTo(center + half, base)
-        lineTo(center + half, edge)
-        close()
-    }
+    val triangle =
+        Path().apply {
+            moveTo(center, tip)
+            lineTo(center - half, edge)
+            lineTo(center - half, base)
+            lineTo(center + half, base)
+            lineTo(center + half, edge)
+            close()
+        }
     return Path.combine(PathOperation.Union, body, triangle)
 }
 
@@ -168,15 +178,19 @@ internal class TooltipPositionProvider(
         val aboveSpace = anchorBounds.top - margin
         val belowSpace = windowSize.height - anchorBounds.bottom - margin
         val height = popupContentSize.height
-        val above = when (placement) {
-            SETooltipPlacement.Above -> aboveSpace >= height || aboveSpace >= belowSpace
-            SETooltipPlacement.Below -> belowSpace < height && aboveSpace > belowSpace
-            SETooltipPlacement.Auto -> belowSpace < height && aboveSpace > belowSpace
-        }
+        val above =
+            when (placement) {
+                SETooltipPlacement.Above -> aboveSpace >= height || aboveSpace >= belowSpace
+                SETooltipPlacement.Below -> belowSpace < height && aboveSpace > belowSpace
+                SETooltipPlacement.Auto -> belowSpace < height && aboveSpace > belowSpace
+            }
         val width = popupContentSize.width
         val minX = margin.coerceAtMost(((windowSize.width - width) / 2).coerceAtLeast(0))
-        val x = (anchorBounds.center.x - width / 2)
-            .coerceIn(minX, (windowSize.width - width - minX).coerceAtLeast(minX))
+        val x =
+            (anchorBounds.center.x - width / 2).coerceIn(
+                minX,
+                (windowSize.width - width - minX).coerceAtLeast(minX),
+            )
         val minY = margin.coerceAtMost(((windowSize.height - height) / 2).coerceAtLeast(0))
         val idealY = if (above) anchorBounds.top - height else anchorBounds.bottom
         val y = idealY.coerceIn(minY, (windowSize.height - height - minY).coerceAtLeast(minY))

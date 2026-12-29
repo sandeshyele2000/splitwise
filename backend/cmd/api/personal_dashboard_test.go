@@ -19,7 +19,9 @@ func TestPersonalAnalyticsUsesAllocatedSharesAndCurrentMembership(t *testing.T) 
 		t.Fatalf("unexpected currencies: %+v", result)
 	}
 	c := result.Currencies[0]
-	if c.TotalSpent != "250" || c.PeriodSpent != "200" || c.Owed != "250" || c.Receivable != "0" || len(c.SpendingByDay) != 1 || c.SpendingByDay[0].Amount != "200" {
+	if c.TotalSpent != "250" || c.PeriodSpent != "200" || c.Owed != "250" || c.Receivable != "0" ||
+		len(c.SpendingByDay) != 1 ||
+		c.SpendingByDay[0].Amount != "200" {
 		t.Fatalf("incorrect personal metrics: %+v", c)
 	}
 	outsider := decode[personalAnalytics](t, request(t, f.api, f.outsiderToken, "GET", url, "", 200))
@@ -41,12 +43,44 @@ func TestMilestonesRetryDeletionAndUndo(t *testing.T) {
 	if get().XP != 0 {
 		t.Fatal("new account has XP")
 	}
-	e := decode[expense.Expense](t, rawAPIRequest(t, f.api, f.ownerToken, "POST", f.path+"/expenses", f.body(400, "2026-12-10", "food"), 201, map[string]string{"Idempotency-Key": "milestone-test"}))
-	rawAPIRequest(t, f.api, f.ownerToken, "POST", f.path+"/expenses", f.body(400, "2026-12-10", "food"), 201, map[string]string{"Idempotency-Key": "milestone-test"})
+	e := decode[expense.Expense](
+		t,
+		rawAPIRequest(
+			t,
+			f.api,
+			f.ownerToken,
+			"POST",
+			f.path+"/expenses",
+			f.body(400, "2026-12-10", "food"),
+			201,
+			map[string]string{"Idempotency-Key": "milestone-test"},
+		),
+	)
+	rawAPIRequest(
+		t,
+		f.api,
+		f.ownerToken,
+		"POST",
+		f.path+"/expenses",
+		f.body(400, "2026-12-10", "food"),
+		201,
+		map[string]string{"Idempotency-Key": "milestone-test"},
+	)
 	if get().XP != 20 {
 		t.Fatal("first expense or retry award incorrect")
 	}
-	settlement := decode[expense.Settlement](t, request(t, f.api, f.ownerToken, "POST", f.path+"/settlements", fmt.Sprintf(`{"fromUserId":%d,"toUserId":%d,"amount":200}`, f.memberID, f.ownerID), 201))
+	settlement := decode[expense.Settlement](
+		t,
+		request(
+			t,
+			f.api,
+			f.ownerToken,
+			"POST",
+			f.path+"/settlements",
+			fmt.Sprintf(`{"fromUserId":%d,"toUserId":%d,"amount":200}`, f.memberID, f.ownerID),
+			201,
+		),
+	)
 	if summary := get(); summary.XP != 50 || summary.Level != 3 || summary.NextLevelXP != nil {
 		t.Fatalf("milestones incorrect: %+v", summary)
 	}
@@ -54,12 +88,30 @@ func TestMilestonesRetryDeletionAndUndo(t *testing.T) {
 	if get().XP != 20 {
 		t.Fatal("undo did not revoke settlement milestone")
 	}
-	rawAPIRequest(t, f.api, f.ownerToken, "DELETE", fmt.Sprintf("%s/expenses/%d", f.path, e.ID), "", 204, map[string]string{"Expense-Version": fmt.Sprint(e.Version)})
+	rawAPIRequest(
+		t,
+		f.api,
+		f.ownerToken,
+		"DELETE",
+		fmt.Sprintf("%s/expenses/%d", f.path, e.ID),
+		"",
+		204,
+		map[string]string{"Expense-Version": fmt.Sprint(e.Version)},
+	)
 	if get().XP != 0 {
 		t.Fatal("deletion did not revoke expense milestone")
 	}
 	// Replaying an old creation receipt must not resurrect a deleted source's XP.
-	rawAPIRequest(t, f.api, f.ownerToken, "POST", f.path+"/expenses", f.body(400, "2026-12-10", "food"), 201, map[string]string{"Idempotency-Key": "milestone-test"})
+	rawAPIRequest(
+		t,
+		f.api,
+		f.ownerToken,
+		"POST",
+		f.path+"/expenses",
+		f.body(400, "2026-12-10", "food"),
+		201,
+		map[string]string{"Idempotency-Key": "milestone-test"},
+	)
 	if get().XP != 0 {
 		t.Fatal("receipt replay resurrected XP")
 	}
@@ -68,11 +120,19 @@ func TestMilestonesRetryDeletionAndUndo(t *testing.T) {
 func TestPersonalAnalyticsKeepsCurrenciesSeparate(t *testing.T) {
 	f := newReportFixture(t)
 	f.create(t, 400, "2026-12-10", "food")
-	other := decode[group.Group](t, request(t, f.api, f.ownerToken, "POST", "/api/groups", `{"name":"USD trip","currency":"USD"}`, 201))
+	other := decode[group.Group](
+		t,
+		request(t, f.api, f.ownerToken, "POST", "/api/groups", `{"name":"USD trip","currency":"USD"}`, 201),
+	)
 	addMember(t, f.api, f.ownerToken, other.ID, f.memberID, 201)
 	path := fmt.Sprintf("/api/groups/%d/expenses", other.ID)
-	request(t, f.api, f.memberToken, "POST", path, fmt.Sprintf(`{"description":"Taxi","paidBy":%d,"amount":800,"splitType":"equal","participants":[{"userId":%d},{"userId":%d}],"expenseDate":"2026-12-11","category":"transport"}`, f.memberID, f.ownerID, f.memberID), 201)
-	result := decode[personalAnalytics](t, request(t, f.api, f.memberToken, "GET", "/api/me/analytics?from=2026-12-01&to=2027-01-01", "", 200))
+	request(t, f.api, f.memberToken, "POST", path, fmt.Sprintf((`{"description":"Taxi","paidBy":%d,"amount":800,`+
+		`"splitType":"equal","participants":[{"userId":%d},{"userId":%d}],`+
+		`"expenseDate":"2026-12-11","category":"transport"}`), f.memberID, f.ownerID, f.memberID), 201)
+	result := decode[personalAnalytics](
+		t,
+		request(t, f.api, f.memberToken, "GET", "/api/me/analytics?from=2026-12-01&to=2027-01-01", "", 200),
+	)
 	if len(result.Currencies) != 2 {
 		t.Fatalf("missing currencies: %+v", result)
 	}

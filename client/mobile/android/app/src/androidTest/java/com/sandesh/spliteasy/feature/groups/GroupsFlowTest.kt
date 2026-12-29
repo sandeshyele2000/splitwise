@@ -132,7 +132,8 @@ class GroupsFlowTest {
         }
         assertFalse(vm.uiState.value.createRequested)
         assertTrue(api.creates.isEmpty())
-        val restored = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        val restored =
+            createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
         assertFalse(restored.uiState.value.createRequested)
     }
 
@@ -144,12 +145,14 @@ class GroupsFlowTest {
             vm.onNameChange("Flat")
             vm.onCurrencyChange(GroupCurrency.CAD)
         }
-        val draft = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        val draft =
+            createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
         assertEquals("Flat", draft.uiState.value.name)
         assertEquals(GroupCurrency.CAD, draft.uiState.value.currency)
         compose.runOnIdle { vm.createGroup() }
         compose.waitUntil { vm.uiState.value.createdGroup != null }
-        val restored = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        val restored =
+            createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
         compose.runOnIdle { restored.createGroup() }
         assertEquals(vm.uiState.value.createdGroup, restored.uiState.value.createdGroup)
         assertEquals(1, api.creates.size)
@@ -250,10 +253,13 @@ class GroupsFlowTest {
                         onDismissConfirmation = {},
                         modifier = Modifier.padding(padding),
                         floatingActionButton = {
-                            SEFab("Add", listOf(
-                                SEFabAction("Create group") { creates++ },
-                                SEFabAction("Add expense") {},
-                            ))
+                            SEFab(
+                                "Add",
+                                listOf(
+                                    SEFabAction("Create group") { creates++ },
+                                    SEFabAction("Add expense") {},
+                                ),
+                            )
                         },
                     )
                 }
@@ -278,26 +284,39 @@ class GroupsFlowTest {
             SETheme {
                 SEScaffold { padding ->
                     CreateGroupScreen(
-                        state, vm::onNameChange, vm::onCurrencyChange, vm::createGroup,
-                        { cancels++ }, Modifier.padding(padding),
+                        state,
+                        vm::onNameChange,
+                        vm::onCurrencyChange,
+                        vm::createGroup,
+                        { cancels++ },
+                        Modifier.padding(padding),
                     )
                 }
             }
         }
-        compose.onNode(hasText("Create group", ignoreCase = true) and hasClickAction()).performScrollTo().performClick()
+        compose
+            .onNode(hasText("Create group", ignoreCase = true) and hasClickAction())
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("Enter a group name of 1–100 characters.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Group name").performTextInput("Mountain trip")
         compose.onNodeWithContentDescription("Currency").performScrollTo().performClick()
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
             .performScrollToNode(hasText("EUR"))
         compose.onNodeWithText("EUR").performClick()
-        compose.onNode(hasText("Create group", ignoreCase = true) and hasClickAction()).performScrollTo().performClick()
+        compose
+            .onNode(hasText("Create group", ignoreCase = true) and hasClickAction())
+            .performScrollTo()
+            .performClick()
         compose.waitUntil { vm.uiState.value.createdGroup != null }
         assertEquals(CreateGroupRequest("Mountain trip", "EUR"), api.creates.single())
         assertEquals(0, cancels)
     }
 
-    private fun createViewModel(saved: SavedStateHandle = SavedStateHandle()): CreateGroupViewModel {
+    private fun createViewModel(
+        saved: SavedStateHandle = SavedStateHandle()
+    ): CreateGroupViewModel {
         lateinit var vm: CreateGroupViewModel
         compose.runOnIdle { vm = own(CreateGroupViewModel(repository, saved)) }
         return vm
@@ -316,6 +335,7 @@ class GroupsFlowTest {
 
     private class FakeGroupsApi : GroupsApi {
         override suspend fun friends(limit: Int, offset: Int): List<PublicProfileDTO> = emptyList()
+
         val creates = mutableListOf<CreateGroupRequest>()
         val offsets = mutableListOf<Int>()
         var create: suspend (CreateGroupRequest) -> GroupDTO = {
@@ -323,14 +343,17 @@ class GroupsFlowTest {
         }
         var page: suspend (Int, Int) -> List<GroupDTO> = { _, _ -> emptyList() }
         var byId: suspend (Long) -> GroupDTO = { error("No group fixture for $it") }
+
         override suspend fun createGroup(request: CreateGroupRequest): GroupDTO {
             creates += request
             return create(request)
         }
+
         override suspend fun getGroups(limit: Int, offset: Int): List<GroupDTO> {
             offsets += offset
             return page(limit, offset)
         }
+
         override suspend fun getGroup(id: Long): GroupDTO = byId(id)
     }
 }

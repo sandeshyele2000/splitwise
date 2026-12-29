@@ -2,7 +2,6 @@ package com.sandesh.spliteasy.data.remote.dto
 
 import kotlinx.serialization.Serializable
 
-
 @Serializable
 data class GroupDTO(
     val id: Long,
@@ -15,7 +14,6 @@ data class GroupDTO(
     val owed: String? = null,
     val receivable: String? = null,
 )
-
 
 @Serializable
 data class CreateGroupRequest(

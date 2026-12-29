@@ -32,6 +32,7 @@ data class SocialState(
     val invitation: InvitationDTO? = null,
     val link: String? = null,
 )
+
 @HiltViewModel
 class SocialViewModel @Inject constructor(private val repository: SocialRepository) : ViewModel() {
     private val _state = MutableStateFlow(SocialState())
@@ -43,7 +44,10 @@ class SocialViewModel @Inject constructor(private val repository: SocialReposito
 
     fun ensureFriendsLoaded() {
         if (requestedFriendsVersion == friendsVersion) return
-        if (_state.value.busy) { friendsLoadPending = true; return }
+        if (_state.value.busy) {
+            friendsLoadPending = true
+            return
+        }
         loadFriends()
     }
 
@@ -72,44 +76,78 @@ class SocialViewModel @Inject constructor(private val repository: SocialReposito
             }
         }
     }
-    fun resetSelection() { _state.update { it.copy(selected = emptySet(), addedGroup = null, failed = false, errorCode = null) } }
-    fun toggle(id: Long) { _state.update {
-        if (it.busy) it else it.copy(selected = if (id in it.selected) it.selected - id else if (it.selected.size < 99) it.selected + id else it.selected)
-    } }
+
+    fun resetSelection() {
+        _state.update {
+            it.copy(selected = emptySet(), addedGroup = null, failed = false, errorCode = null)
+        }
+    }
+
+    fun toggle(id: Long) {
+        _state.update {
+            if (it.busy) it
+            else
+                it.copy(
+                    selected =
+                        if (id in it.selected) it.selected - id
+                        else if (it.selected.size < 99) it.selected + id else it.selected
+                )
+        }
+    }
+
     fun addToGroup(id: Long) = request {
         repository.addFriends(id, _state.value.selected.toList())
         _state.update { it.copy(addedGroup = id, selected = emptySet()) }
     }
+
     fun manage(group: Long?) {
         job?.cancel()
-        _state.update { it.copy(sharing = true, group = group, invitation = null, link = null, busy = false, failed = false) }
+        _state.update {
+            it.copy(
+                sharing = true,
+                group = group,
+                invitation = null,
+                link = null,
+                busy = false,
+                failed = false,
+            )
+        }
         request {
             val invite = repository.invitation(group)
-            val saved = repository.savedLink(group)?.takeIf { link ->
-                val parsed = InviteLinks.parse(link)
-                invite != null && parsed?.first == invite.kind
-            }
+            val saved =
+                repository.savedLink(group)?.takeIf { link ->
+                    val parsed = InviteLinks.parse(link)
+                    invite != null && parsed?.first == invite.kind
+                }
             // Validate cached tokens: another device may have replaced the active invitation.
             val valid = saved?.takeIf {
                 try {
                     val preview = repository.preview(checkNotNull(InviteLinks.parse(it)).second)
                     preview.ownInvite && preview.groupId == group && preview.kind == invite?.kind
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: HttpException) {
+                    if (error.code() in listOf(404, 410)) false else throw error
                 }
-                catch (error: CancellationException) { throw error }
-                catch (error: HttpException) { if (error.code() in listOf(404, 410)) false else throw error }
             }
             _state.update { it.copy(invitation = invite, link = valid) }
         }
     }
+
     fun issue() = request {
         val (invite, link) = repository.issue(_state.value.group)
         _state.update { it.copy(invitation = invite, link = link) }
     }
+
     fun revoke() = request {
         repository.revoke(_state.value.group)
         _state.update { it.copy(invitation = null, link = null) }
     }
-    fun closeSharing() { if (!_state.value.busy) _state.update { it.copy(sharing = false) } }
+
+    fun closeSharing() {
+        if (!_state.value.busy) _state.update { it.copy(sharing = false) }
+    }
+
     private fun request(
         refreshing: Boolean = false,
         friends: Boolean = false,
@@ -121,9 +159,11 @@ class SocialViewModel @Inject constructor(private val repository: SocialReposito
             else it.copy(busy = true, failed = false, errorCode = null)
         }
         job = viewModelScope.launch {
-            try { action() }
-            catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            try {
+                action()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
                 _state.update {
                     if (friends) it.copy(friendsFailed = true)
                     else it.copy(failed = true, errorCode = (error as? HttpException)?.code())
@@ -131,7 +171,11 @@ class SocialViewModel @Inject constructor(private val repository: SocialReposito
             } finally {
                 if (isActive) {
                     _state.update { it.copy(busy = false, refreshing = false) }
-                    if (friendsLoadPending || (requestedFriendsVersion != null && requestedFriendsVersion != friendsVersion)) {
+                    if (
+                        friendsLoadPending ||
+                            (requestedFriendsVersion != null &&
+                                requestedFriendsVersion != friendsVersion)
+                    ) {
                         friendsLoadPending = false
                         ensureFriendsLoaded()
                     }

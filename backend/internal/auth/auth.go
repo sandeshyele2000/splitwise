@@ -33,7 +33,11 @@ func HashPassword(password string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return "pbkdf2-sha256$600000$" + base64.RawStdEncoding.EncodeToString(salt) + "$" + base64.RawStdEncoding.EncodeToString(key), nil
+	return "pbkdf2-sha256$600000$" + base64.RawStdEncoding.EncodeToString(
+		salt,
+	) + "$" + base64.RawStdEncoding.EncodeToString(
+		key,
+	), nil
 }
 
 func CheckPassword(encoded, password string) bool {
