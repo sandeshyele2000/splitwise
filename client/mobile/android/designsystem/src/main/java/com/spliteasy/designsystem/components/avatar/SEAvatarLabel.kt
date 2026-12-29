@@ -28,7 +28,7 @@ fun SEAvatarLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium)) {
         SEAvatar(avatar,Modifier.size(SETheme.dimensions.memberAvatar),null,
-            shape = SETheme.shapes.small,framing = SEAvatarFraming.Head)
+            shape = SETheme.shapes.small,framing = SEAvatarFraming.Head, showBackground = false)
         Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(SETheme.spacing.extraSmall)) {
             SEText(name,style = SETheme.typography.titleSmall)
             supportingText?.let { SEText(it,style = SETheme.typography.bodySmall,color = SETheme.colors.onSurfaceVariant) }

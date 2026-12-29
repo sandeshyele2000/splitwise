@@ -9,7 +9,11 @@ data class GroupDTO(
     val ownerId: Long,
     val name: String,
     val currency: String,
-    val createdAt: String
+    val createdAt: String,
+    val members: List<MemberDTO> = emptyList(),
+    val memberCount: Int? = null,
+    val owed: String? = null,
+    val receivable: String? = null,
 )
 
 

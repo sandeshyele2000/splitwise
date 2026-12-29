@@ -27,6 +27,7 @@ enum class ComponentStory(val title: String, val description: Int) {
     Illustration("SEIllustration", R.string.story_illustration),
     ColorPicker("SEColorPicker", R.string.story_color_picker),
     Avatar("SEAvatar", R.string.story_avatar),
+    AvatarGroup("SEAvatarGroup", R.string.story_avatar_group),
     AvatarLabel("SEAvatarLabel", R.string.story_avatar_label),
     AvatarBuilder("SEAvatarBuilder", R.string.story_avatar_builder),
     Calendar("SECalendar", R.string.story_calendar),

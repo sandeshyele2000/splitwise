@@ -6,7 +6,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -147,7 +146,7 @@ internal fun SEPressable(
             }
             .clickable(
                 interactionSource = interactions,
-                indication = if (depth == 0.dp) LocalIndication.current else null,
+                indication = null,
                 enabled = enabled,
                 role = role,
                 onClick = onClick,

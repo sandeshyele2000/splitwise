@@ -33,6 +33,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.feature.ledger.userLabel
+import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.SEAvatarGroup
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
@@ -167,6 +170,7 @@ private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
         GroupArtwork(group.name,Modifier.fillMaxWidth().height(SETheme.dimensions.groupCoverHeight))
         SEText(group.name,style = SETheme.typography.titleMedium,maxLines = 2,overflow = TextOverflow.Ellipsis)
         SEText(group.currency,style = SETheme.typography.labelMedium,color = SETheme.colors.onSurfaceVariant)
+        GroupMemberAvatars(group)
     }
 }
 
@@ -190,5 +194,17 @@ private fun GroupsPagination(isLoading: Boolean, onLoadMore: () -> Unit) {
         style = SEButtonStyle.Text,
         elevated = false,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun GroupMemberAvatars(group: GroupDTO) {
+    val count = group.memberCount ?: return
+    if (count == 0) return
+    val names = group.members.take(3).map { userLabel(it.userId, it.name) }.joinToString(", ")
+    SEAvatarGroup(
+        group.members.map { it.avatar?.toConfig() ?: SEAvatarConfig() },
+        description = stringResource(R.string.group_avatar_members, count, names),
+        totalCount = count,
     )
 }

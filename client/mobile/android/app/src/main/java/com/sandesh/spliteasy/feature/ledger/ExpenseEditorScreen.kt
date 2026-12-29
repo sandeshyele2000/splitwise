@@ -442,4 +442,4 @@ internal fun LedgerButton(
 
 @Composable
 internal fun memberLabel(id: Long, members: List<LedgerMember>): String =
-    members.firstOrNull { it.id == id }?.name ?: stringResource(R.string.ledger_member_id, id)
+    userLabel(id, members.firstOrNull { it.id == id }?.name)

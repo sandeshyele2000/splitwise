@@ -39,7 +39,7 @@ fun ActivityScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    var expanded by rememberSaveable { mutableStateOf(true) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val activeFilterCount = (if (state.filter == HistoryFilter.All) 0 else 1) + (if (state.rangeStart == null) 0 else 1)
@@ -149,8 +149,10 @@ private fun transactionTitle(transaction: TransactionDTO, viewerId: Long?): Stri
     val payee = transaction.payee ?: return stringResource(R.string.history_settlement)
     return if (transaction.payer.id == viewerId) {
         stringResource(R.string.history_payment_sent, payee.name)
-    } else {
+    } else if (payee.id == viewerId) {
         stringResource(R.string.history_payment_received, transaction.payer.name)
+    } else {
+        stringResource(R.string.history_payment_between, transaction.payer.name, payee.name)
     }
 }
 

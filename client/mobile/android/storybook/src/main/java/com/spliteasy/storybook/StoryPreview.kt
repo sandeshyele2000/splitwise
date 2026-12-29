@@ -48,6 +48,11 @@ fun StoryPreview(story: ComponentStory, options: StoryOptions, onChange: (StoryO
             val config = SEAvatarConfig(expression = SEAvatarExpression.entries[options.selection % SEAvatarExpression.entries.size])
             SEAvatar(config, Modifier.size(SETheme.dimensions.avatarPreview))
         }
+        ComponentStory.AvatarGroup -> SEAvatarGroup(
+            SEAvatarSkin.entries.take(3).map { SEAvatarConfig(skin = it) },
+            description = stringResource(R.string.story_avatar_group),
+            totalCount = if (options.checked) 8 else 3,
+        )
         ComponentStory.AvatarLabel -> Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large)) {
             SEAvatarLabel(options.text,supportingText = stringResource(R.string.story_member_role))
             SECheckbox(options.checked,{onChange(options.copy(checked = it));onActivate()},

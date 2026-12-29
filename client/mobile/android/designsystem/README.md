@@ -286,3 +286,12 @@ integer-sized cells and a spoken description. Its size and high-contrast paper/i
 colors are theme tokens. Hosts own link validation, sharing, copying and all
 invitation state; the design system has no network or feature dependencies.
 The QR Storybook example and light/dark decoding tests cover standalone use.
+
+### Avatar groups
+
+`SEAvatarGroup(avatars, description, totalCount)` shows up to three transparent
+head avatars and a `+N` badge for remaining members. Provide the real group count,
+not just the preview length, and a localized description including the member
+names. The combined identity has one accessible description. The AvatarGroup
+Storybook example toggles overflow. The app uses it on group cards, Home group
+balances and payment suggestions. Individual member rows use `SEAvatarLabel`.

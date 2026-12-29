@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -55,13 +56,14 @@ fun <T> SEBottomBar(
     val appearance = SETheme.appearance
     val motion = SETheme.motion
     val gap = SESpacing.small
-    val indicatorShape = SETheme.shapes.medium
+    val indicatorShape = SETheme.shapes.small
     val selectedIndex = items.indexOfFirst { it.key == selected }
     val indicatorPosition by animateFloatAsState(
         targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
         animationSpec = tween(motion.bottomBarSelectionMillis, easing = motion.easing),
         label = "Bottom bar indicator",
     )
+    val borderWidth = SEDimensions.border
     Column(modifier.fillMaxWidth().background(colors.surfaceContainerLowest).navigationBarsPadding()) {
         SEDivider()
         Row(
@@ -70,8 +72,21 @@ fun <T> SEBottomBar(
                     if (selectedIndex >= 0) {
                         val itemWidth = ((size.width - gap.toPx() * (items.size - 1)) / items.size).coerceAtLeast(0f)
                         val position = if (layoutDirection == LayoutDirection.Rtl) items.lastIndex - indicatorPosition else indicatorPosition
-                        translate(left = position * (itemWidth + gap.toPx())) {
-                            drawOutline(indicatorShape.createOutline(Size(itemWidth, size.height), layoutDirection, this), colors.primaryContainer)
+                        val strokeWidth = borderWidth.toPx()
+                        val indicatorSize = (minOf(itemWidth, size.height) - strokeWidth).coerceAtLeast(0f)
+                        translate(
+                            left = position * (itemWidth + gap.toPx()) + (itemWidth - indicatorSize) / 2,
+                            top = (size.height - indicatorSize) / 2,
+                        ) {
+                            drawOutline(
+                                outline = indicatorShape.createOutline(
+                                    Size(indicatorSize, indicatorSize),
+                                    layoutDirection,
+                                    this,
+                                ),
+                                color = colors.primary,
+                                style = Stroke(width = strokeWidth),
+                            )
                         }
                     }
                 },

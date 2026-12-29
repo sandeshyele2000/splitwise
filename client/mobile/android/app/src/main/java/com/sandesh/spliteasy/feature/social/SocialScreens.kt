@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.feature.ledger.userLabel
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.spliteasy.designsystem.components.SEAvatar
 import com.spliteasy.designsystem.components.SEAvatarConfig
@@ -65,10 +66,10 @@ internal fun FriendsScreen(state: SocialState, onBack: () -> Unit, onRefresh: ()
             items(state.friends, key = { it.id }) { friend ->
                 SECard(Modifier.fillMaxWidth(), onClick = if (group == null) ({ onProfile(friend.id) }) else null) {
                     if (group == null) FriendIdentity(friend) else {
-                        SECheckbox(friend.id in selected, { onToggle(friend.id) }, label = friend.name,
+                        SECheckbox(friend.id in selected, { onToggle(friend.id) }, label = userLabel(friend.id, friend.name),
                             enabled = !state.busy && (friend.id in selected || selected.size < 99), leadingContent = {
                                 SEAvatar(friend.avatar?.toConfig() ?: SEAvatarConfig(), Modifier.size(SETheme.dimensions.memberAvatar), null,
-                                    framing = SEAvatarFraming.Head)
+                                    framing = SEAvatarFraming.Head, showBackground = false)
                             })
                     }
                 }
@@ -84,7 +85,7 @@ internal fun FriendsScreen(state: SocialState, onBack: () -> Unit, onRefresh: ()
 }
 @Composable
 private fun FriendIdentity(profile: PublicProfileDTO) {
-    SEAvatarLabel(profile.name, profile.avatar?.toConfig() ?: SEAvatarConfig(), supportingText = stringResource(R.string.friend_connected))
+    SEAvatarLabel(userLabel(profile.id, profile.name), profile.avatar?.toConfig() ?: SEAvatarConfig(), supportingText = stringResource(R.string.friend_connected))
 }
 @Composable
 internal fun MemberProfileScreen(state: ProfileState, viewer: Long, onBack: () -> Unit, onRefresh: () -> Unit) {

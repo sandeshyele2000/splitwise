@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.feature.ledger.userLabel
 import com.spliteasy.designsystem.components.SEAvatar
 import com.spliteasy.designsystem.components.SEAvatarConfig
 import com.spliteasy.designsystem.components.SEAvatarFraming
@@ -115,11 +116,11 @@ fun CreateGroupScreen(
             if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed) SEText(stringResource(R.string.friends_empty), style = SETheme.typography.bodySmall)
             state.friends.forEach { friend ->
                 SECheckbox(
-                    checked = friend.id in state.selectedFriends, onCheckedChange = { onFriendToggle(friend.id) }, label = friend.name,
+                    checked = friend.id in state.selectedFriends, onCheckedChange = { onFriendToggle(friend.id) }, label = userLabel(friend.id, friend.name),
                     enabled = enabled && (friend.id in state.selectedFriends || state.selectedFriends.size < 99),
                     leadingContent = {
                         SEAvatar(friend.avatar?.toConfig() ?: SEAvatarConfig(),
-                            Modifier.size(SETheme.dimensions.memberAvatar), null, framing = SEAvatarFraming.Head)
+                            Modifier.size(SETheme.dimensions.memberAvatar), null, framing = SEAvatarFraming.Head, showBackground = false)
                     },
                 )
             }

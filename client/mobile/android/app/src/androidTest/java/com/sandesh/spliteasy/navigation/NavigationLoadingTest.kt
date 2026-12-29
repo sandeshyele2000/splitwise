@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.local.SessionStore
 import com.sandesh.spliteasy.data.remote.api.AuthApi
+import com.sandesh.spliteasy.data.remote.api.TransactionsApi
+import com.sandesh.spliteasy.data.repository.TransactionsRepository
+import com.sandesh.spliteasy.feature.home.HomeViewModel
 import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.api.LedgerApi
 import com.sandesh.spliteasy.data.remote.api.SocialApi
@@ -62,6 +65,9 @@ class NavigationLoadingTest {
     @Volatile private var friends = listOf(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true))
     @Volatile private var failFriends = false
     @Volatile private var failGroup = false
+    @Volatile private var groupRows = listOf(group)
+    @Volatile private var failGroups = false
+    private lateinit var transactions: TransactionsRepository
     @Volatile private var friendsGate: CountDownLatch? = null
     @Volatile private var groupsGate: CountDownLatch? = null
     @Volatile private var ledgerGate: CountDownLatch? = null
@@ -81,6 +87,7 @@ class NavigationLoadingTest {
             var code = 200
             val body = when {
                 path == "/api/auth/login" -> json.encodeToString(LoginResponse("fixture-token", "2099-01-01T00:00:00Z", user))
+                path == "/api/transactions" -> "{\"userId\":1,\"items\":[],\"nextCursor\":null}"
                 path == "/api/me" -> json.encodeToString(user)
                 path == "/api/friends" -> {
                     check(friendsGate?.await(10, TimeUnit.SECONDS) != false)
@@ -92,7 +99,11 @@ class NavigationLoadingTest {
                 path == "/api/profiles/7" -> json.encodeToString(friends.first())
                 path == "/api/groups" -> {
                     check(groupsGate?.await(10, TimeUnit.SECONDS) != false)
-                    json.encodeToString(listOf(group))
+                    if (failGroups) { code = 503; "{}" } else {
+                        val offset = request.url.queryParameter("offset")?.toInt() ?: 0
+                        val limit = request.url.queryParameter("limit")?.toInt() ?: 20
+                        json.encodeToString(groupRows.drop(offset).take(limit))
+                    }
                 }
                 path == "/api/groups/2" -> {
                     check(ledgerGate?.await(10, TimeUnit.SECONDS) != false)
@@ -118,6 +129,7 @@ class NavigationLoadingTest {
         val context = object : ContextWrapper(instrumentation.targetContext) { override fun getNoBackupFilesDir() = directory }
         auth = AuthRepository(retrofit.create(AuthApi::class.java), SessionStore(context, json))
         auth.login(user.email, "fixture-password")
+        transactions = TransactionsRepository(retrofit.create(TransactionsApi::class.java))
         groups = GroupsRepository(retrofit.create(GroupsApi::class.java))
         ledger = LedgerRepository(retrofit.create(LedgerApi::class.java))
         social = SocialRepository(retrofit.create(SocialApi::class.java), auth)
@@ -311,4 +323,39 @@ class NavigationLoadingTest {
         withTimeout(5000) { vm.uiState.first { !it.isLoadingProfile } }
         assertEquals(2, calls("/api/me"))
     }
+    @Test fun homeGroupPaginationSurvivesReentryAndRetriesFailures() = runBlocking {
+        groupRows = (1L..21L).map { group.copy(id = it, owed = "100", receivable = "0") }
+        val vm = model { HomeViewModel(transactions, ledger, groups) }
+        main { vm.refreshIfLedgerChanged(0, 0) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        assertEquals(20, vm.uiState.value.groups.size)
+        main { vm.loadMoreGroups() }
+        withTimeout(5000) { vm.uiState.first { !it.loadingMoreGroups } }
+        main { repeat(3) { vm.refreshIfLedgerChanged(0, 0) } }
+        assertEquals(21, vm.uiState.value.groups.size)
+        assertEquals(2, calls("/api/groups"))
+        failGroups = true
+        main { vm.refresh() }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && it.groupsFailed } }
+        assertEquals(21, vm.uiState.value.groups.size)
+        failGroups = false
+        main { vm.refresh() }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && !it.groupsFailed } }
+        assertEquals(20, vm.uiState.value.groups.size)
+    }
+
+    @Test fun homeQueuesMembershipAndLedgerChangesDuringLoad() = runBlocking {
+        val gate = CountDownLatch(1)
+        groupsGate = gate
+        val vm = model { HomeViewModel(transactions, ledger, groups) }
+        main {
+            vm.refreshIfLedgerChanged(0, 0)
+            vm.refreshIfLedgerChanged(1, 0)
+            vm.refreshIfLedgerChanged(1, 1)
+        }
+        gate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        assertEquals(2, calls("/api/groups"))
+    }
+
 }

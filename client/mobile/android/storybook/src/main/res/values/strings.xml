@@ -146,4 +146,6 @@
     <string name="story_member_role">Group member</string>
     <string name="story_qr">Scannable invitation QR with a quiet zone and accessible link actions.</string>
     <string name="story_qr_group">Group invitation sample</string>
+    <string name="story_avatar_group">Member avatar group</string>
+    <string name="story_avatar_group_overflow">Show remaining member count</string>
 </resources>

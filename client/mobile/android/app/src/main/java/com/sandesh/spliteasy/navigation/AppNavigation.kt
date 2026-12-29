@@ -57,6 +57,7 @@ import com.sandesh.spliteasy.feature.history.ActivityScreen
 import com.sandesh.spliteasy.feature.history.HistoryViewModel
 import com.sandesh.spliteasy.feature.home.HomeScreen
 import com.sandesh.spliteasy.feature.home.HomeViewModel
+import com.sandesh.spliteasy.feature.ledger.LocalViewerId
 import com.sandesh.spliteasy.feature.ledger.ExpenseEditorScreen
 import com.sandesh.spliteasy.feature.ledger.ExpenseEditorViewModel
 import com.sandesh.spliteasy.feature.ledger.GroupLedgerScreen
@@ -160,7 +161,7 @@ fun AppNavigation(
                 }
             },
         ) { innerPadding ->
-            CompositionLocalProvider(LocalMemberProfile provides (if (isSignedIn) { userId: Long ->
+            CompositionLocalProvider(LocalViewerId provides state.user?.id, LocalMemberProfile provides (if (isSignedIn) { userId: Long ->
                 val target = MemberProfile(userId)
                 if (backStack.lastOrNull() != target) backStack.add(target)
             } else null)) {
@@ -220,13 +221,15 @@ fun AppNavigation(
                     entry<Home> {
                         val viewModel: HomeViewModel = hiltViewModel(checkNotNull(sessionOwner))
                         val homeState by viewModel.uiState.collectAsStateWithLifecycle()
-                        LaunchedEffect(ledgerRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision) }
+                        LaunchedEffect(ledgerRevision, membershipRevision) { viewModel.refreshIfLedgerChanged(ledgerRevision, membershipRevision) }
                         HomeScreen(
                             name = state.signedInName.orEmpty(),
                             state = homeState,
                             onRefresh = viewModel::refresh,
                             onGroups = { selectTab(backStack, Groups) },
                             onHistory = { selectTab(backStack, History) },
+                            onOpenGroup = { backStack.add(GroupDetails(it)) },
+                            onMoreGroups = viewModel::loadMoreGroups,
                             floatingActionButton = {
                                 LedgerActionFab(
                                     onGroup = {
@@ -247,7 +250,7 @@ fun AppNavigation(
                         LaunchedEffect(membershipRevision) { groupsViewModel.refreshIfMembershipChanged(membershipRevision) }
                         ResultEffect<GroupCreationResult> { result ->
                             val group = result.group
-                            if (group != null) groupsViewModel.onGroupCreated(group)
+                            if (group != null) { ledgerRevision++; groupsViewModel.onGroupCreated(group) }
                             else groupsViewModel.loadGroups()
                         }
                         ResultEffect<GroupsChanged> { groupsViewModel.loadGroups() }
@@ -275,7 +278,7 @@ fun AppNavigation(
                         val results = LocalResultEventBus.current
                         LaunchedEffect(destination.groupId) { viewModel.ensureLoaded(destination.groupId) }
                         ResultEffect<ExpenseSaved> { viewModel.refreshAfterChange(destination.groupId) }
-                        ResultEffect<MembersChanged> { viewModel.refreshAfterChange(destination.groupId) }
+                        ResultEffect<MembersChanged> { membershipRevision++; viewModel.refreshAfterChange(destination.groupId) }
                         LaunchedEffect(ledger.revision, ledger.metadataRevision, ledger.deleted) {
                             if (viewModel.consumeLedgerChange()) ledgerRevision++
                             if (viewModel.consumeMetadataChange()) results.sendResult(result = GroupsChanged)

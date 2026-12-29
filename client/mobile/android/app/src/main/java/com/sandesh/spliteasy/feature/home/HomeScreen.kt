@@ -42,6 +42,8 @@ internal fun HomeScreen(
     onGroups: () -> Unit,
     onHistory: () -> Unit,
     floatingActionButton: (@Composable () -> Unit)? = null,
+    onOpenGroup: (Long) -> Unit = {},
+    onMoreGroups: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     SEScreen(
@@ -57,6 +59,7 @@ internal fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
         ) {
             HomeGreeting(name, onGroups)
+            HomeGroupBalances(state, onOpenGroup, onMoreGroups, onRefresh)
             HomeProgression(state)
             RecentActivity(state, onHistory)
         }

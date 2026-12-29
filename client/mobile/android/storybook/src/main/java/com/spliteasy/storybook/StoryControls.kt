@@ -51,6 +51,7 @@ fun StoryControls(
             SECheckbox(options.elevated, { onChange(options.copy(elevated = it)) }, label = stringResource(R.string.elevated_press))
         }
         when (story) {
+            ComponentStory.AvatarGroup -> SECheckbox(options.checked, { onChange(options.copy(checked = it)) }, label = stringResource(R.string.story_avatar_group_overflow))
             ComponentStory.QrCode -> SECheckbox(options.checked, { onChange(options.copy(checked = it)) }, label = stringResource(R.string.story_qr_group))
             ComponentStory.Avatar -> SESelect(stringResource(DesignSystemR.string.se_avatar_expression),
                 SEAvatarExpression.entries, SEAvatarExpression.entries[options.selection % SEAvatarExpression.entries.size],

@@ -128,7 +128,7 @@ class GroupLedgerViewModel @Inject constructor(
         _state.update { it.copy(settlements = it.settlements + page, moreSettlements = page.size == PageSize) }
     }
 
-    fun removeMember(group: Long, user: Long) = change(group) { ledger.removeMember(group, user) }
+    fun removeMember(group: Long, user: Long) = change(group, metadataChanged = true) { ledger.removeMember(group, user) }
     fun rename(group: Long, name: String) = change(group, metadataChanged = true) { ledger.rename(group, name) }
     fun settle(group: Long, payment: PaymentDTO) = change(group) { ledger.settle(group, payment) }
     fun undo(group: Long, id: Long) = change(group) { ledger.undoSettlement(group, id) }

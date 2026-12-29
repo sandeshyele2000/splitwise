@@ -39,6 +39,7 @@ fun SEAvatar(
     contentDescription: String? = stringResource(R.string.se_avatar_preview),
     shape: Shape = RoundedCornerShape(percent = SETheme.appearance.avatarCornerPercent),
     framing: SEAvatarFraming = SEAvatarFraming.Full,
+    showBackground: Boolean = true,
 ) {
     val zoom = if (framing == SEAvatarFraming.Head) SETheme.appearance.avatarHeadZoom else 1f
     val colors = SETheme.avatarColors
@@ -47,7 +48,7 @@ fun SEAvatar(
     val outfit = colors.outfit.getValue(config.outfitColor)
     val eyeColor = colors.eyes.getValue(config.eyeColor)
     Box(modifier.aspectRatio(if (framing == SEAvatarFraming.Head) 1f else SEAvatarArtwork.AspectRatio).clip(shape)
-        .background(colors.background.getValue(config.background))
+        .then(if (showBackground) Modifier.background(colors.background.getValue(config.background)) else Modifier)
         .semantics(mergeDescendants = true) { contentDescription?.let { this.contentDescription = it } }) {
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom; translationY = if (framing == SEAvatarFraming.Head) size.height * SEAvatarArtwork.HeadOffset else 0f }) {
             when (config.hair) {

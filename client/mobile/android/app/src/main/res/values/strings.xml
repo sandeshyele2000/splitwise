@@ -281,4 +281,12 @@
     <string name="invite_open_friends">View friends</string>
     <string name="friends_selected_count">%1$d friends selected</string>
     <string name="invite_group_full">This group has reached its 100-member limit.</string>
+    <string name="group_avatar_members">%1$d members: %2$s</string>
+    <string name="home_group_balances">Your group balances</string>
+    <string name="home_group_owed">You owe %1$s</string>
+    <string name="home_group_receivable">Owed to you %1$s</string>
+    <string name="home_group_balance_unavailable">Balance unavailable</string>
+    <string name="home_group_balances_failed">Couldn’t load group balances. Try again.</string>
+    <string name="home_group_balances_empty">Join or create a group to see your balances here.</string>
+    <string name="history_payment_between">%1$s paid %2$s</string>
 </resources>

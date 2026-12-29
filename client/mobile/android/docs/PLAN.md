@@ -1,5 +1,59 @@
 # SplitEasy implementation plan
 
+## Member groups, identity labels and Home balances, 2026-12-29
+
+- Added `SEAvatarGroup`: three transparent head previews and an overflow count,
+  with one accessible description. Used on group cards, Home balance cards and
+  payment suggestions; Storybook includes an overflow toggle.
+- Group list/get responses now include member previews/count and exact all-time
+  viewer owed/receivable amounts in minor units. Bulk queries use a consistent
+  paginated snapshot, exclude private fields and preserve currency boundaries.
+  Home loads pages without per-card requests, keeps cached pages on errors and
+  re-entry, and coalesces confirmed-change invalidations during requests.
+- Shared member labels substitute You for the signed-in identity, including
+  expense choices and settlement labels. Activity defaults to week view and no
+  longer calls settlements between other people payments to the viewer.
+- Removed these four completed items from TODO. Included the preceding approved
+  bottom-tab outline, ripple and avatar-background changes and existing thinner
+  border tokens in the Android commit.
+- Verification: 58 native Android tests passed, including new Home/identity/count
+  checks and existing Activity, navigation, group, expense and social regressions.
+  App/Storybook builds, app JVM tests and app/design-system lint passed. Full Go
+  tests passed against disposable PostgreSQL with race detection, plus vet and
+  final group-summary checks. No database migration is needed for the summaries.
+
+## TODO audit, 2026-12-29
+
+- Removed the completed invitation-link/QR integration item from the root TODO.
+  Short join codes remain separate pending work. Confirmed the activity calendar
+  still starts in month view, Home has no per-group owed/receivable summary, and
+  member labels do not consistently substitute You. Other pending notes remain.
+- Documentation-only audit; checked current source and `git diff --check`.
+
+## Transparent member avatars, 2026-12-29
+
+- Added a background-visibility option to `SEAvatar` and disabled it for compact
+  member identities, friend rows and group friend pickers. Profile stages and
+  avatar-editor previews retain the configured background; saved avatar data is
+  unchanged.
+- App and Storybook Kotlin compilation, design-system lint and
+  `git diff --check` passed. No device visual check was run.
+
+## Press feedback, 2026-12-29
+
+- Disabled the platform indication in `SEPressable` for flat and raised controls.
+  Custom depth/shine animation, focus/hover outlines, interaction events and
+  Foundation click/accessibility behavior are retained.
+- Design-system Kotlin compilation, lint and `git diff --check` passed.
+
+## Bottom-tab highlight alignment, 2026-12-29
+
+- Centered the square outlined selection indicator in each equally weighted tab
+  slot, retaining the sliding animation and RTL positioning. The stroke is inset
+  to avoid clipping; the selected background remains transparent.
+- Verified design-system and app Kotlin compilation, design-system lint and
+  `git diff --check`. No device visual check was run for this adjustment.
+
 ## Continuity and working rules
 
 Read this file before implementing SplitEasy features. Update the checklist, verification evidence, and next step after each milestone. Check the working tree first and preserve unrelated user changes. Make the smallest effective change and preserve existing API compatibility.

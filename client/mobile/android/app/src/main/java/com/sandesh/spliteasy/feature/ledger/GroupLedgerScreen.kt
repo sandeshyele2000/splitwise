@@ -412,6 +412,12 @@ private fun GroupInsightsSection(group: GroupDTO,viewer: Long,state: GroupLedger
 
 @Composable
 private fun PaymentIdentities(payment: PaymentDTO,currency: String,state: GroupLedgerState) {
+    SEAvatarGroup(
+        listOf(payment.fromUserId, payment.toUserId).map { id ->
+            state.members.firstOrNull { it.id == id }?.avatar?.toConfig() ?: SEAvatarConfig()
+        },
+        description = paymentLabel(payment, currency, state),
+    )
     SEText(formatMoney(payment.amount,currency,LocalConfiguration.current.locales[0]),style = SETheme.typography.titleMedium)
     MemberIdentity(payment.fromUserId,state.members,supportingText = stringResource(R.string.group_payment_from))
     MemberIdentity(payment.toUserId,state.members,supportingText = stringResource(R.string.group_payment_to))

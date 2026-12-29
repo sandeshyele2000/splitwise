@@ -187,7 +187,8 @@ class HistoryFlowTest {
             val state by vm.uiState.collectAsStateWithLifecycle()
             SETheme { ActivityScreen(state, vm::onDateSelected, vm::applyFilters, vm::refresh, vm::loadMore) }
         }
-        compose.onNodeWithContentDescription("Week view").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Month view").assertExists()
+        compose.onNodeWithContentDescription("Week view").assertDoesNotExist()
         assertEquals(1, api.requests.size)
         compose.onNodeWithContentDescription("Next week").performClick()
         compose.waitUntil(5_000) { !vm.uiState.value.isLoading }
@@ -218,7 +219,7 @@ class HistoryFlowTest {
         compose.onNodeWithText("APPLY FILTERS").performScrollTo().performClick()
         compose.onNodeWithText("No activity on this day").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Week view").performScrollTo()
+        compose.onNodeWithContentDescription("Month view").performScrollTo()
         compose.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeDown() }
         compose.waitUntil { api.requests.size == 3 }
         assertEquals(listOf(null, "expense", "expense"), api.requests.map { it.type })
