@@ -2736,6 +2736,45 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "members": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "First three group members in user ID order; included in list and get responses.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "avatar": {
+                  "$ref": "#/components/schemas/Avatar"
+                }
+              },
+              "required": [
+                "userId",
+                "name"
+              ]
+            }
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total group membership, included in list and get responses."
+          },
+          "owed": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Viewer\u2019s all-time outstanding owed in this group\u2019s currency minor units, including settlements. Included in list and get responses; never floating point."
+          },
+          "receivable": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Viewer\u2019s all-time outstanding receivable in this group\u2019s currency minor units, including settlements. Included in list and get responses; never floating point."
           }
         },
         "required": [

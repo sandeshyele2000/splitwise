@@ -357,3 +357,15 @@ required. HTTPS invite URLs and Android domain verification use the same public
 API origin; configure `ANDROID_APP_SHA256` with the installed app's signing
 certificate fingerprint(s). See [the invitation and Atlas deployment guide](docs/INVITATIONS.md)
 for endpoints, privacy/capacity rules, reverse-proxy routes and verification.
+
+### Group card summaries
+
+`GET /api/groups` and `GET /api/groups/{id}` additionally return `memberCount`,
+`members` (the first three members ordered by user ID, with name and saved avatar),
+and the viewer’s `owed` / `receivable`. Amounts are exact nonnegative decimal
+strings in that group’s currency minor units. They represent all-time outstanding
+net balances after settlements, not spending totals. Currencies are never combined.
+The paginated list uses a consistent database snapshot and a fixed number of bulk
+queries; it does not fetch a balance endpoint per card. Only authorized groups and
+public member identity fields are included. Existing group fields are unchanged,
+and create/rename responses may omit the summary fields. No migration is required.

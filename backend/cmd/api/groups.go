@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -71,17 +72,33 @@ func (api *API) listGroupsHandler(res http.ResponseWriter, req *http.Request) {
 		httputil.WriteError(res, http.StatusBadRequest, err.Error())
 		return
 	}
-	records := make([]group.Group, 0)
-	err = api.db.WithContext(req.Context()).Where("id IN (SELECT group_id FROM group_members WHERE user_id = ?)", currentUser(req)).Order("id ASC").Limit(limit).Offset(offset).Find(&records).Error
+	var summaries []groupSummary
+	err = api.db.WithContext(req.Context()).Transaction(func(tx *gorm.DB) error {
+		records := make([]group.Group, 0)
+		membership := tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", currentUser(req))
+		if err := tx.Where("id IN (?)", membership).Order("id ASC").Limit(limit).Offset(offset).
+			Find(&records).Error; err != nil {
+			return err
+		}
+		var err error
+		summaries, err = summarizeGroups(tx, records, currentUser(req))
+		return err
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		writeAPIError(res, err)
 		return
 	}
-	httputil.WriteJSON(res, http.StatusOK, records)
+	httputil.WriteJSON(res, http.StatusOK, summaries)
 }
 
 func (api *API) getGroupHandler(res http.ResponseWriter, req *http.Request) {
-	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) { return g, nil })
+	api.groupAction(res, req, http.StatusOK, false, func(tx *gorm.DB, g *group.Group) (any, error) {
+		summaries, err := summarizeGroups(tx, []group.Group{*g}, currentUser(req))
+		if err != nil {
+			return nil, err
+		}
+		return summaries[0], nil
+	})
 }
 
 func (api *API) updateGroupHandler(res http.ResponseWriter, req *http.Request) {
