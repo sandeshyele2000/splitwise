@@ -2,6 +2,7 @@ package com.sandesh.spliteasy.feature.account
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,9 +18,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarStage
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.Instant
@@ -103,6 +108,8 @@ fun AccountScreen(
                         SEText(
                             stringResource(R.string.profile_refresh_failed),
                             color = SETheme.colors.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
                         )
                     }
                     onViewFriends?.let { open ->
@@ -198,7 +205,12 @@ private fun ProfileIdentity(user: UserDTO) {
 private fun AccountSignOut(isSigningOut: Boolean, logoutFailed: Boolean, onSignOut: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
         if (logoutFailed) {
-            SEText(stringResource(R.string.sign_out_failed), color = SETheme.colors.error)
+            SEText(
+                stringResource(R.string.sign_out_failed),
+                color = SETheme.colors.error,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
         }
         SEButton(
             text = stringResource(if (isSigningOut) R.string.signing_out else R.string.sign_out),

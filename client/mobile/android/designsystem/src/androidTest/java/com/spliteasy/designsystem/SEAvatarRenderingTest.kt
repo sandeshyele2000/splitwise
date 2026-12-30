@@ -13,7 +13,14 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarBody
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarHair
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfitColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

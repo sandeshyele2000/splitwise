@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.invites.InviteLinks
 import com.spliteasy.designsystem.components.SEBottomSheet
@@ -67,10 +70,20 @@ internal fun ShareInviteSheet(
                     ),
                     style = SETheme.typography.bodySmall,
                     color = SETheme.colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
-            if (state.busy) SEProgressIndicator()
+            if (state.busy)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SEProgressIndicator()
+                }
             if (state.failed) {
-                SEText(stringResource(R.string.invite_failed), color = SETheme.colors.error)
+                SEText(
+                    stringResource(R.string.invite_failed),
+                    color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
                 SEButton(
                     stringResource(R.string.invite_retry),
                     onRetry,
@@ -196,17 +209,20 @@ internal fun IncomingInviteSheet(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
         ) {
-            if (state.busy) SEProgressIndicator()
+            if (state.busy)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SEProgressIndicator()
+                }
             state.preview?.let { preview ->
                 if (preview.ownInvite && preview.kind == "friend")
                     SEText(stringResource(R.string.invite_own_friend))
                 SEText(preview.name, style = SETheme.typography.headlineSmall)
                 if (preview.kind == "group")
                     SEText(
-                        stringResource(
-                            R.string.invite_group_context,
+                        pluralStringResource(
+                            R.plurals.group_member_count,
+                            preview.memberCount.toInt(),
                             preview.memberCount,
-                            preview.currency,
                         )
                     )
                 SEText(
@@ -234,6 +250,8 @@ internal fun IncomingInviteSheet(
                         }
                     ),
                     color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
                 if (code !in listOf(400, 404, 410))
                     SEButton(
@@ -284,7 +302,12 @@ internal fun PasteInviteSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (submitted && InviteLinks.parse(value) == null)
-            SEText(stringResource(R.string.invite_invalid), color = SETheme.colors.error)
+            SEText(
+                stringResource(R.string.invite_invalid),
+                color = SETheme.colors.error,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
         SEButton(
             stringResource(R.string.invite_preview),
             {

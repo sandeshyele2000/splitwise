@@ -148,4 +148,8 @@
     <string name="story_qr_group">Group invitation sample</string>
     <string name="story_avatar_group">Member avatar group</string>
     <string name="story_avatar_group_overflow">Show remaining member count</string>
+    <string name="story_slide_button">Slide left to right to confirm once; supports keyboard and accessibility activation.</string>
+    <string name="slide_reset">Reset slide</string>
+    <string name="story_banner">Persistent status banner below screen chrome.</string>
+    <string name="story_banner_message">You’re offline. Previously loaded data is available.</string>
 </resources>

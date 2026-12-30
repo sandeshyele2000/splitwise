@@ -13,6 +13,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface SocialApi {
+    @POST("api/friends/{id}") suspend fun addFriend(@Path("id") id: Long)
+
     @GET("api/friends")
     suspend fun friends(
         @Query("limit") limit: Int = 100,

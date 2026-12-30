@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
+import com.spliteasy.designsystem.components.avatar.SEAvatarLabel
 import com.spliteasy.designsystem.theme.SETheme
 
 internal val LocalViewerId = staticCompositionLocalOf<Long?> { null }
@@ -26,8 +31,8 @@ internal fun MemberAvatar(member: LedgerMember?) {
         member?.avatar?.toConfig() ?: SEAvatarConfig(),
         Modifier.size(SETheme.dimensions.memberAvatar),
         null,
-        shape = SETheme.shapes.small,
-        framing = SEAvatarFraming.Head,
+        shape = RectangleShape,
+        framing = SEAvatarFraming.Full,
         showBackground = false,
     )
 }

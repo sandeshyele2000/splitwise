@@ -15,6 +15,8 @@ constructor(private val api: SocialApi, private val auth: AuthRepository) {
 
     suspend fun profile(id: Long) = api.profile(id)
 
+    suspend fun addFriend(id: Long) = api.addFriend(id)
+
     suspend fun addFriends(group: Long, ids: List<Long>) =
         api.addFriends(group, AddFriendsRequest(ids))
 

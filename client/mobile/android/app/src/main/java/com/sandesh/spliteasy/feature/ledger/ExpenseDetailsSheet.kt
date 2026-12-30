@@ -29,6 +29,7 @@ internal fun ExpenseDetailsSheet(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onPhoto: (String) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val date = runCatching {
@@ -59,6 +60,23 @@ internal fun ExpenseDetailsSheet(
                         color = SETheme.colors.onSurfaceVariant,
                     )
                 }
+            }
+            if (expense.notes.isNotBlank())
+                item(key = "notes") {
+                    Column {
+                        SEText(
+                            stringResource(R.string.expense_notes),
+                            style = SETheme.typography.titleSmall,
+                        )
+                        SEText(expense.notes)
+                    }
+                }
+            items(expense.photos) { id ->
+                SEButton(
+                    stringResource(R.string.expense_view_photo, expense.photos.indexOf(id) + 1),
+                    { onPhoto(id) },
+                    style = SEButtonStyle.Text,
+                )
             }
             item(key = "payer") {
                 MemberIdentity(

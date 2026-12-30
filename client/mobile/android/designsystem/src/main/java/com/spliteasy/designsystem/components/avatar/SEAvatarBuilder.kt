@@ -1,4 +1,4 @@
-package com.spliteasy.designsystem.components
+package com.spliteasy.designsystem.components.avatar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +40,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.spliteasy.designsystem.R
+import com.spliteasy.designsystem.components.SEBottomSheet
+import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEColorPicker
+import com.spliteasy.designsystem.components.SEIconTabItem
+import com.spliteasy.designsystem.components.SEIconTabs
+import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.opaqueHex
 import com.spliteasy.designsystem.internal.SEPressable
 import com.spliteasy.designsystem.theme.SETheme
 

@@ -10,7 +10,6 @@ import (
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
 	"split-wise/internal/httputil"
-	"split-wise/internal/progression"
 
 	"gorm.io/gorm"
 )
@@ -130,9 +129,6 @@ func (api *API) createSettlementHandler(res http.ResponseWriter, req *http.Reque
 		if err := tx.Create(&record).Error; err != nil {
 			return nil, err
 		}
-		if err := progression.Grant(tx, record.CreatedBy, record.ID, "settlement"); err != nil {
-			return nil, err
-		}
 		return &record, appendLedgerEvent(
 			tx,
 			g.ID,
@@ -177,9 +173,6 @@ func (api *API) deleteSettlementHandler(res http.ResponseWriter, req *http.Reque
 		}
 		if record.ID != latest.ID {
 			return nil, problem(http.StatusConflict, "Only the latest settlement can be undone")
-		}
-		if err := progression.Revoke(tx, record.ID, "settlement"); err != nil {
-			return nil, err
 		}
 		if err := tx.Delete(&record).Error; err != nil {
 			return nil, err

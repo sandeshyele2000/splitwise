@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +20,8 @@ import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.spliteasy.designsystem.R as DSR
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatarBuilder
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import com.spliteasy.designsystem.theme.SETheme
 
 @Composable
@@ -82,9 +85,10 @@ fun AvatarEditorScreen(
                             else -> R.string.avatar_save_failed
                         }
                     ),
-                    modifier = Modifier.padding(SETheme.spacing.large),
+                    modifier = Modifier.padding(SETheme.spacing.large).fillMaxWidth(),
                     color = SETheme.colors.error,
                     style = SETheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
                 )
             }
             SEAvatarBuilder(

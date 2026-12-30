@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
@@ -66,7 +67,6 @@ internal fun HomeScreen(
         ) {
             HomeGreeting(name, onGroups)
             HomeGroupBalances(state, onOpenGroup, onMoreGroups, onRefresh)
-            HomeProgression(state)
             RecentActivity(state, onHistory)
         }
     }
@@ -145,6 +145,8 @@ private fun RecentActivity(state: HomeUiState, onHistory: () -> Unit) {
             SEText(
                 stringResource(R.string.home_activity_failed),
                 color = SETheme.colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
             )
         }
         if (state.recentTransactions.isNotEmpty()) {
@@ -153,11 +155,7 @@ private fun RecentActivity(state: HomeUiState, onHistory: () -> Unit) {
                 val expense = transaction.type == TransactionType.Expense
                 SECard(Modifier.fillMaxWidth()) {
                     SEText(
-                        stringResource(
-                            R.string.ledger_group_currency,
-                            transaction.groupName,
-                            transaction.currency,
-                        ),
+                        transaction.groupName,
                         style = SETheme.typography.labelMedium,
                         color = SETheme.colors.onSurfaceVariant,
                     )

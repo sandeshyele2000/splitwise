@@ -280,15 +280,13 @@ scripts/                     Container publishing utilities
 
 Rows are ordered by creation timestamp descending, then type descending and ID descending. Use `(type, id)` as the UI identity. Newer inserts do not shift an existing cursor. Refresh to see new records. This is a list of current transactions: edits update the row, deleted expenses/undone settlements disappear, and it is not an immutable audit log. Amounts are integer minor units in each group's currency. Expense `amount` is the full expense total and `yourShare` is the viewer's share (zero for a payer outside the split); settlement `amount` is the payment amount, with `payer` and `payee` identifying direction. Never sum different currencies.
 
-## Personal dashboard and milestone progression
+## Personal dashboard and group achievements
 
-Apply migration `009_progression.sql` with the existing `go run ./cmd/migrate` command before running the updated API. It adds an event table and backfills existing expense/settlement creators. No existing ledger amounts are changed.
-
-- `GET /api/me/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` returns only the authenticated user's current groups, separately by currency. `from` is inclusive and `to` exclusive, with a maximum 366-day range. Category/day totals represent the user's allocated expense shares in that range. All-time shares and outstanding balances include all dates. Owed and receivable sum negative/positive group balances separately. Amounts are exact minor-unit decimal strings; no conversion occurs. The read uses a repeatable-read snapshot.
-- `GET /api/gamification/me` returns phase 1 XP, level, next threshold and two achievements. First recorded expense awards 20 XP once; first recorded settlement awards 30 XP once. Levels begin at 0, 20 and 50 XP, with level 3 the phase 1 maximum. Awards do not depend on spending amount or repeated entry count. They belong to the recorder (`createdBy`). Existing records qualify through migration backfill.
-
-Progression events are recorded in the same transaction as ledger writes and keyed by source kind/ID. Idempotency receipt replay cannot add XP or resurrect deleted-source awards. Deleting/undoing a source revokes its event; a milestone stays unlocked while another qualifying source exists. Reads derive progression from active persisted events, so concurrent awards do not race on a mutable XP counter. No client award endpoint, streaks, quests or spending leaderboard is included.
-
+- `GET /api/me/analytics` retains personal financial analytics.
+- `GET /api/groups/{id}/achievements` returns membership-scoped achievement state.
+  See [achievement rules](docs/GROUP_ACHIEVEMENTS.md). Apply migration 013 before
+  deploying the updated API. The old XP/first-action endpoint has been removed;
+  migration 009 and its historical data remain untouched.
 
 ## Activity date windows
 
@@ -359,6 +357,9 @@ certificate fingerprint(s). See [the invitation and Atlas deployment guide](docs
 for endpoints, privacy/capacity rules, reverse-proxy routes and verification.
 
 ### Group card summaries
+
+For grouped settled-expense history and migration 012, see
+[settlement checkpoints](docs/SETTLEMENT_CHECKPOINTS.md).
 
 `GET /api/groups` and `GET /api/groups/{id}` additionally return `memberCount`,
 `members` (the first three members ordered by user ID, with name and saved avatar),

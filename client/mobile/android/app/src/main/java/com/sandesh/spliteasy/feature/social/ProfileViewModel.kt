@@ -16,6 +16,9 @@ data class ProfileState(
     val busy: Boolean = false,
     val failed: Boolean = false,
     val refreshing: Boolean = false,
+    val addingFriend: Boolean = false,
+    val addFriendFailed: Boolean = false,
+    val friendAdded: Boolean = false,
 )
 
 @HiltViewModel
@@ -29,7 +32,7 @@ class ProfileViewModel @Inject constructor(private val repository: SocialReposit
     }
 
     fun load(id: Long, refreshing: Boolean = true) {
-        if (_state.value.busy) return
+        if (_state.value.busy || _state.value.addingFriend) return
         requestedProfile = id
         _state.value = _state.value.copy(busy = true, failed = false, refreshing = refreshing)
         viewModelScope.launch {
@@ -41,6 +44,29 @@ class ProfileViewModel @Inject constructor(private val repository: SocialReposit
                 _state.value = _state.value.copy(failed = true)
             } finally {
                 _state.value = _state.value.copy(busy = false, refreshing = false)
+            }
+        }
+    }
+
+    fun friendChangeHandled() {
+        _state.value = _state.value.copy(friendAdded = false)
+    }
+
+    fun addFriend() {
+        val profile = _state.value.profile ?: return
+        if (profile.isFriend || _state.value.busy || _state.value.addingFriend) return
+        _state.value = _state.value.copy(addingFriend = true, addFriendFailed = false)
+        viewModelScope.launch {
+            try {
+                repository.addFriend(profile.id)
+                _state.value =
+                    _state.value.copy(profile = profile.copy(isFriend = true), friendAdded = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(addFriendFailed = true)
+            } finally {
+                _state.value = _state.value.copy(addingFriend = false)
             }
         }
     }

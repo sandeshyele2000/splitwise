@@ -1915,31 +1915,6 @@
         "operationId": "getPersonalAnalytics"
       }
     },
-    "/api/gamification/me": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get first-action milestones",
-        "description": "Server-backed milestone XP: first recorded expense 20, first recorded settlement 30. Levels begin at 0, 20 and 50 XP. Each milestone awards once, independent of amount or repeat count. Deleting or undoing all qualifying sources revokes that milestone. Existing ledger history is backfilled. No streaks.",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MilestoneProgression"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required"
-          }
-        },
-        "operationId": "getMyMilestones"
-      }
-    },
     "/api/me/avatar": {
       "put": {
         "tags": [
@@ -2541,6 +2516,235 @@
           }
         ]
       }
+    },
+    "/api/groups/{id}/expense-history": {
+      "get": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "getExpenseHistory",
+        "summary": "Read current or previously settled expenses at a group checkpoint",
+        "description": "Current and settled sections are separately paginated under the group lock. Bind later pages to checkpointId (0 means none); a changed checkpoint returns 409. Expense creation order determines coverage, not expenseDate.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "settled"
+              ],
+              "default": "current"
+            }
+          },
+          {
+            "name": "checkpointId",
+            "in": "query",
+            "description": "Expected checkpoint ID; required and positive for settled history. Use 0 to bind a current page with no checkpoint.",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/groups/{id}/achievements": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Read group achievements and debt-free streak",
+        "operationId": "getGroupAchievements",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current member achievement state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAchievements"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Group membership required"
+          },
+          "404": {
+            "description": "Group not found"
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/photos/{photoID}": {
+      "get": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "getExpensePhoto",
+        "summary": "Read expense photo",
+        "description": "Get an expense.",
+        "responses": {
+          "200": {
+            "description": "Photo bytes"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Expenses"
+        ],
+        "operationId": "putExpensePhoto",
+        "summary": "Upload JPEG or PNG expense photo (5 MB maximum)",
+        "description": "Get an expense.",
+        "responses": {
+          "200": {
+            "description": "Photo uploaded"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/friends/{id}": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "operationId": "addFriend",
+        "summary": "Add a shared-group member as a mutual friend (idempotent)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Friendship exists"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2951,6 +3155,17 @@
               }
             ],
             "description": "POST defaults to other. PUT preserves the existing category when omitted. Explicit nulls and empty strings are rejected."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -3049,6 +3264,17 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Share"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string"
             }
           }
         },
@@ -4135,56 +4361,6 @@
           }
         }
       },
-      "MilestoneAchievement": {
-        "type": "object",
-        "required": [
-          "id",
-          "xp",
-          "unlocked"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "enum": [
-              "first_expense",
-              "first_settlement"
-            ]
-          },
-          "xp": {
-            "type": "integer"
-          },
-          "unlocked": {
-            "type": "boolean"
-          }
-        }
-      },
-      "MilestoneProgression": {
-        "type": "object",
-        "required": [
-          "xp",
-          "level",
-          "nextLevelXp",
-          "achievements"
-        ],
-        "properties": {
-          "xp": {
-            "type": "integer"
-          },
-          "level": {
-            "type": "integer"
-          },
-          "nextLevelXp": {
-            "type": "integer",
-            "nullable": true
-          },
-          "achievements": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MilestoneAchievement"
-            }
-          }
-        }
-      },
       "Avatar": {
         "oneOf": [
           {
@@ -4981,6 +5157,98 @@
           "ownInvite": {
             "type": "boolean",
             "description": "Valid signed-in viewer owns this invitation."
+          }
+        }
+      },
+      "ExpenseHistoryPage": {
+        "type": "object",
+        "properties": {
+          "checkpoint": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              "expenseCount": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              "settledAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "expenseCount",
+              "settledAt"
+            ],
+            "nullable": true
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Expense"
+            }
+          },
+          "nextOffset": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "checkpoint",
+          "expenses",
+          "nextOffset"
+        ]
+      },
+      "GroupAchievements": {
+        "type": "object",
+        "required": [
+          "clearSlate",
+          "streakDays",
+          "achievements"
+        ],
+        "properties": {
+          "clearSlate": {
+            "type": "boolean"
+          },
+          "streakDays": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Consecutive observed debt-free UTC calendar days; zero for empty or indebted groups."
+          },
+          "achievements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "unlocked",
+                "available"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "instant_settler",
+                    "the_banker",
+                    "receipt_hawk",
+                    "debt_ninja"
+                  ]
+                },
+                "unlocked": {
+                  "type": "boolean"
+                },
+                "available": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

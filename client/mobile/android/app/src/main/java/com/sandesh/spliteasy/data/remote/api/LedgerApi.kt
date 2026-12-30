@@ -1,6 +1,9 @@
 package com.sandesh.spliteasy.data.remote.api
 
 import com.sandesh.spliteasy.data.remote.dto.*
+import com.sandesh.spliteasy.data.remote.dto.ExpenseHistoryPageDTO
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -12,7 +15,15 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface LedgerApi {
-    @GET("api/gamification/me") suspend fun progression(): ProgressionDTO
+    @PUT("api/groups/{group}/photos/{photo}")
+    suspend fun uploadPhoto(
+        @Path("group") group: Long,
+        @Path("photo") photo: String,
+        @Body body: RequestBody,
+    )
+
+    @GET("api/groups/{group}/photos/{photo}")
+    suspend fun photo(@Path("group") group: Long, @Path("photo") photo: String): ResponseBody
 
     @GET("api/groups/{group}/members")
     suspend fun members(@Path("group") group: Long, @Query("limit") limit: Int): List<MemberDTO>
@@ -31,6 +42,14 @@ interface LedgerApi {
     @GET("api/groups/{group}/expenses")
     suspend fun expenses(@Path("group") group: Long, @Query("offset") offset: Int): List<ExpenseDTO>
 
+    @GET("api/groups/{group}/expense-history")
+    suspend fun expenseHistory(
+        @Path("group") group: Long,
+        @Query("offset") offset: Int,
+        @Query("section") section: String,
+        @Query("checkpointId") checkpointId: Long?,
+    ): ExpenseHistoryPageDTO?
+
     @GET("api/groups/{group}/expenses/{id}")
     suspend fun expense(@Path("group") group: Long, @Path("id") id: Long): ExpenseDTO
 
@@ -39,6 +58,7 @@ interface LedgerApi {
         @Path("group") group: Long,
         @Header("Idempotency-Key") key: String,
         @Body request: ExpenseRequest,
+        @Header("Authorization") authorization: String? = null,
     ): ExpenseDTO
 
     @PUT("api/groups/{group}/expenses/{id}")
@@ -54,6 +74,7 @@ interface LedgerApi {
         @Path("group") group: Long,
         @Path("id") id: Long,
         @Header("Expense-Version") version: Long,
+        @Header("Authorization") authorization: String? = null,
     )
 
     @GET("api/groups/{group}/balances")

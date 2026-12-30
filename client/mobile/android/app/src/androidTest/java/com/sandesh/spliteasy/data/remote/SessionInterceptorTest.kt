@@ -11,7 +11,7 @@ import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
-import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch

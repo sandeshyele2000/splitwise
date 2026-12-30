@@ -1,4 +1,4 @@
-package com.spliteasy.designsystem.components
+package com.spliteasy.designsystem.components.avatar
 
 import android.graphics.Color as AndroidColor
 import androidx.annotation.DrawableRes

@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.spliteasy.designsystem.R as DesignSystemR
-import com.spliteasy.designsystem.components.SEAvatarExpression
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECheckbox
@@ -15,6 +14,7 @@ import com.spliteasy.designsystem.components.SEDivider
 import com.spliteasy.designsystem.components.SESelect
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -77,6 +77,7 @@ fun StoryControls(
                     ComponentStory.ColorPicker,
                     ComponentStory.AvatarBuilder,
                     ComponentStory.Button,
+                    ComponentStory.SlideButton,
                     ComponentStory.Checkbox,
                     ComponentStory.TextField,
                     ComponentStory.Select,

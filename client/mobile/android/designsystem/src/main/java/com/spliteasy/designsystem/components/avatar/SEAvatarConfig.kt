@@ -1,4 +1,4 @@
-package com.spliteasy.designsystem.components
+package com.spliteasy.designsystem.components.avatar
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable

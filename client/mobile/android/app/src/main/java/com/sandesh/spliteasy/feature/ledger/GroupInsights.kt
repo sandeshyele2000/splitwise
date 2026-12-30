@@ -1,5 +1,6 @@
 package com.sandesh.spliteasy.feature.ledger
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -7,10 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.BudgetDTO
@@ -44,7 +47,10 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
     val analytics = state.analytics
     var personal by rememberSaveable(group.id) { mutableStateOf(false) }
     if (analytics == null) {
-        if (state.busy) SEProgressIndicator()
+        if (state.busy)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SEProgressIndicator()
+            }
         else LedgerButton(R.string.ledger_show_analytics, onLoad, style = SEButtonStyle.Secondary)
         return
     }
@@ -98,11 +104,15 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
             SEText(
                 stringResource(R.string.analytics_empty),
                 color = SETheme.colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
             )
         } else if (categories.isEmpty()) {
             SEText(
                 stringResource(R.string.analytics_unavailable),
                 color = SETheme.colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
             )
         } else {
             val bars =

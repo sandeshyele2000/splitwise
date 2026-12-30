@@ -60,6 +60,46 @@ constructor(
         )
     val uiState = _uiState.asStateFlow()
     private var request: Job? = null
+    private var dataGeneration = 0
+
+    suspend fun poll(): Boolean {
+        val current = _uiState.value
+        if (current.isLoading || current.isLoadingMore || current.userId == null) return true
+        val generation = dataGeneration
+        return try {
+            val (from, to) = activityDayBounds(current.selectedDate, ZoneId.of(current.zoneId))
+            val rows = mutableListOf<TransactionDTO>()
+            var cursor: String? = null
+            do {
+                val page =
+                    repository.getTransactions(
+                        PAGE_SIZE,
+                        cursor,
+                        current.filter.apiValue,
+                        from,
+                        to,
+                    )
+                rows += page.items
+                cursor = page.nextCursor
+            } while (cursor != null && rows.size < current.transactions.size)
+            currentCoroutineContext().ensureActive()
+            if (generation == dataGeneration) {
+                _uiState.update {
+                    it.copy(
+                        transactions = rows.distinctBy { row -> row.key },
+                        nextCursor = cursor,
+                        hasError = false,
+                        loadMoreFailed = false,
+                    )
+                }
+            }
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private var seenLedgerRevision: Int? = null
 
@@ -134,6 +174,7 @@ constructor(
         )
             return
         if (!append) request?.cancel()
+        dataGeneration++
         _uiState.update {
             it.copy(
                 isLoading = !append,

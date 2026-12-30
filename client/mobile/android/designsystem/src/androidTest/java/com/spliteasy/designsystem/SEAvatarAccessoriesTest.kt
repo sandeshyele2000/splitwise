@@ -16,7 +16,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
+import com.spliteasy.designsystem.components.avatar.SEAvatarBackground
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.theme.SETheme
 import java.io.File
 import org.junit.Assert.assertEquals

@@ -1,5 +1,9 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package com.sandesh.spliteasy.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,6 +34,8 @@ data class ExpenseRequest(
     val participants: List<ExpenseParticipant>,
     val expenseDate: String,
     val category: String = "other",
+    @EncodeDefault val notes: String = "",
+    @EncodeDefault val photos: List<String> = emptyList(),
 )
 
 @Serializable data class ExpenseShareDTO(val userId: Long, val amount: Long)
@@ -46,6 +52,8 @@ data class ExpenseDTO(
     val version: Long,
     val shares: List<ExpenseShareDTO>,
     val category: String = "other",
+    val notes: String = "",
+    val photos: List<String> = emptyList(),
 )
 
 @Serializable data class BalanceDTO(val userId: Long, val net: Long)

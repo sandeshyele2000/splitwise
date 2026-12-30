@@ -3,16 +3,17 @@ package com.sandesh.spliteasy.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
-import com.sandesh.spliteasy.data.remote.dto.ProgressionDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.data.repository.GroupsRepository
-import com.sandesh.spliteasy.data.repository.LedgerRepository
+import com.sandesh.spliteasy.data.repository.GroupsRepository.Companion.GROUP_PAGE_SIZE
 import com.sandesh.spliteasy.data.repository.TransactionsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -28,8 +29,6 @@ data class HomeUiState(
     val isLoading: Boolean = false,
     val hasError: Boolean = false,
     val recentTransactions: List<TransactionDTO> = emptyList(),
-    val progression: ProgressionDTO? = null,
-    val progressionFailed: Boolean = false,
     val groups: List<GroupDTO> = emptyList(),
     val groupsFailed: Boolean = false,
     val moreGroups: Boolean = false,
@@ -41,7 +40,6 @@ class HomeViewModel
 @Inject
 constructor(
     private val repository: TransactionsRepository,
-    private val ledger: LedgerRepository,
     private val groups: GroupsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -50,6 +48,13 @@ constructor(
     private var seenLedgerRevision: Pair<Int, Int>? = null
     private var pendingRefresh = false
     private var groupsOffset = 0
+    private var dataGeneration = 0
+
+    suspend fun poll(): Boolean {
+        val current = _uiState.value
+        if (current.isLoading || current.loadingMoreGroups || current.activity == null) return true
+        return loadOverview(preservePages = true)
+    }
 
     fun refreshIfLedgerChanged(revision: Int, membershipRevision: Int = 0) {
         val revisions = revision to membershipRevision
@@ -67,48 +72,54 @@ constructor(
 
     fun refresh() {
         if (_uiState.value.isLoading || _uiState.value.loadingMoreGroups) return
-        _uiState.update { it.copy(isLoading = true, hasError = false, progressionFailed = false) }
+        dataGeneration++
+        _uiState.update { it.copy(isLoading = true, hasError = false) }
         viewModelScope.launch {
-            supervisorScope {
-                val recentRequest = async {
-                    read { repository.getTransactions(HomeActivityLimit, null, null).items }
-                }
-                val progressionRequest = async { read { ledger.progression() } }
-                val groupRequest = async { read { groups.getGroups(20, 0) } }
-                val recent = recentRequest.await()
-                val progression = progressionRequest.await()
-                val groupPage = groupRequest.await()
-                if (groupPage != null) groupsOffset = groupPage.size
-                _uiState.update { previous ->
-                    previous.copy(
-                        isLoading = false,
-                        hasError = recent == null,
-                        activity =
-                            recent?.let {
-                                HomeActivity(
-                                    it.count { row -> row.type == TransactionType.Expense },
-                                    it.count { row -> row.type == TransactionType.Settlement },
-                                )
-                            } ?: previous.activity,
-                        recentTransactions = recent?.take(3) ?: previous.recentTransactions,
-                        progression = progression ?: previous.progression,
-                        progressionFailed = progression == null,
-                        groups = groupPage ?: previous.groups,
-                        groupsFailed = groupPage == null,
-                        moreGroups = groupPage?.let { it.size == 20 } ?: previous.moreGroups,
-                    )
-                }
-            }
+            loadOverview(preservePages = false)
             flushPendingRefresh()
         }
+    }
+
+    private suspend fun loadOverview(preservePages: Boolean): Boolean = supervisorScope {
+        val generation = dataGeneration
+        val recentRequest = async {
+            read { repository.getTransactions(HomeActivityLimit, null, null).items }
+        }
+        val groupRequest = async {
+            read {
+                if (preservePages) groups.getLoadedGroups(groupsOffset)
+                else groups.getGroups(GROUP_PAGE_SIZE, 0)
+            }
+        }
+        val recent = recentRequest.await()
+        val rows = groupRequest.await()
+        currentCoroutineContext().ensureActive()
+        if (generation != dataGeneration) return@supervisorScope true
+        if (rows != null) groupsOffset = rows.size
+        _uiState.update { previous ->
+            previous.copy(
+                isLoading = false,
+                activity = recent?.let(::activitySummary) ?: previous.activity,
+                recentTransactions = recent?.take(3) ?: previous.recentTransactions,
+                hasError = recent == null && (!preservePages || previous.hasError),
+                groups = rows ?: previous.groups,
+                groupsFailed = rows == null && (!preservePages || previous.groupsFailed),
+                moreGroups =
+                    rows?.let {
+                        it.isNotEmpty() && it.size % GROUP_PAGE_SIZE == 0
+                    } ?: previous.moreGroups,
+            )
+        }
+        recent != null && rows != null
     }
 
     fun loadMoreGroups() {
         val state = _uiState.value
         if (state.isLoading || state.loadingMoreGroups || !state.moreGroups) return
+        dataGeneration++
         _uiState.update { it.copy(loadingMoreGroups = true, groupsFailed = false) }
         viewModelScope.launch {
-            val page = read { groups.getGroups(20, groupsOffset) }
+            val page = read { groups.getGroups(GROUP_PAGE_SIZE, groupsOffset) }
             if (page != null) groupsOffset += page.size
             _uiState.update {
                 it.copy(
@@ -117,7 +128,8 @@ constructor(
                         else (it.groups + page).distinctBy { group -> group.id },
                     loadingMoreGroups = false,
                     groupsFailed = page == null,
-                    moreGroups = page?.let { rows -> rows.size == 20 } ?: it.moreGroups,
+                    moreGroups =
+                        page?.let { rows -> rows.size == GROUP_PAGE_SIZE } ?: it.moreGroups,
                 )
             }
             flushPendingRefresh()
@@ -130,6 +142,12 @@ constructor(
             refresh()
         }
     }
+
+    private fun activitySummary(rows: List<TransactionDTO>) =
+        HomeActivity(
+            rows.count { it.type == TransactionType.Expense },
+            rows.count { it.type == TransactionType.Settlement },
+        )
 
     private suspend fun <T> read(block: suspend () -> T): T? =
         try {

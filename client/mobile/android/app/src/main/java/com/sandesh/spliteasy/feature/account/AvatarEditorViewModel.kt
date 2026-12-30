@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
 import com.sandesh.spliteasy.data.repository.AuthRepository
-import com.spliteasy.designsystem.components.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException

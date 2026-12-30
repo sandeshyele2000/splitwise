@@ -1,12 +1,12 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.SEAvatarAccessory
-import com.spliteasy.designsystem.components.SEAvatarBody
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEAvatarExpression
-import com.spliteasy.designsystem.components.SEAvatarEyeColor
-import com.spliteasy.designsystem.components.SEAvatarHair
-import com.spliteasy.designsystem.components.SEAvatarOutfit
+import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
+import com.spliteasy.designsystem.components.avatar.SEAvatarBody
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarHair
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test

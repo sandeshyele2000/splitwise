@@ -1,5 +1,277 @@
 # SplitEasy implementation plan
 
+## Commit verification, 2026-12-30
+
+- Reviewed the combined backend and Android changes, including authorization,
+  financial transactions, idempotent offline replay, account-scoped caches,
+  cancellation, Compose state, theme tokens and API/migration compatibility.
+- Fresh disposable PostgreSQL tests passed with race detection and migration
+  checks; Go vet passed. App/Storybook assembly, 21 JVM tests, instrumentation
+  compilation, all three lint tasks and 14 focused app emulator checks passed.
+- Design-system emulator checks passed for the offline banner, light/dark card
+  contrast and slide-button confirmation/accessibility interactions.
+- Kotlin/Go formatting, source line lengths and staged whitespace checks passed.
+  Root scratch text and unused generated artwork are excluded from the commit.
+
+## Outline media picker action, 2026-12-30
+
+- Changed the expense editor's Add photo action to the shared neutral outline
+  button style. Photo selection and the three-photo limit remain unchanged.
+- Verification: app debug compilation, lint, source line lengths and scoped diff
+  checks passed. Reviewed the final change; no device visual check was run.
+
+## Expense notes and photos, 2026-12-30
+
+- Added notes (5000 characters) and up to three JPEG/PNG photos per expense,
+  each limited to 5 MB and 40 megapixels. Photos upload through group-authorized
+  endpoints and are stored in PostgreSQL. Migration 014 adds notes/photo storage.
+- Android supports adding/removing photos, multiline notes, editing and viewing
+  saved content. Newly selected photos require an upload before saving.
+- Existing queued expenses and old clients retain their expense contract.
+- PostgreSQL-backed backend suite, migration checks, upload/read authorization,
+  Android build/lint, 21 JVM tests, expense details/history emulator checks and
+  notes/photo visibility checks passed. Formatting and final diff review passed.
+- Migration 014 was tested in an isolated database. Apply it when updating the
+  running backend. Newly uploaded photo bytes are currently retained in the DB
+  even when removed from an expense.
+
+## Offline banner and Activity reads, 2026-12-30
+
+- Added SEBanner with theme tokens and accessibility announcements, a Storybook
+  preview, and an app-provided banner below shared screen top bars. The app
+  observes validated default-network connectivity while its UI is active.
+- Activity pages now persist per account, cursor, filter and date range through
+  the existing Room cache, with cached reads on transport failure.
+- App/Storybook builds, app/design-system lint, 21 JVM tests, Activity cache
+  restoration/account-isolation and banner placement emulator checks passed.
+  Formatting, source line lengths and final diff review passed.
+
+## Offline expenses in existing groups, 2026-12-30
+
+- Room persists account-scoped group pages, member lists, expense history,
+  balances and settlements under the app’s no-backup directory.
+- Expense creation and removal queue on transport failures. WorkManager retries
+  using the original create key or delete version. The group screen shows pending
+  changes and rejected operations. Removing a pending creation resolves the
+  original create before deleting its server record.
+- Offline access requires previously loaded group data. Standalone friend
+  expenses have no server endpoint. Editing and settlement submission stay online.
+
+## Avatar package imports, 2026-12-30
+
+- Completed the `components.avatar` package move for `SEAvatarStage`, restored
+  shared component imports in the builder and label, and removed stale imports
+  from the avatar group.
+- Updated avatar imports in the theme, app, Storybook and existing tests. Avatar
+  theme/tests now use explicit component imports. Rendering and persisted avatar
+  IDs are unchanged.
+- App/Storybook builds, design-system test APK assembly, app instrumentation-test
+  compilation, 21 JVM tests, app/design-system lint, ktfmt, line lengths and final
+  diff review passed. Emulator tests were not run for this import-only change.
+  Existing avatar annotation-target compiler warnings remain.
+
+## Remove Android gamification, 2026-12-30
+
+- Removed badge/streak UI, achievement state and fetches, DTOs, API/repository
+  methods, localized copy, SVG assets and the feature-specific UI tests/fixtures.
+  Removed the now-unused Coil Compose/SVG dependencies and catalog entries.
+- This supersedes the earlier Android badge/streak implementation entries below.
+  Backend award logic, migrations and demo data remain intact; financial
+  settlement history, its settled-up mascot and ordinary avatar groups remain.
+- App/test APK assembly, lint, 21 JVM tests, 30 Home/navigation/polling/checkpoint
+  emulator checks, formatting, line lengths and diff checks passed. APK inspection
+  confirmed no SVG assets, achievement classes or Coil classes are packaged.
+  Installed the updated debug build on the emulator.
+
+## Circular avatar-group backgrounds, 2026-12-30
+
+- Grouped avatars now sit on a simple themed circle with an outline separating
+  overlapping members. The overflow count uses the same treatment. Group size,
+  member previews, overflow sizing and the single accessible description remain.
+- The shared component updates Groups, Home and the existing Storybook example.
+  App/Storybook builds, design-system lint, ktfmt, line lengths and diff checks
+  passed. No emulator/device was connected for installation or visual checking.
+
+## Local badge and streak demo data, 2026-12-29
+
+- Applied migration 013 to the local development database and restarted only this
+  workspace API on port 8090 with the updated build.
+- Created group 7, Badge & streak demo, for the requested existing account, with
+  two clearly named dummy members, four INR expenses and two settlements. All
+  balances are zero. Only newly created demo records were backdated together to
+  show seven observed UTC debt-free days; existing ledger records were unchanged.
+- Normal ledger/award helpers generated Instant Settler and Debt Ninja evidence;
+  current expense totals qualify the owner for Banker. Receipt Hawk remains
+  unavailable. The actual authorized achievement handler verified all states
+  before the seed transaction committed. No verification session was retained.
+- Removed the temporary opt-in seed helper from the repository. The restarted API
+  passed health and authenticated-route availability checks.
+
+## Single settled-history loader, 2026-12-29
+
+- Suppressed the shared busy indicator while settled history owns its inline
+  loading indicator. Existing request locking, retry and pagination remain intact.
+- Added a screen-level regression check for one indeterminate loader while the
+  Previously settled section is expanded. All three checkpoint emulator checks,
+  app/test APK builds, lint, formatting, line lengths and diff checks passed.
+
+## Centered status feedback and balanced expense rows, 2026-12-29
+
+- Centered screen/section error and empty-state messages across the app; centered
+  standalone loaders within their available width and the initial group loader
+  within the full content area. Existing inline form supporting text and embedded
+  icons retain their contextual alignment. Group retry art/text share a centered
+  column. Confirmed empty expense lists use centered mascot artwork.
+- Expense cards now pair description with an end-aligned amount, then payer
+  identity with a localized expense date. Existing card actions, payer profile
+  navigation, currency formatting and RTL alignment remain available.
+- The standalone-card visual review exposed inherited black text on dark cards.
+  SECard now supplies its matching surface foreground while preserving explicit
+  child colors. Light/dark rendered-pixel checks cover both card variants.
+- App/Storybook/test APK builds, lint, formatting/line checks and 21 JVM tests
+  passed. All 69 app regression checks and nine design-system rendering/button/
+  slide checks passed. Three final SVG/card checks passed; the regenerated
+  expense-row screenshot was visually inspected after fixing dark-card text.
+
+## Group achievement replacement, 2026-12-29
+
+- Replaced XP/levels and first-action badges with the supplied seven SVGs bundled
+  unchanged. Backend owns eligibility; Android owns artwork/localized labels.
+- Added membership-scoped group achievements, UTC debt-free streaks, Clear Slate,
+  Instant Settler, Banker and Debt Ninja. Receipt Hawk remains unavailable until
+  itemized receipts exist. Award evidence commits with settlements and undo
+  cascades it; Banker recalculates after edits/deletions. See backend rules.
+- Migration 013 is required. Existing migrations/data are preserved. Settlement
+  awards begin with deployment; streaks use observable ledger-event history.
+- Uses Coil SVG decoding without raster assets or VectorDrawable conversion.
+  Coil is pinned for compatibility with the existing Kotlin toolchain.
+- Backend tests passed against disposable PostgreSQL with race detection, plus
+  vet and final authorization/rules/OpenAPI checks. Android app/test builds,
+  lint, 21 JVM tests and 31 initial SVG/achievement/navigation emulator checks
+  passed. All seven bundled SVGs match the supplied files byte-for-byte.
+- Receipt Hawk remains deferred by user choice. UTC is the documented streak
+  timezone. Full group-history replay is a known optimization opportunity.
+
+## Slide to record settlement, 2026-12-29
+
+- Added SESlideButton to the design system and Storybook with enabled, label,
+  theme/text-scale controls and reset. Physical LTR dragging confirms on release
+  near the end; incomplete/cancelled drags reset, and completion latches once.
+  Keyboard and accessibility activation remain available.
+- Settlement confirmation uses the slide control, keyed by validated amount to
+  reset a changed draft. Existing payment validation and permissions are retained.
+- App, design-system test APK and Storybook assembly, app/design-system lint,
+  ktfmt, line lengths and diff checks passed. All five emulator interaction tests
+  passed: partial/full drags and one-shot confirmation, physical LTR in RTL,
+  disabled input, keyboard Enter and accessibility activation. No live payment
+  was recorded and no separate light/dark visual review was performed.
+
+## Settlement payment alignment, 2026-12-29
+
+- Aligned sender avatar, arrow and recipient avatar in one row, with the amount
+  directly above the arrow. Kept member names, profile actions and RTL mirroring.
+- App debug assembly, lint, ktfmt, line lengths and diff checks passed.
+  No device visual check was run for this alignment adjustment.
+
+## Four UI quick wins, 2026-12-29
+
+- Centered settlement confirmation, removed duplicate explanatory text, and brought
+  payment avatars together. Empty balances and settlement history reuse mascot art
+  without celebrating an unpaid group. Existing confirmation validation is retained.
+- Added scalable first-expense and first-settlement badge assets on Home. Locked
+  and unlocked status remains readable and the backend remains authoritative.
+- The invitation page now has responsive light/dark styling, Figtree and mascot
+  assets embedded in the API binary, escaped invitation text and a same-origin CSP.
+  Asset serving uses an explicit allowlist; invitation acceptance remains explicit.
+- Removed the four completed items from TODO. App/test APK assembly, 21 JVM tests,
+  four Home/badge/ledger emulator tests, lint, ktfmt, line lengths and diff checks
+  passed. Invitation asset/escaping tests and Go vet passed. Browser preview was
+  unavailable, so the web page still needs a visual check in a real browser.
+
+## Foreground expense polling, 2026-12-29
+
+- Home, Groups, Activity and group details poll their existing authorized read APIs
+  every 30 seconds while the destination is current and resumed. The first tick
+  waits 30 seconds, avoiding duplicate initial loads. An overdue tick runs when
+  the still-composed screen resumes. Navigation/pause cancels in-flight poll reads;
+  no background worker, push setup, backend change or new dependency is required.
+- Automatic refreshes preserve visible pages, filters, dates, cached content and
+  loading indicators. Normal requests take precedence over older poll responses.
+  Failed polls keep cached data and back off to 60, then at most 120 seconds;
+  successful polls restore the normal interval. Failed initial loads still need
+  explicit retry. This is an authorized exception to change-only refetching.
+- Reused Home overview loading, group-page fetching and recent-group validation;
+  consolidated ledger reloads after reads/mutations and removed duplicate DTO
+  imports. Optional analytics/budget errors retain their previous data while core
+  ledger changes can update. Local save events remain for immediate feedback.
+- Polling fetches all currently loaded pages, so requests grow with pagination;
+  a server revision/conditional-read endpoint remains a future optimization.
+- Verification: app/test APK assembly, all 21 JVM tests, all 26 navigation/polling
+  emulator checks, lint, ktfmt, source line lengths and the scoped diff check pass.
+  Coverage includes lifecycle cancellation, retry backoff, remote edits/deletions,
+  checkpoint changes, pagination, filters, initial failure guards and stale polls.
+  The backoff test uses Compose's clock, which drives LaunchedEffect delays.
+  Lint retains existing dependency/resource/Compose warnings outside this change;
+  the repository-wide diff check still reports existing trailing spaces in TODO.
+  Transport tests use in-memory API fixtures; no live two-device check was run.
+
+## Settlement checkpoints in Expenses, 2026-12-29
+
+- Added an atomic backend checkpoint when every group member is balanced. Partial
+  payments preserve earlier coverage; insertion IDs keep new/backdated expenses
+  current. Covered edits/deletions and payment reversals invalidate and recheck
+  coverage. Existing post-settlement expense-edit restrictions are preserved.
+- Migration 012 backfills currently balanced groups under a write lock; baseline
+  dates reflect migration time. The new authorized expense-history read returns
+  checkpoint metadata and separate current/covered pages. Bound pages reject
+  changed checkpoints; existing expense APIs remain compatible.
+- Extracted GroupExpenses and added a collapsed Previously settled section with
+  check icon, localized count/date, accessible expanded/collapsed state and an
+  animated chevron. Covered expenses load on demand and retain normal details.
+  ViewModel-owned guards preserve covered pages and prevent retry loops; stale
+  coverage is cleared before reloading. Older APIs use the ordinary expense list.
+- Verification: full Go/PostgreSQL tests passed with race detection, plus vet and
+  API-contract checks. Android assembly, JVM tests, native-test compilation and
+  lint passed. All 24 native tests passed, including checkpoint collapse/reset,
+  lazy pagination/cache, failure/retry and invalidation, plus existing group and
+  expense-detail regressions. Reviewed native screenshots of both section states.
+  Source formatting and line-length checks passed. Atlas needs the updated
+  backend and migration 012; no remote deployment was performed.
+
+## Settlement payment card composition, 2026-12-29
+
+- Replaced the inline payment row with a focused `SettlementPayment` composable:
+  names at opposite top edges, amount and directional arrow centered below, then
+  transparent avatars at opposite bottom edges. Avatar profile navigation and
+  current-account You labels remain available. Names can wrap at larger text sizes.
+- Record settlement spans the suggested-payment card width and retains the
+  existing payer/owner permission check and confirmation flow.
+- Removed Undo settlement UI, confirmation copy and the unused ViewModel/repository
+  action. Existing backend API compatibility is preserved.
+- App assembly, JVM tests, native-test source compilation, lint, formatting/line
+  checks and `git diff --check` passed. No device visual check was run.
+
+## Group footer, descriptions and search icon, 2026-12-29
+
+- Moved Join from invite after the group cards and pagination as the list footer.
+- Removed currency-code subtitles from group cards, Home activity, group details,
+  expense group selection/header and invitation previews. Member-count subtitles
+  share localized singular/plural copy. Currency selection and money handling
+  continue to use the group's stored currency.
+- Added a search icon through the existing `SETextField.leadingIcon` slot.
+- App assembly, JVM tests, native-test source compilation, lint, formatting/line
+  checks and `git diff --check` passed. No device visual check was run.
+
+## Horizontal settlement identities, 2026-12-29
+
+- Removed the extra avatar group from payment identities. Suggested settlements,
+  recorded settlement cards and the confirmation now show sender and recipient
+  side by side with a directional arrow. Equal-width identity slots retain
+  transparent individual avatars, You labels and member-profile navigation.
+- The arrow mirrors for RTL. App debug assembly, lint, Kotlin formatting,
+  source line-length checks and `git diff --check` passed. No device visual check
+  was run for this layout adjustment.
+
 ## Repository formatting and final verification, 2026-12-29
 
 - Wrapped handwritten Kotlin/Gradle scripts to 100 columns and other source to
@@ -96,7 +368,7 @@ Build a native expense-sharing app that makes organizing shared finances feel re
 - Keep the architecture simple: no domain layer, repository interfaces, binding-only modules or use-case wrappers. Add abstractions only for a demonstrated need and with user agreement.
 - Concrete repositories coordinate API/local storage. Reuse existing DTOs where sufficient; do not duplicate models or add mappers solely to enforce layer boundaries.
 - Coroutines + Flow; lifecycle-aware collection. Preserve cancellation; do not swallow CancellationException. Use IO for blocking work and Default for expensive calculations.
-- Hilt for dependency injection; Room for local data; existing Keystore-backed SessionStore for session persistence; Retrofit/OkHttp + Kotlin Serialization for HTTP; WorkManager for durable sync; Coil for images. Select preference storage only when a feature requires it.
+- Hilt for dependency injection; Room for local data; existing Keystore-backed SessionStore for session persistence; Retrofit/OkHttp + Kotlin Serialization for HTTP; WorkManager for durable sync. Select preference storage only when a feature requires it.
 - Navigation 3, subject to compatibility with the existing toolchain. Use stable compatible dependencies, Compose BOM, and the existing version catalog.
 - Modules: :app (features), :designsystem (standalone Compose UI library), and :storybook (independent component explorer). Keep other feature code in the app until extraction has a demonstrated benefit.
 - Room is the source observed by the UI; server remains authoritative for shared records and permissions.
@@ -751,3 +1023,20 @@ Use the roadmap above to sequence delivery. Complete and verify the online ledge
 - Final app packaging and lint passed after preserving Account's avatar-edit
   protection during its one-time restored-profile check. No backend changes were
   needed for this refresh fix.
+
+## Full compact avatars and profile friendship action, 2026-12-30
+
+- Compact group, identity and member-picker avatars now use full artwork framing
+  with rectangular artwork bounds; circular group backdrops no longer clip hair
+  or clothing. Increased group avatars from 32 to 40 dp and member avatars from
+  48 to 56 dp. Removed group-avatar overlap and raised the minimum group-card
+  width to keep the larger identities and overflow count visible.
+- Non-friend member profiles expose Add friend, excluding the viewer's own
+  profile. Loading prevents duplicate taps; failures retain a retryable action.
+  Confirmed additions update the profile and invalidate the friends cache once.
+- Added idempotent POST /api/friends/{id}, restricted to shared-group members
+  or existing friends, using the existing mutual-friendship table. No migration
+  is required. Added OpenAPI documentation and authorization/idempotency tests.
+- Verification: PostgreSQL-backed backend suite, four new profile emulator tests,
+  Android unit tests, app/design-system lint and source line-length checks passed.
+  All 16 profile/group emulator regressions passed with the final card width.

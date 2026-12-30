@@ -1,6 +1,7 @@
 package com.sandesh.spliteasy.feature.history
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -8,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SESpacing
@@ -85,6 +87,8 @@ internal fun ActivityFiltersSheet(
                 SEText(
                     stringResource(R.string.activity_invalid_range),
                     color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
             SEButton(
                 stringResource(R.string.activity_apply_filters),

@@ -20,7 +20,6 @@ func (api *API) routes() http.Handler {
 	api.registerAnalyticsRoutes(mux)
 	api.registerBudgetRoutes(mux)
 	api.registerSettlementRoutes(mux)
-	mux.HandleFunc("GET /api/gamification/me", api.authenticated(api.progressionHandler))
 	mux.HandleFunc("GET /api/me/analytics", api.authenticated(api.personalAnalyticsHandler))
 	mux.HandleFunc("GET /api/transactions", api.authenticated(api.listTransactionsHandler))
 
@@ -47,6 +46,7 @@ func (api *API) registerUserRoutes(mux *http.ServeMux) {
 }
 
 func (api *API) registerGroupRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/groups/{id}/achievements", api.authenticated(api.groupAchievementsHandler))
 	mux.HandleFunc("GET /api/groups", api.authenticated(api.listGroupsHandler))
 	mux.HandleFunc("POST /api/groups", api.authenticated(api.createGroupHandler))
 	mux.HandleFunc("GET /api/groups/{id}", api.authenticated(api.getGroupHandler))
@@ -58,6 +58,9 @@ func (api *API) registerGroupRoutes(mux *http.ServeMux) {
 }
 
 func (api *API) registerExpenseRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/groups/{id}/expense-history", api.authenticated(api.expenseHistoryHandler))
+	mux.HandleFunc("PUT /api/groups/{id}/photos/{photoID}", api.authenticated(api.uploadExpensePhoto))
+	mux.HandleFunc("GET /api/groups/{id}/photos/{photoID}", api.authenticated(api.getExpensePhoto))
 	mux.HandleFunc("POST /api/groups/{id}/expenses", api.authenticated(api.createExpenseHandler))
 	mux.HandleFunc("GET /api/groups/{id}/expenses", api.authenticated(api.listExpensesHandler))
 	mux.HandleFunc("GET /api/groups/{id}/expenses/{expenseID}", api.authenticated(api.getExpenseHandler))
@@ -100,8 +103,10 @@ func (api *API) registerInvitationRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/invites/preview", api.inviteWork(api.optionalInviteSession(api.previewInvite)))
 	mux.HandleFunc("POST /api/invites/accept", api.authenticated(api.inviteWork(api.acceptInvite)))
 	mux.HandleFunc("GET /api/friends", api.authenticated(api.listFriends))
+	mux.HandleFunc("POST /api/friends/{id}", api.authenticated(api.addFriend))
 	mux.HandleFunc("GET /api/profiles/{id}", api.authenticated(api.getPublicProfile))
 	mux.HandleFunc("POST /api/groups/{id}/friends", api.authenticated(api.addFriendsToGroup))
+	mux.HandleFunc("GET /invite-assets/{asset}", serveInviteAsset)
 	mux.HandleFunc("GET /invite/{kind}/{token}", api.inviteWork(api.inviteLanding))
 	mux.HandleFunc("GET /.well-known/assetlinks.json", api.assetLinks)
 }

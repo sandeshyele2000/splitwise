@@ -1,5 +1,6 @@
 package com.sandesh.spliteasy.feature.ledger
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -86,6 +87,13 @@ constructor(
             _state.update { it.copy(group = group, members = members, original = original) }
         }
 
+    fun uploadPhoto(uri: Uri, onUploaded: (String) -> Unit) = request {
+        val group = checkNotNull(_state.value.group)
+        val id = UUID.randomUUID().toString()
+        ledger.uploadPhoto(group.id, id, uri)
+        onUploaded(id)
+    }
+
     fun save(payload: ExpenseRequest?) = request {
         val group = checkNotNull(_state.value.group)
         val original = _state.value.original
@@ -99,7 +107,7 @@ constructor(
             saved[PendingRequest] = encoded
             _state.update { it.copy(pendingCreate = true) }
             try {
-                ledger.createExpense(group.id, key, json.decodeFromString<ExpenseRequest>(encoded))
+                ledger.submitCreate(group.id, key, json.decodeFromString<ExpenseRequest>(encoded))
             } catch (error: HttpException) {
                 if (error.code() in listOf(400, 401, 403, 404, 422)) clearPending()
                 throw error
@@ -141,6 +149,6 @@ constructor(
         const val PendingRequest = "editor_payload"
         const val RequestKey = "editor_idempotency"
         const val Done = "editor_done"
-        const val GroupPageSize = 50
+        const val GroupPageSize = GroupsRepository.GROUP_PAGE_SIZE
     }
 }

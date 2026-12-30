@@ -23,7 +23,15 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
-import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
+import com.spliteasy.designsystem.components.avatar.SEAvatarBody
+import com.spliteasy.designsystem.components.avatar.SEAvatarBuilder
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarHair
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

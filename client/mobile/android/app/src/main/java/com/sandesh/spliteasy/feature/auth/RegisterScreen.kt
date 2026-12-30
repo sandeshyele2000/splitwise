@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.spliteasy.designsystem.components.SEButton
@@ -78,9 +79,19 @@ internal fun RegisterScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
             if (invalid)
-                SEText(stringResource(R.string.register_validation), color = SETheme.colors.error)
+                SEText(
+                    stringResource(R.string.register_validation),
+                    color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
             if (state.failed)
-                SEText(stringResource(R.string.register_failed), color = SETheme.colors.error)
+                SEText(
+                    stringResource(R.string.register_failed),
+                    color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
             SEButton(
                 stringResource(R.string.register_title),
                 onClick = {

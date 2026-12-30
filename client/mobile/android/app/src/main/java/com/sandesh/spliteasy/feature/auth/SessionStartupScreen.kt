@@ -45,6 +45,7 @@ fun SessionStartupScreen(
                         else R.string.session_restoring
                     ),
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -150,6 +150,8 @@ class SocialLifecycleTest {
     }
 
     private class FakeSocialApi : SocialApi {
+        override suspend fun addFriend(id: Long) {}
+
         var accepted = 0
         var issued = 0
         var active: InvitationDTO? = null

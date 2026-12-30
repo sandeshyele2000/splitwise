@@ -11,7 +11,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatarBody
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.*
 import org.junit.Rule

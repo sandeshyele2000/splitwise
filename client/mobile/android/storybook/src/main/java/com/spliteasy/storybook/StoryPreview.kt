@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -24,6 +25,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarBuilder
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
+import com.spliteasy.designsystem.components.avatar.SEAvatarGroup
+import com.spliteasy.designsystem.components.avatar.SEAvatarHairColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarLabel
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
+import com.spliteasy.designsystem.components.avatar.SEAvatarStage
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.LocalDate
@@ -38,6 +49,7 @@ fun StoryPreview(
 ) {
     val primaryIcon = painterResource(R.drawable.ic_groups)
     when (story) {
+        ComponentStory.Banner -> SEBanner(stringResource(R.string.story_banner_message))
         ComponentStory.QrCode ->
             SEQrCode(
                 "https://example.com/invite/${if (options.checked) "group" else "friend"}/" +
@@ -129,6 +141,19 @@ fun StoryPreview(
                         SEFabAction(stringResource(R.string.fab_new_expense), onActivate),
                     ),
             )
+        ComponentStory.SlideButton ->
+            Column {
+                key(options.selection, options.enabled, options.text) {
+                    SESlideButton(options.text, onActivate, enabled = options.enabled)
+                }
+                SEButton(
+                    stringResource(R.string.slide_reset),
+                    {
+                        onChange(options.copy(selection = options.selection + 1))
+                    },
+                    style = SEButtonStyle.Text,
+                )
+            }
         ComponentStory.Button ->
             SEButton(
                 options.text,

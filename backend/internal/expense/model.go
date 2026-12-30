@@ -5,6 +5,8 @@ import "time"
 const MaxAmount int64 = 1_000_000_000_000
 
 type Expense struct {
+	Notes       string    `json:"notes"`
+	Photos      []string  `json:"photos,omitempty" gorm:"serializer:json;type:jsonb"`
 	ID          uint      `json:"id"`
 	GroupID     uint      `json:"groupId"`
 	PaidBy      uint      `json:"paidBy"`

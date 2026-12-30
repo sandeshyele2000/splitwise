@@ -37,6 +37,39 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
     // The API pages oldest first. Keep new groups visible without changing server offsets.
     private val recentGroups = linkedMapOf<Long, GroupDTO>()
     private var nextOffset = 0
+    private var dataGeneration = 0
+    private var hasLoaded = false
+
+    suspend fun poll(): Boolean {
+        val current = _uiState.value
+        if (!hasLoaded || current.isLoading || current.isLoadingMore) return true
+        val generation = dataGeneration
+        return try {
+            val page = groupsRepository.getLoadedGroups(nextOffset)
+            val recentIds = recentGroups.keys.toList()
+            val recent = readRecentGroups(page, recentIds)
+            currentCoroutineContext().ensureActive()
+            if (generation == dataGeneration) {
+                loadedGroups = page
+                nextOffset = page.size
+                recentIds.forEach { recentGroups.remove(it) }
+                recent.forEach { recentGroups[it.id] = it }
+                _uiState.update {
+                    it.copy(
+                        groups = visibleGroups(),
+                        hasError = false,
+                        loadMoreFailed = false,
+                        canLoadMore = page.isNotEmpty() && page.size % PAGE_SIZE == 0,
+                    )
+                }
+            }
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private var seenMembershipRevision: Int? = null
 
@@ -51,6 +84,7 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
     }
 
     fun onGroupCreated(group: GroupDTO) {
+        dataGeneration++
         recentGroups[group.id] = group
         _uiState.update {
             it.copy(groups = visibleGroups(), createdGroup = group)
@@ -66,6 +100,7 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
 
     fun loadGroups() {
         request?.cancel()
+        dataGeneration++
         _uiState.update {
             it.copy(
                 isLoading = true,
@@ -79,15 +114,10 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
                 val page = groupsRepository.getGroups(PAGE_SIZE, 0)
                 // Refresh recently created rows too, including membership/deletion changes.
                 val recentIds = recentGroups.keys.toList()
-                val recent = recentIds.mapNotNull { id ->
-                    try {
-                        page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
-                    } catch (error: HttpException) {
-                        if (error.code() == 403 || error.code() == 404) null else throw error
-                    }
-                }
+                val recent = readRecentGroups(page, recentIds)
                 currentCoroutineContext().ensureActive()
                 loadedGroups = page
+                hasLoaded = true
                 nextOffset = page.size
                 // Keep creations that arrived while checking the captured IDs.
                 recentIds.forEach { recentGroups.remove(it) }
@@ -111,6 +141,7 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
     fun loadMore() {
         val state = _uiState.value
         if (state.isLoading || state.isLoadingMore || !state.canLoadMore) return
+        dataGeneration++
         _uiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         request = viewModelScope.launch {
             try {
@@ -134,6 +165,15 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
             }
         }
     }
+
+    private suspend fun readRecentGroups(page: List<GroupDTO>, ids: List<Long>): List<GroupDTO> =
+        ids.mapNotNull { id ->
+            try {
+                page.firstOrNull { it.id == id } ?: groupsRepository.getGroup(id)
+            } catch (error: HttpException) {
+                if (error.code() == 403 || error.code() == 404) null else throw error
+            }
+        }
 
     private fun visibleGroups(): List<GroupDTO> =
         (recentGroups.values.reversed() + loadedGroups).distinctBy { it.id }

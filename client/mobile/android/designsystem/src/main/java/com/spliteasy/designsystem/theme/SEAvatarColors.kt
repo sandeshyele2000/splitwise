@@ -3,7 +3,11 @@ package com.spliteasy.designsystem.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.avatar.SEAvatarBackground
+import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarHairColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarOutfitColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 
 /** Identity artwork keeps its colors across themes; editor surfaces use the active UI theme. */
 @Immutable

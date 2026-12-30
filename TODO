@@ -1,28 +1,37 @@
-we can have one more option called join group via code.
-the group owner has to generate a unique code and gets a popup with code.
-that code they can send to other user.
-the user has to enter this code after clicking on the join group via code option available in the groups screen.
+
+Ths svgs are not properly used its blury.
+The badges should not be part of individual group
+but a collective item for the user
+the badges has to be shown in the account screen of the members and account screen of the logged in user.
+remove the badges displayed in the group details.
+take reference from duolingo on how they show the badges and achievements.
+
+Generate all the icons / use filled and lined icons across the app, make it colorful.
+
+
+Offline support for the all the features
+  - [x] Offline banner below the top bar through shared SEBanner.
+  - [x] Activity offline reads for previously fetched pages, filters and date ranges.
+
+
+App Notifications
+  - on new expense addition
+  - any group activity
+  and others.
 
 
 
-add a note - always prefer icons and less to next text.
+Why do we always land on the get started screen ?
+  - improve in this area ?
+
+Integrate Rive.
+  - Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.
+  - animated splash screens between if group expenses are settled, user gained a new badge or crossed a milestone. etc
+  - improve the mascot design.
 
 
+Can we make this SDUI ?
 
-why this is not a func ?
-
-GET /api/gamification/me", api.authenticated(api.progressionHandler))
-	mux.HandleFunc("GET /api/me/analytics", api.authenticated(api.personalAnalyticsHandler))
-	mux.HandleFunc("GET /api/transactions"
-
-
-Pending
-- [ ] Integrate Rive. Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.
-- badge assets for achievements, and use them.
-
-
-- Offline support for the all the features
-  Offline banner [add a banner component and then show it below topbar if present.]
 
 Final phase - AI service (deferred)
-- [ ] Build a separate service to make SplitEasy AI powered, after the existing roadmap phases. Plan natural-language expense drafts, receipt extraction, category suggestions and spending summaries; finalize the initial use cases when this phase starts. See client/mobile/android/docs/PLAN.md.
+  - Build a separate service to make SplitEasy AI powered, after the existing roadmap phases. Plan natural-language expense drafts, receipt extraction, category suggestions and spending summaries; finalize the initial use cases when this phase starts. See client/mobile/android/docs/PLAN.md.

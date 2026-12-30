@@ -34,15 +34,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEAvatarGroup
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
+import com.spliteasy.designsystem.components.SEIcon
 import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarGroup
 import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
@@ -103,17 +104,6 @@ fun GroupsScreen(
                 verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
                 horizontalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
             ) {
-                onJoinInvite?.let { open ->
-                    item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
-                        SEButton(
-                            stringResource(R.string.invite_paste_title),
-                            open,
-                            Modifier.fillMaxWidth(),
-                            style = SEButtonStyle.Text,
-                            elevated = false,
-                        )
-                    }
-                }
                 if (state.groups.isNotEmpty()) {
                     item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
@@ -125,6 +115,12 @@ fun GroupsScreen(
                                 },
                                 labelText = stringResource(R.string.groups_filter_label),
                                 singleLine = true,
+                                leadingIcon = {
+                                    SEIcon(
+                                        painterResource(R.drawable.ic_search),
+                                        contentDescription = null,
+                                    )
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             SEText(
@@ -142,17 +138,25 @@ fun GroupsScreen(
                 }
                 if (state.hasError || state.loadMoreFailed) {
                     item(key = "load-status", span = { GridItemSpan(maxLineSpan) }) {
-                        if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
-                            SEIllustration(
-                                painterResource(R.drawable.mascot_retry),
-                                null,
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+                        ) {
+                            if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
+                                SEIllustration(
+                                    painterResource(R.drawable.mascot_retry),
+                                    null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            SEText(
+                                stringResource(R.string.groups_pull_to_refresh),
+                                color = SETheme.colors.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
                             )
                         }
-                        SEText(
-                            stringResource(R.string.groups_pull_to_refresh),
-                            color = SETheme.colors.onSurfaceVariant,
-                        )
                     }
                 }
                 if (!state.isLoading && !state.hasError && state.groups.isEmpty()) {
@@ -160,7 +164,11 @@ fun GroupsScreen(
                 }
                 if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
                     item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) {
-                        SEText(stringResource(R.string.groups_filter_empty))
+                        SEText(
+                            stringResource(R.string.groups_filter_empty),
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
                 items(visibleGroups, key = { it.id }) { group ->
@@ -176,6 +184,17 @@ fun GroupsScreen(
                         GroupsPagination(
                             isLoading = state.isLoadingMore,
                             onLoadMore = onLoadMore,
+                        )
+                    }
+                }
+                onJoinInvite?.let { open ->
+                    item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
+                        SEButton(
+                            stringResource(R.string.invite_paste_title),
+                            open,
+                            Modifier.fillMaxWidth(),
+                            style = SEButtonStyle.Text,
+                            elevated = false,
                         )
                     }
                 }
@@ -205,6 +224,7 @@ private fun GroupsEmpty() {
                 stringResource(R.string.groups_empty),
                 color = SETheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -222,11 +242,6 @@ private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
             style = SETheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-        )
-        SEText(
-            group.currency,
-            style = SETheme.typography.labelMedium,
-            color = SETheme.colors.onSurfaceVariant,
         )
         GroupMemberAvatars(group)
     }

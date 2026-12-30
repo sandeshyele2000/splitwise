@@ -5,12 +5,19 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sandesh.spliteasy.core.network.connectivity
 import com.sandesh.spliteasy.feature.auth.SignInViewModel
 import com.sandesh.spliteasy.navigation.AppNavigation
+import com.spliteasy.designsystem.components.LocalSEScreenBanner
+import com.spliteasy.designsystem.components.SEBanner
 import com.spliteasy.designsystem.theme.SETheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -31,12 +38,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             val signInViewModel: SignInViewModel = viewModel()
 
+            val connected by remember {
+                connectivity(applicationContext)
+            }
+                .collectAsStateWithLifecycle(initialValue = true)
             SETheme {
-                AppNavigation(
-                    signInViewModel = signInViewModel,
-                    incomingLink = incomingLink,
-                    onIncomingConsumed = { incomingLink = null },
-                )
+                CompositionLocalProvider(
+                    LocalSEScreenBanner provides
+                        {
+                            if (!connected) SEBanner(stringResource(R.string.offline_banner))
+                        }
+                ) {
+                    AppNavigation(
+                        signInViewModel = signInViewModel,
+                        incomingLink = incomingLink,
+                        onIncomingConsumed = { incomingLink = null },
+                    )
+                }
             }
         }
     }

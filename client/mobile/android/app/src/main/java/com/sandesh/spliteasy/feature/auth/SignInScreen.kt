@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +42,7 @@ import com.sandesh.spliteasy.R
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEDivider
 import com.spliteasy.designsystem.components.SEIconButton
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
@@ -108,18 +110,10 @@ private fun SignInContent(
                     style = SETheme.typography.headlineLarge,
                     modifier = Modifier.semantics { heading() },
                 )
-                SEText(
-                    stringResource(R.string.sign_in_description),
-                    style = SETheme.typography.bodyLarge,
-                    color = SETheme.colors.onSurfaceVariant,
-                )
             }
 
             Column(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .background(SETheme.colors.secondaryContainer, SETheme.shapes.large)
-                        .padding(SESpacing.large),
+                modifier = Modifier.fillMaxWidth().padding(SESpacing.large),
                 verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
             ) {
                 SETextField(
@@ -195,6 +189,7 @@ private fun SignInContent(
                                 .background(SETheme.colors.errorContainer, SETheme.shapes.small)
                                 .padding(SESpacing.medium)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
+                        textAlign = TextAlign.Center,
                     )
                 }
 
@@ -210,6 +205,8 @@ private fun SignInContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+
+            SEDivider()
 
             if (onRegister != null) {
                 Column(

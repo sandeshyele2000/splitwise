@@ -1,9 +1,13 @@
 package com.sandesh.spliteasy.feature.ledger
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,12 +24,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.ExpenseParticipant
@@ -55,6 +61,7 @@ internal fun ExpenseEditorScreen(
     onLoadMore: () -> Unit,
     onReload: () -> Unit,
     onSave: (ExpenseRequest?) -> Unit,
+    onPhoto: (Uri, (String) -> Unit) -> Unit = { _, _ -> },
 ) {
     val scrollState = rememberScrollState()
     LaunchedEffect(state.group?.id, state.original?.version) { scrollState.scrollTo(0) }
@@ -77,7 +84,9 @@ internal fun ExpenseEditorScreen(
             verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
         ) {
             if (state.busy && state.group == null)
-                SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
+                }
             if (state.failed) {
                 SEText(
                     stringResource(
@@ -88,7 +97,8 @@ internal fun ExpenseEditorScreen(
                         }
                     ),
                     color = SETheme.colors.error,
-                    modifier = Modifier.padding(SESpacing.screenPadding),
+                    modifier = Modifier.padding(SESpacing.screenPadding).fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
             }
             val group = state.group
@@ -111,7 +121,6 @@ internal fun ExpenseEditorScreen(
                                 enabled = !state.busy,
                             ) {
                                 SEText(item.name, style = SETheme.typography.titleMedium)
-                                SEText(item.currency)
                             }
                         }
                         if (state.moreGroups)
@@ -123,7 +132,9 @@ internal fun ExpenseEditorScreen(
                 group != null && state.pendingCreate ->
                     Column(Modifier.padding(SESpacing.screenPadding)) {
                         if (state.busy) {
-                            SEProgressIndicator()
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                SEProgressIndicator()
+                            }
                             SEText(stringResource(R.string.expense_saving))
                         } else {
                             LedgerButton(
@@ -141,6 +152,7 @@ internal fun ExpenseEditorScreen(
                             state,
                             viewerId,
                             onSave,
+                            onPhoto,
                             scrollState,
                             onDraftChanged = { hasDraft = true },
                         )
@@ -188,6 +200,7 @@ private fun ExpenseForm(
     state: ExpenseEditorState,
     viewerId: Long,
     onSave: (ExpenseRequest) -> Unit,
+    onPhoto: (Uri, (String) -> Unit) -> Unit,
     scrollState: ScrollState,
     onDraftChanged: () -> Unit,
 ) {
@@ -195,6 +208,17 @@ private fun ExpenseForm(
     val focus = LocalFocusManager.current
     val members = state.members.sortedBy { it.id }
     val locale = LocalConfiguration.current.locales[0]
+    var notes by rememberSaveable { mutableStateOf(original?.notes.orEmpty()) }
+    var photos by rememberSaveable { mutableStateOf(ArrayList(original?.photos.orEmpty())) }
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let {
+                onPhoto(it) { id ->
+                    photos = ArrayList(photos + id)
+                    onDraftChanged()
+                }
+            }
+        }
     var description by rememberSaveable { mutableStateOf(original?.description.orEmpty()) }
     var amount by rememberSaveable {
         mutableStateOf(original?.amount?.let { amountInput(it, group.currency) }.orEmpty())
@@ -286,7 +310,8 @@ private fun ExpenseForm(
     val descriptionValid =
         description.trim().let { it.isNotEmpty() && it.codePointCount(0, it.length) <= 500 }
     val valid =
-        descriptionValid &&
+        notes.codePointCount(0, notes.length) <= 5000 &&
+            descriptionValid &&
             total != null &&
             validDate &&
             payerId != null &&
@@ -299,7 +324,7 @@ private fun ExpenseForm(
             verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
         ) {
             SEText(
-                stringResource(R.string.ledger_group_currency, group.name, group.currency),
+                group.name,
                 style = SETheme.typography.bodyMedium,
                 color = SETheme.colors.onSurfaceVariant,
             )
@@ -351,6 +376,36 @@ private fun ExpenseForm(
                         } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                SETextField(
+                    notes,
+                    {
+                        notes = it
+                        onDraftChanged()
+                    },
+                    label = { SEText(stringResource(R.string.expense_notes)) },
+                    singleLine = false,
+                    enabled = enabled,
+                    isError = notes.codePointCount(0, notes.length) > 5000,
+                )
+                SEButton(
+                    stringResource(R.string.expense_add_photo),
+                    {
+                        picker.launch(arrayOf("image/jpeg", "image/png"))
+                    },
+                    enabled = enabled && photos.size < 3,
+                    style = SEButtonStyle.Secondary,
+                )
+                photos.forEachIndexed { index, id ->
+                    SEButton(
+                        stringResource(R.string.expense_remove_photo, index + 1),
+                        {
+                            photos = ArrayList(photos - id)
+                            onDraftChanged()
+                        },
+                        enabled = enabled,
+                        style = SEButtonStyle.Text,
+                    )
+                }
                 val dateLabel = runCatching {
                     LocalDate.parse(date)
                         .format(
@@ -519,6 +574,8 @@ private fun ExpenseForm(
                     SEText(
                         stringResource(R.string.expense_participants_error),
                         color = SETheme.colors.error,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -540,6 +597,8 @@ private fun ExpenseForm(
                     stringResource(R.string.expense_check_fields),
                     color = SETheme.colors.error,
                     style = SETheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
             }
             SEButton(
@@ -583,6 +642,8 @@ private fun ExpenseForm(
                 participants,
                 date,
                 category.value,
+                notes = notes,
+                photos = photos,
             )
         SEModal(
             title = stringResource(R.string.expense_review),

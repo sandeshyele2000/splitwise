@@ -41,9 +41,20 @@ class ExpenseDetailsUxTest {
         compose.onNodeWithText("Member 18").assertIsDisplayed()
     }
 
+    @Test
+    fun notesAndPhotoActionsAreVisible() {
+        show(viewer = 2, media = true)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Dinner receipt notes"))
+        compose.onNodeWithText("Dinner receipt notes").assertIsDisplayed()
+        compose
+            .onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasText("View photo 1", ignoreCase = true))
+        compose.onNodeWithText("View photo 1", ignoreCase = true).assertIsDisplayed()
+    }
+
     private var edited = false
 
-    private fun show(viewer: Long, fontScale: Float = 1f) {
+    private fun show(viewer: Long, fontScale: Float = 1f, media: Boolean = false) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -62,12 +73,15 @@ class ExpenseDetailsUxTest {
                                     1,
                                     (1L..18L).map { ExpenseShareDTO(it, 1000) },
                                     "groceries",
+                                    notes = if (media) "Dinner receipt notes" else "",
+                                    photos = if (media) listOf("photo-test") else emptyList(),
                                 ),
                             group = GroupDTO(2, 1, "Weekend", "USD", "2026-12-01T00:00:00Z"),
                             members = (1L..18L).map { LedgerMember(it, "Member $it") },
                             viewer = viewer,
                             onDismiss = {},
                             onEdit = { edited = true },
+                            onPhoto = {},
                             onDelete = {},
                         )
                     }

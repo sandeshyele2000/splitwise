@@ -1,4 +1,4 @@
-package com.spliteasy.designsystem.components
+package com.spliteasy.designsystem.components.avatar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.semantics
+import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.theme.SETheme
 
 /** A compact identity row; names remain visible and spoken alongside decorative artwork. */
@@ -34,15 +36,14 @@ fun SEAvatarLabel(
             avatar,
             Modifier.size(SETheme.dimensions.memberAvatar),
             null,
-            shape = SETheme.shapes.small,
-            framing = SEAvatarFraming.Head,
+            shape = RectangleShape,
+            framing = SEAvatarFraming.Full,
             showBackground = false,
         )
         Column(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(SETheme.spacing.extraSmall),
         ) {
-            SEText(name, style = SETheme.typography.titleSmall)
             supportingText?.let {
                 SEText(
                     it,
@@ -50,6 +51,7 @@ fun SEAvatarLabel(
                     color = SETheme.colors.onSurfaceVariant,
                 )
             }
+            SEText(name, style = SETheme.typography.titleSmall)
         }
         Box(Modifier.widthIn(max = SETheme.dimensions.memberTrailingMaxWidth)) { trailing() }
     }

@@ -12,12 +12,13 @@ import (
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
 	"split-wise/internal/httputil"
-	"split-wise/internal/progression"
 
 	"gorm.io/gorm"
 )
 
 type expenseRequest struct {
+	Notes        *string               `json:"notes,omitempty"`
+	Photos       []string              `json:"photos,omitempty"`
 	PaidBy       uint                  `json:"paidBy"`
 	Description  string                `json:"description"`
 	Amount       int64                 `json:"amount"`
@@ -34,6 +35,10 @@ func decodeExpense(res http.ResponseWriter, req *http.Request) (expenseRequest, 
 		return input, nil, false
 	}
 	input.Description = strings.TrimSpace(input.Description)
+	if (input.Notes != nil && utf8.RuneCountInString(*input.Notes) > 5000) || len(input.Photos) > 3 {
+		httputil.WriteError(res, 400, "Use up to 5000 characters of notes and 3 photos")
+		return input, nil, false
+	}
 	if input.Description == "" || utf8.RuneCountInString(input.Description) > 500 || input.PaidBy == 0 ||
 		uint64(input.PaidBy) > 1<<63-1 {
 		httputil.WriteError(res, http.StatusBadRequest, "Provide paidBy and a description of 1 to 500 characters")
@@ -91,7 +96,11 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 	}
 	// Fingerprint decoded input before applying time-dependent defaults. JSON
 	// whitespace and object key order do not affect retries across UTC midnight.
-	body, err := json.Marshal(input)
+	hashInput := input
+	if hashInput.Notes != nil && *hashInput.Notes == "" {
+		hashInput.Notes = nil
+	}
+	body, err := json.Marshal(hashInput)
 	if err != nil {
 		writeAPIError(res, err)
 		return
@@ -116,6 +125,9 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 				return nil, err
 			}
 		}
+		if err := checkExpensePhotos(tx, g.ID, input.Photos); err != nil {
+			return nil, err
+		}
 		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
 			return nil, err
 		}
@@ -126,6 +138,7 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 			input.Category = expense.CategoryOther
 		}
 		record := expense.Expense{
+			Notes: expenseNotes(input.Notes), Photos: append([]string{}, input.Photos...),
 			ExpenseDate: input.ExpenseDate,
 			Category:    input.Category,
 			GroupID:     g.ID,
@@ -144,9 +157,6 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 		deltas := make(map[uint]int64)
 		expenseDeltas(deltas, record, 1)
 		if err := appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_created", deltas); err != nil {
-			return nil, err
-		}
-		if err := progression.Grant(tx, record.CreatedBy, record.ID, "expense"); err != nil {
 			return nil, err
 		}
 		if key != "" {
@@ -253,12 +263,21 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := canEditExpense(tx, req, g, record); err != nil {
 			return nil, err
 		}
+		if err := checkExpensePhotos(tx, g.ID, input.Photos); err != nil {
+			return nil, err
+		}
 		if err := checkParticipants(tx, g.ID, input.PaidBy, shares); err != nil {
 			return nil, err
 		}
 		previous := *record
 		record.PaidBy = input.PaidBy
 		record.Description = input.Description
+		if input.Notes != nil {
+			record.Notes = *input.Notes
+		}
+		if input.Photos != nil {
+			record.Photos = input.Photos
+		}
 		record.Amount = input.Amount
 		record.SplitType = input.SplitType
 		if input.ExpenseDate != "" {
@@ -293,9 +312,6 @@ func (api *API) deleteExpenseHandler(res http.ResponseWriter, req *http.Request)
 		if err := canEditExpense(tx, req, g, record); err != nil {
 			return nil, err
 		}
-		if err := progression.Revoke(tx, record.ID, "expense"); err != nil {
-			return nil, err
-		}
 		if err := tx.Delete(record).Error; err != nil {
 			return nil, err
 		}
@@ -303,4 +319,33 @@ func (api *API) deleteExpenseHandler(res http.ResponseWriter, req *http.Request)
 		expenseDeltas(deltas, *record, -1)
 		return nil, appendLedgerEvent(tx, g.ID, currentUser(req), record.ID, "expense_deleted", deltas)
 	})
+}
+
+func checkExpensePhotos(tx *gorm.DB, groupID uint, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool)
+	for _, id := range ids {
+		if !photoID.MatchString(id) || seen[id] {
+			return problem(400, "Invalid or duplicate photo")
+		}
+		seen[id] = true
+	}
+	var count int64
+	if err := tx.Model(&expensePhoto{}).Where("group_id = ? AND id IN ?", groupID, ids).
+		Count(&count).Error; err != nil {
+		return err
+	}
+	if count != int64(len(ids)) {
+		return problem(400, "Upload photos to this group first")
+	}
+	return nil
+}
+
+func expenseNotes(notes *string) string {
+	if notes == nil {
+		return ""
+	}
+	return *notes
 }

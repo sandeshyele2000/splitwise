@@ -2,6 +2,7 @@ package com.sandesh.spliteasy.feature.groups
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,16 +14,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEAvatar
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEAvatarFraming
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECheckbox
@@ -31,6 +32,9 @@ import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SESelect
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -118,7 +122,10 @@ fun CreateGroupScreen(
                     style = SETheme.typography.bodySmall,
                     color = SETheme.colors.secondary,
                 )
-            if (state.friendsLoading) SEProgressIndicator()
+            if (state.friendsLoading)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SEProgressIndicator()
+                }
             if (state.friendsFailed)
                 SEButton(
                     stringResource(R.string.invite_retry),
@@ -127,7 +134,12 @@ fun CreateGroupScreen(
                     style = SEButtonStyle.Text,
                 )
             if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed)
-                SEText(stringResource(R.string.friends_empty), style = SETheme.typography.bodySmall)
+                SEText(
+                    stringResource(R.string.friends_empty),
+                    style = SETheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
             state.friends.forEach { friend ->
                 SECheckbox(
                     checked = friend.id in state.selectedFriends,
@@ -141,7 +153,8 @@ fun CreateGroupScreen(
                             friend.avatar?.toConfig() ?: SEAvatarConfig(),
                             Modifier.size(SETheme.dimensions.memberAvatar),
                             null,
-                            framing = SEAvatarFraming.Head,
+                            shape = RectangleShape,
+                            framing = SEAvatarFraming.Full,
                             showBackground = false,
                         )
                     },
@@ -159,6 +172,8 @@ fun CreateGroupScreen(
                 SEText(
                     text = stringResource(R.string.create_group_failed),
                     color = SETheme.colors.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                 )
             }
 

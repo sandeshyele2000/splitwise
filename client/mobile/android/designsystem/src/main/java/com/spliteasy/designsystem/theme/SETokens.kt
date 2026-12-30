@@ -19,7 +19,7 @@ data class SESpacingTokens(
     val large: Dp = 16.dp,
     val extraLarge: Dp = 24.dp,
     val huge: Dp = 32.dp,
-    val screenPadding: Dp = large,
+    val screenPadding: Dp = medium,
     val sectionGap: Dp = extraLarge,
     val itemGap: Dp = medium,
 ) {
@@ -83,14 +83,14 @@ data class SEDimensionTokens(
     val avatarSwatch: Dp = 28.dp,
     val profileSheetMaxHeight: Dp = 480.dp,
     val qrCode: Dp = 200.dp,
-    val memberAvatar: Dp = 48.dp,
-    val avatarGroup: Dp = 32.dp,
+    val memberAvatar: Dp = 56.dp,
+    val avatarGroup: Dp = 40.dp,
     val memberTrailingMaxWidth: Dp = 144.dp,
     val iconButtonSmall: Dp = 36.dp,
     val iconSmall: Dp = 20.dp,
     val groupCoverHeight: Dp = 96.dp,
     val groupCoverCompact: Dp = 56.dp,
-    val groupCardMinimumWidth: Dp = 128.dp,
+    val groupCardMinimumWidth: Dp = 160.dp,
 ) {
     init {
         require(

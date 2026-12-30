@@ -14,6 +14,6 @@ class HomeScreenTest {
         compose.setContent { SETheme { HomeScreen("Morgan", HomeUiState(), {}, {}, {}) } }
         compose.onNodeWithText("Your spending").assertDoesNotExist()
         compose.onNodeWithText("Spending calendar").assertDoesNotExist()
-        compose.onNodeWithText("Your milestones").assertExists()
+        compose.onNodeWithText("Your milestones").assertDoesNotExist()
     }
 }

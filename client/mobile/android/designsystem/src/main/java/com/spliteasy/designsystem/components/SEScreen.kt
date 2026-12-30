@@ -36,11 +36,16 @@ fun SEScreen(
     scrollToTop: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val banner = LocalSEScreenBanner.current
     val refreshState = rememberPullToRefreshState()
     SEScaffold(
         modifier = modifier,
         topBar = {
-            if (topBar != null) topBar() else SETopBar(title, onBack = onBack, actions = actions)
+            Column {
+                if (topBar != null) topBar()
+                else SETopBar(title, onBack = onBack, actions = actions)
+                banner()
+            }
         },
         bottomBar = bottomBar,
         floatingActionButton = {

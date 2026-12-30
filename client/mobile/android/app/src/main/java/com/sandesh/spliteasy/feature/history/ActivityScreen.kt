@@ -1,6 +1,7 @@
 package com.sandesh.spliteasy.feature.history
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -104,6 +105,8 @@ fun ActivityScreen(
                     SEText(
                         stringResource(R.string.history_pull_to_refresh),
                         color = SETheme.colors.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }

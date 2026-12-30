@@ -1,6 +1,6 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.SEAvatarAccessory
+import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test

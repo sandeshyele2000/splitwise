@@ -244,6 +244,7 @@ fun AppNavigation(
                                 val viewModel: HomeViewModel =
                                     hiltViewModel(checkNotNull(sessionOwner))
                                 val homeState by viewModel.uiState.collectAsStateWithLifecycle()
+                                ForegroundPolling(current == Home, poll = viewModel::poll)
                                 LaunchedEffect(ledgerRevision, membershipRevision) {
                                     viewModel.refreshIfLedgerChanged(
                                         ledgerRevision,
@@ -280,6 +281,7 @@ fun AppNavigation(
                                     hiltViewModel(checkNotNull(sessionOwner))
                                 val groupsState by
                                     groupsViewModel.uiState.collectAsStateWithLifecycle()
+                                ForegroundPolling(current == Groups, poll = groupsViewModel::poll)
                                 LaunchedEffect(membershipRevision) {
                                     groupsViewModel.refreshIfMembershipChanged(membershipRevision)
                                 }
@@ -322,6 +324,9 @@ fun AppNavigation(
                             entry<GroupDetails> { destination ->
                                 val viewModel: GroupLedgerViewModel = hiltViewModel()
                                 val ledger by viewModel.state.collectAsStateWithLifecycle()
+                                ForegroundPolling(current == destination) {
+                                    viewModel.poll(destination.groupId)
+                                }
                                 val results = LocalResultEventBus.current
                                 LaunchedEffect(destination.groupId) {
                                     viewModel.ensureLoaded(destination.groupId)
@@ -405,6 +410,7 @@ fun AppNavigation(
                                         )
                                     },
                                     onSave = viewModel::save,
+                                    onPhoto = viewModel::uploadPhoto,
                                 )
                             }
 
@@ -452,6 +458,7 @@ fun AppNavigation(
                                 val viewModel: HistoryViewModel =
                                     hiltViewModel(checkNotNull(sessionOwner))
                                 val historyState by viewModel.uiState.collectAsStateWithLifecycle()
+                                ForegroundPolling(current == History, poll = viewModel::poll)
                                 LaunchedEffect(ledgerRevision) {
                                     viewModel.refreshIfLedgerChanged(ledgerRevision)
                                 }
@@ -529,11 +536,19 @@ fun AppNavigation(
                                 LaunchedEffect(destination.userId) {
                                     model.ensureLoaded(destination.userId)
                                 }
+                                LaunchedEffect(profile.friendAdded) {
+                                    if (profile.friendAdded) {
+                                        friendsRevision++
+                                        social?.friendsChanged()
+                                        model.friendChangeHandled()
+                                    }
+                                }
                                 MemberProfileScreen(
                                     profile,
                                     state.user?.id ?: 0,
                                     { backStack.removeLastOrNull() },
                                     { model.load(destination.userId) },
+                                    model::addFriend,
                                 )
                             }
 

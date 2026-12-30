@@ -12,11 +12,17 @@ import com.sandesh.spliteasy.data.remote.api.LedgerApi
 import com.sandesh.spliteasy.data.remote.api.SocialApi
 import com.sandesh.spliteasy.data.remote.api.TransactionsApi
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
+import com.sandesh.spliteasy.data.remote.dto.ExpenseHistoryPageDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
 import com.sandesh.spliteasy.data.remote.dto.MemberDTO
 import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
+import com.sandesh.spliteasy.data.remote.dto.SettlementCheckpointDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionPageDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionPersonDTO
+import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
 import com.sandesh.spliteasy.data.repository.GroupsRepository
@@ -26,6 +32,8 @@ import com.sandesh.spliteasy.data.repository.TransactionsRepository
 import com.sandesh.spliteasy.feature.auth.SignInViewModel
 import com.sandesh.spliteasy.feature.groups.CreateGroupViewModel
 import com.sandesh.spliteasy.feature.groups.GroupsViewModel
+import com.sandesh.spliteasy.feature.history.HistoryFilter
+import com.sandesh.spliteasy.feature.history.HistoryViewModel
 import com.sandesh.spliteasy.feature.home.HomeViewModel
 import com.sandesh.spliteasy.feature.ledger.ExpenseEditorViewModel
 import com.sandesh.spliteasy.feature.ledger.GroupLedgerViewModel
@@ -37,8 +45,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -68,6 +79,8 @@ class NavigationLoadingTest {
     @Volatile private var failGroup = false
     @Volatile private var groupRows = listOf(group)
     @Volatile private var failGroups = false
+    @Volatile private var transactionRows = emptyList<TransactionDTO>()
+    @Volatile private var groupsRead: CountDownLatch? = null
     private lateinit var transactions: TransactionsRepository
     @Volatile private var friendsGate: CountDownLatch? = null
     @Volatile private var groupsGate: CountDownLatch? = null
@@ -78,6 +91,10 @@ class NavigationLoadingTest {
     private lateinit var ledger: LedgerRepository
     private lateinit var social: SocialRepository
     private lateinit var auth: AuthRepository
+    @Volatile private var historySupported = false
+    @Volatile private var historyCheckpoint: SettlementCheckpointDTO? = null
+    @Volatile private var settledRows = emptyList<ExpenseDTO>()
+    @Volatile private var failSettledHistory = false
     private var modelIndex = 0
 
     @Before
@@ -97,8 +114,21 @@ class NavigationLoadingTest {
                                 json.encodeToString(
                                     LoginResponse("fixture-token", "2099-01-01T00:00:00Z", user)
                                 )
-                            path == "/api/transactions" ->
-                                "{\"userId\":1,\"items\":[],\"nextCursor\":null}"
+                            path == "/api/transactions" -> {
+                                val offset = request.url.queryParameter("cursor")?.toInt() ?: 0
+                                val rows = transactionRows.drop(offset).take(20)
+                                json.encodeToString(
+                                    TransactionPageDTO(
+                                        1,
+                                        rows,
+                                        (offset + rows.size)
+                                            .takeIf {
+                                                it < transactionRows.size
+                                            }
+                                            ?.toString(),
+                                    )
+                                )
+                            }
                             path == "/api/me" -> json.encodeToString(user)
                             path == "/api/friends" -> {
                                 check(friendsGate?.await(10, TimeUnit.SECONDS) != false)
@@ -112,14 +142,17 @@ class NavigationLoadingTest {
                             }
                             path == "/api/profiles/7" -> json.encodeToString(friends.first())
                             path == "/api/groups" -> {
-                                check(groupsGate?.await(10, TimeUnit.SECONDS) != false)
+                                val snapshot = groupRows
+                                val gate = groupsGate
+                                groupsRead?.countDown()
+                                check(gate?.await(10, TimeUnit.SECONDS) != false)
                                 if (failGroups) {
                                     code = 503
                                     "{}"
                                 } else {
                                     val offset = request.url.queryParameter("offset")?.toInt() ?: 0
                                     val limit = request.url.queryParameter("limit")?.toInt() ?: 20
-                                    json.encodeToString(groupRows.drop(offset).take(limit))
+                                    json.encodeToString(snapshot.drop(offset).take(limit))
                                 }
                             }
                             path == "/api/groups/2" -> {
@@ -131,6 +164,39 @@ class NavigationLoadingTest {
                             }
                             path == "/api/groups/2/members" ->
                                 json.encodeToString(listOf(MemberDTO(1, "Owner")))
+                            path == "/api/groups/2/expense-history" -> {
+                                val settled = request.url.queryParameter("section") == "settled"
+                                val expected =
+                                    request.url.queryParameter("checkpointId")?.toLongOrNull()
+                                when {
+                                    !historySupported -> {
+                                        code = 404
+                                        "{}"
+                                    }
+                                    expected != null &&
+                                        expected != (historyCheckpoint?.id ?: 0L) -> {
+                                        code = 409
+                                        "{}"
+                                    }
+                                    settled && failSettledHistory -> {
+                                        code = 503
+                                        "{}"
+                                    }
+                                    else -> {
+                                        val offset =
+                                            request.url.queryParameter("offset")?.toInt() ?: 0
+                                        val rows = if (settled) settledRows else expenses
+                                        json.encodeToString(
+                                            ExpenseHistoryPageDTO(
+                                                expenses = rows.drop(offset).take(20),
+                                                checkpoint = historyCheckpoint,
+                                                nextOffset =
+                                                    (offset + 20).takeIf { it < rows.size },
+                                            )
+                                        )
+                                    }
+                                }
+                            }
                             path == "/api/groups/2/expenses" -> {
                                 val offset = request.url.queryParameter("offset")?.toInt() ?: 0
                                 json.encodeToString(expenses.drop(offset).take(20))
@@ -432,7 +498,7 @@ class NavigationLoadingTest {
     @Test
     fun homeGroupPaginationSurvivesReentryAndRetriesFailures() = runBlocking {
         groupRows = (1L..21L).map { group.copy(id = it, owed = "100", receivable = "0") }
-        val vm = model { HomeViewModel(transactions, ledger, groups) }
+        val vm = model { HomeViewModel(transactions, groups) }
         main { vm.refreshIfLedgerChanged(0, 0) }
         withTimeout(5000) { vm.uiState.first { !it.isLoading } }
         assertEquals(20, vm.uiState.value.groups.size)
@@ -455,7 +521,7 @@ class NavigationLoadingTest {
     fun homeQueuesMembershipAndLedgerChangesDuringLoad() = runBlocking {
         val gate = CountDownLatch(1)
         groupsGate = gate
-        val vm = model { HomeViewModel(transactions, ledger, groups) }
+        val vm = model { HomeViewModel(transactions, groups) }
         main {
             vm.refreshIfLedgerChanged(0, 0)
             vm.refreshIfLedgerChanged(1, 0)
@@ -466,5 +532,222 @@ class NavigationLoadingTest {
             vm.uiState.first { !it.isLoading && calls("/api/groups") == 2 }
         }
         assertEquals(2, calls("/api/groups"))
+    }
+
+    @Test
+    fun pollingDoesNotRetryFailedInitialLoads() = runBlocking {
+        failGroups = true
+        val groupVm = model { GroupsViewModel(groups) }
+        withTimeout(5000) { groupVm.uiState.first { !it.isLoading && it.hasError } }
+        failGroup = true
+        val ledgerVm = model { GroupLedgerViewModel(groups, ledger) }
+        main { ledgerVm.ensureLoaded(2) }
+        withTimeout(5000) { ledgerVm.state.first { !it.busy && it.failed } }
+        val groupCalls = calls("/api/groups")
+        val ledgerCalls = calls("/api/groups/2")
+        withContext(Dispatchers.Main) {
+            groupVm.poll()
+            ledgerVm.poll(2)
+        }
+        assertEquals(groupCalls, calls("/api/groups"))
+        assertEquals(ledgerCalls, calls("/api/groups/2"))
+    }
+
+    @Test
+    fun quietGroupPollPreservesPagesAndRetainsDataOnFailure() = runBlocking {
+        groupRows = (1L..21L).map { group.copy(id = it) }
+        val vm = model { GroupsViewModel(groups) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        main { vm.loadMore() }
+        withTimeout(5000) { vm.uiState.first { !it.isLoadingMore && it.groups.size == 21 } }
+        groupRows = groupRows.map { it.copy(name = "Updated ${it.id}") }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll()) }
+        assertEquals(21, vm.uiState.value.groups.size)
+        assertEquals("Updated 21", vm.uiState.value.groups.last().name)
+        assertFalse(vm.uiState.value.isLoading)
+        val cached = vm.uiState.value
+        failGroups = true
+        withContext(Dispatchers.Main) { assertFalse(vm.poll()) }
+        assertEquals(cached, vm.uiState.value)
+    }
+
+    @Test
+    fun olderPollCannotOverwriteManualRefresh() = runBlocking {
+        val vm = model { GroupsViewModel(groups) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        val gate = CountDownLatch(1)
+        val started = CountDownLatch(1)
+        groupsGate = gate
+        groupsRead = started
+        val polling = async(Dispatchers.Main) { vm.poll() }
+        assertTrue(started.await(5, TimeUnit.SECONDS))
+        groupRows = listOf(group.copy(name = "Latest"))
+        groupsGate = null
+        main { vm.loadGroups() }
+        withTimeout(5000) {
+            vm.uiState.first { !it.isLoading && it.groups.single().name == "Latest" }
+        }
+        gate.countDown()
+        assertTrue(polling.await())
+        assertEquals("Latest", vm.uiState.value.groups.single().name)
+    }
+
+    @Test
+    fun quietHomePollUpdatesBalancesWithoutCollapsingPages() = runBlocking {
+        groupRows = (1L..21L).map { group.copy(id = it) }
+        val vm = model { HomeViewModel(transactions, groups) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        main { vm.loadMoreGroups() }
+        withTimeout(5000) { vm.uiState.first { !it.loadingMoreGroups && it.groups.size == 21 } }
+        groupRows = groupRows.map { it.copy(name = "Updated ${it.id}") }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll()) }
+        assertEquals(21, vm.uiState.value.groups.size)
+        assertEquals("Updated 21", vm.uiState.value.groups.last().name)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun quietHistoryPollPreservesPagesAndFiltersAndRemovesDeletedRows() = runBlocking {
+        transactionRows =
+            (21L downTo 1L).map {
+                TransactionDTO(
+                    it,
+                    TransactionType.Expense,
+                    2,
+                    "Trip",
+                    "USD",
+                    100,
+                    TransactionPersonDTO(1, "Owner"),
+                    "2026-12-01T00:00:00Z",
+                )
+            }
+        val vm = model { HistoryViewModel(transactions, SavedStateHandle()) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        main { vm.onFilterChange(HistoryFilter.Expenses) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        main { vm.loadMore() }
+        withTimeout(5000) { vm.uiState.first { !it.isLoadingMore && it.transactions.size == 21 } }
+        val date = vm.uiState.value.selectedDate
+        transactionRows = transactionRows.drop(1).map { it.copy(description = "Edited") }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll()) }
+        assertEquals(transactionRows, vm.uiState.value.transactions)
+        assertEquals(HistoryFilter.Expenses, vm.uiState.value.filter)
+        assertEquals(date, vm.uiState.value.selectedDate)
+        assertNull(vm.uiState.value.nextCursor)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun quietLedgerPollPreservesPagesAndAppliesRemoteEditsAndCheckpointChanges() = runBlocking {
+        historySupported = true
+        expenses = (21L downTo 1L).map(::historyExpense)
+        val vm = model { GroupLedgerViewModel(groups, ledger) }
+        main { vm.ensureLoaded(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.group != null } }
+        main { vm.moreExpenses(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.expenses.size == 21 } }
+        expenses =
+            listOf(historyExpense(22)) +
+                expenses.drop(1).map {
+                    it.copy(description = "Edited", version = 2)
+                }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll(2)) }
+        assertEquals(expenses, vm.state.value.expenses)
+        assertFalse(vm.state.value.busy)
+        assertFalse(vm.state.value.refreshing)
+        historyCheckpoint = SettlementCheckpointDTO(50, 21, "2026-12-01T10:00:00Z")
+        settledRows = expenses
+        expenses = emptyList()
+        withContext(Dispatchers.Main) { assertTrue(vm.poll(2)) }
+        assertEquals(historyCheckpoint, vm.state.value.checkpoint)
+        assertTrue(vm.state.value.expenses.isEmpty())
+        main { vm.ensureSettledExpenses(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 20 } }
+        main { vm.loadSettledExpenses(2, more = true) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 21 } }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll(2)) }
+        assertEquals(settledRows, vm.state.value.settledExpenses)
+        val cached = vm.state.value
+        failGroup = true
+        withContext(Dispatchers.Main) { assertFalse(vm.poll(2)) }
+        assertEquals(cached, vm.state.value)
+    }
+
+    private fun historyExpense(id: Long) =
+        ExpenseDTO(
+            id,
+            "Expense $id",
+            1000,
+            1,
+            1,
+            "equal",
+            "2026-12-01",
+            1,
+            emptyList(),
+        )
+
+    @Test
+    fun settledHistoryLoadsLazilyAndKeepsItsPagesAcrossReentry() = runBlocking {
+        historySupported = true
+        historyCheckpoint = SettlementCheckpointDTO(50, 21, "2026-12-01T10:00:00Z")
+        settledRows = (21L downTo 1L).map(::historyExpense)
+        expenses = listOf(historyExpense(22))
+        val vm = model { GroupLedgerViewModel(groups, ledger) }
+        main { vm.ensureLoaded(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.group != null } }
+        assertEquals(1, calls("/api/groups/2/expense-history"))
+        assertTrue(vm.state.value.settledExpenses.isEmpty())
+        main { repeat(3) { vm.ensureSettledExpenses(2) } }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 20 } }
+        main { vm.loadSettledExpenses(2, more = true) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 21 } }
+        main {
+            repeat(3) {
+                vm.ensureSettledExpenses(2)
+                vm.ensureLoaded(2)
+            }
+        }
+        assertEquals(3, calls("/api/groups/2/expense-history"))
+        assertEquals(listOf(22L), vm.state.value.expenses.map { it.id })
+    }
+
+    @Test
+    fun invalidatedCheckpointClearsCoverageAndReloadsCurrentHistory() = runBlocking {
+        historySupported = true
+        historyCheckpoint = SettlementCheckpointDTO(50, 21, "2026-12-01T10:00:00Z")
+        settledRows = (21L downTo 1L).map(::historyExpense)
+        val vm = model { GroupLedgerViewModel(groups, ledger) }
+        main { vm.ensureLoaded(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.group != null } }
+        main { vm.ensureSettledExpenses(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 20 } }
+        historyCheckpoint = null
+        expenses = settledRows
+        main { vm.loadSettledExpenses(2, more = true) }
+        withTimeout(5000) {
+            vm.state.first { !it.busy && it.checkpoint == null && it.expenses.size == 20 }
+        }
+        assertTrue(vm.state.value.settledExpenses.isEmpty())
+        assertFalse(vm.state.value.moreSettledExpenses)
+        assertEquals(4, calls("/api/groups/2/expense-history"))
+    }
+
+    @Test
+    fun settledHistoryFailureWaitsForExplicitRetry() = runBlocking {
+        historySupported = true
+        historyCheckpoint = SettlementCheckpointDTO(50, 1, "2026-12-01T10:00:00Z")
+        settledRows = listOf(historyExpense(1))
+        val vm = model { GroupLedgerViewModel(groups, ledger) }
+        main { vm.ensureLoaded(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.group != null } }
+        failSettledHistory = true
+        main { vm.ensureSettledExpenses(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledFailed } }
+        main { repeat(3) { vm.ensureSettledExpenses(2) } }
+        assertEquals(2, calls("/api/groups/2/expense-history"))
+        failSettledHistory = false
+        main { vm.loadSettledExpenses(2) }
+        withTimeout(5000) { vm.state.first { !it.busy && it.settledExpenses.size == 1 } }
+        assertFalse(vm.state.value.settledFailed)
     }
 }

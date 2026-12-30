@@ -40,10 +40,15 @@ func appendLedgerEvent(tx *gorm.DB, groupID, actorID, recordID uint, kind string
 			entries = append(entries, ledgerDelta{EventID: event.ID, UserID: id, Delta: deltas[id]})
 		}
 	}
-	if len(entries) == 0 {
-		return nil
+	if len(entries) > 0 {
+		if err := tx.Table("ledger_event_balances").Create(&entries).Error; err != nil {
+			return err
+		}
 	}
-	return tx.Table("ledger_event_balances").Create(&entries).Error
+	if err := trackSettlementAchievements(tx, event); err != nil {
+		return err
+	}
+	return updateSettlementCheckpoint(tx, event)
 }
 
 func expenseDeltas(deltas map[uint]int64, record expense.Expense, sign int64) {

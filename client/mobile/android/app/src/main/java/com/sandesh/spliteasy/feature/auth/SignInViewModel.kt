@@ -3,6 +3,7 @@ package com.sandesh.spliteasy.feature.auth
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sandesh.spliteasy.data.local.OfflineLedger
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,8 +40,12 @@ data class SignInUIState(
 }
 
 @HiltViewModel
-class SignInViewModel @Inject constructor(private val authRepository: AuthRepository) :
-    ViewModel() {
+class SignInViewModel
+@Inject
+constructor(
+    private val authRepository: AuthRepository,
+    private val offline: OfflineLedger? = null,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SignInUIState())
     val uiState = _uiState.asStateFlow()
@@ -114,6 +119,7 @@ class SignInViewModel @Inject constructor(private val authRepository: AuthReposi
     private fun observeSession() {
         viewModelScope.launch {
             authRepository.session.collect { session ->
+                if (session != null) offline?.resumePending(session.user.id)
                 _uiState.update { current ->
                     if (session == null && current.signedInName != null) {
                         requestedProfile = false

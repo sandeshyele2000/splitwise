@@ -1,7 +1,7 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
 import kotlinx.serialization.Serializable
 
 @Serializable

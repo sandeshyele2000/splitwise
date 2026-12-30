@@ -2,6 +2,7 @@ package com.sandesh.spliteasy.feature.social
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,17 +13,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEAvatar
-import com.spliteasy.designsystem.components.SEAvatarConfig
-import com.spliteasy.designsystem.components.SEAvatarFraming
-import com.spliteasy.designsystem.components.SEAvatarLabel
-import com.spliteasy.designsystem.components.SEAvatarStage
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
@@ -30,6 +29,11 @@ import com.spliteasy.designsystem.components.SECheckbox
 import com.spliteasy.designsystem.components.SEProgressIndicator
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
+import com.spliteasy.designsystem.components.avatar.SEAvatarLabel
+import com.spliteasy.designsystem.components.avatar.SEAvatarStage
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.Instant
 import java.time.ZoneId
@@ -92,7 +96,12 @@ internal fun FriendsScreen(
                         )
                     }
                 }
-            if (state.busy && state.friends.isEmpty()) item { SEProgressIndicator() }
+            if (state.busy && state.friends.isEmpty())
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SEProgressIndicator()
+                    }
+                }
             if (state.friendsFailed || (group != null && state.failed))
                 item {
                     SEText(
@@ -102,6 +111,8 @@ internal fun FriendsScreen(
                             else R.string.invite_failed
                         ),
                         color = SETheme.colors.error,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
                     SEButton(
                         stringResource(R.string.invite_retry),
@@ -111,7 +122,13 @@ internal fun FriendsScreen(
                     )
                 }
             if (state.friends.isEmpty() && !state.busy && !state.friendsFailed)
-                item { SEText(stringResource(R.string.friends_empty)) }
+                item {
+                    SEText(
+                        stringResource(R.string.friends_empty),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             items(state.friends, key = { it.id }) { friend ->
                 SECard(
                     Modifier.fillMaxWidth(),
@@ -129,7 +146,8 @@ internal fun FriendsScreen(
                                     friend.avatar?.toConfig() ?: SEAvatarConfig(),
                                     Modifier.size(SETheme.dimensions.memberAvatar),
                                     null,
-                                    framing = SEAvatarFraming.Head,
+                                    shape = RectangleShape,
+                                    framing = SEAvatarFraming.Full,
                                     showBackground = false,
                                 )
                             },
@@ -182,19 +200,25 @@ internal fun MemberProfileScreen(
     viewer: Long,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onAddFriend: () -> Unit = {},
 ) {
     SEScreen(
         title = stringResource(R.string.member_profile),
         onBack = onBack,
         onRefresh = onRefresh,
         isRefreshing = state.refreshing,
-        refreshEnabled = !state.busy,
+        refreshEnabled = !state.busy && !state.addingFriend,
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
         ) {
-            if (state.busy && state.profile == null) item { SEProgressIndicator() }
+            if (state.busy && state.profile == null)
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SEProgressIndicator()
+                    }
+                }
             state.profile?.let { profile ->
                 item {
                     SEAvatarStage(
@@ -224,6 +248,19 @@ internal fun MemberProfileScreen(
                                 stringResource(R.string.friend_connected),
                                 color = SETheme.colors.secondary,
                             )
+                        else if (profile.id != viewer) {
+                            SEButton(
+                                stringResource(R.string.friend_add),
+                                onAddFriend,
+                                enabled = !state.busy && !state.addingFriend,
+                                loading = state.addingFriend,
+                            )
+                            if (state.addFriendFailed)
+                                SEText(
+                                    stringResource(R.string.friend_add_failed),
+                                    color = SETheme.colors.error,
+                                )
+                        }
                     }
                 }
             }
@@ -233,6 +270,8 @@ internal fun MemberProfileScreen(
                         SEText(
                             stringResource(R.string.profile_access_failed),
                             color = SETheme.colors.error,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
                         )
                         SEButton(
                             stringResource(R.string.invite_retry),

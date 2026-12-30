@@ -289,9 +289,18 @@ The QR Storybook example and light/dark decoding tests cover standalone use.
 
 ### Avatar groups
 
-`SEAvatarGroup(avatars, description, totalCount)` shows up to three transparent
+`SEAvatarGroup(avatars, description, totalCount)` shows up to three circular, theme-backed
 head avatars and a `+N` badge for remaining members. Provide the real group count,
 not just the preview length, and a localized description including the member
 names. The combined identity has one accessible description. The AvatarGroup
-Storybook example toggles overflow. The app uses it on group cards, Home group
-balances and payment suggestions. Individual member rows use `SEAvatarLabel`.
+Storybook example toggles overflow. The app uses it on group cards and Home group
+balances. Settlement cards place individual sender and recipient identities on
+opposite sides of a centered payment amount and arrow. Individual member rows use `SEAvatarLabel`.
+
+`SESlideButton(label, onConfirm, enabled = true)` requires a physical left-to-right
+thumb drag and release near the end. Partial/cancelled drags reset. Completion
+latches once; wrap in `key(draft)` to reset for a new confirmation. Keyboard
+Enter/Space and accessibility activation invoke the same guarded callback.
+
+`SECard` supplies the surface foreground color for default text/icons in both
+themes, including standalone previews. Explicit child colors remain supported.

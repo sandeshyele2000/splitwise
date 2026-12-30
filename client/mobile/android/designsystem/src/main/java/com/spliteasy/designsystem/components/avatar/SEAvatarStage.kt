@@ -1,4 +1,4 @@
-package com.spliteasy.designsystem.components
+package com.spliteasy.designsystem.components.avatar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
