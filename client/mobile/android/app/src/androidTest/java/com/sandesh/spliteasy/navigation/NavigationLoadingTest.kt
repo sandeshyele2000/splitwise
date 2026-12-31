@@ -11,12 +11,16 @@ import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.api.LedgerApi
 import com.sandesh.spliteasy.data.remote.api.SocialApi
 import com.sandesh.spliteasy.data.remote.api.TransactionsApi
+import com.sandesh.spliteasy.data.remote.dto.CategorySpendingDTO
+import com.sandesh.spliteasy.data.remote.dto.CurrencyAnalyticsDTO
+import com.sandesh.spliteasy.data.remote.dto.DailySpendingDTO
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.ExpenseHistoryPageDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.LoginResponse
 import com.sandesh.spliteasy.data.remote.dto.MemberDTO
 import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
+import com.sandesh.spliteasy.data.remote.dto.PersonalAnalyticsDTO
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.remote.dto.SettlementCheckpointDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
@@ -29,6 +33,7 @@ import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.sandesh.spliteasy.data.repository.LedgerRepository
 import com.sandesh.spliteasy.data.repository.SocialRepository
 import com.sandesh.spliteasy.data.repository.TransactionsRepository
+import com.sandesh.spliteasy.feature.analytics.AnalyticsViewModel
 import com.sandesh.spliteasy.feature.auth.SignInViewModel
 import com.sandesh.spliteasy.feature.groups.CreateGroupViewModel
 import com.sandesh.spliteasy.feature.groups.GroupsViewModel
@@ -40,6 +45,7 @@ import com.sandesh.spliteasy.feature.ledger.GroupLedgerViewModel
 import com.sandesh.spliteasy.feature.social.ProfileViewModel
 import com.sandesh.spliteasy.feature.social.SocialViewModel
 import java.io.File
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -79,6 +85,9 @@ class NavigationLoadingTest {
     @Volatile private var failGroup = false
     @Volatile private var groupRows = listOf(group)
     @Volatile private var failGroups = false
+    @Volatile private var failAnalytics = false
+    @Volatile private var analyticsGate: CountDownLatch? = null
+    @Volatile private var personalAmount = "300"
     @Volatile private var transactionRows = emptyList<TransactionDTO>()
     @Volatile private var groupsRead: CountDownLatch? = null
     private lateinit var transactions: TransactionsRepository
@@ -116,7 +125,10 @@ class NavigationLoadingTest {
                                 )
                             path == "/api/transactions" -> {
                                 val offset = request.url.queryParameter("cursor")?.toInt() ?: 0
-                                val rows = transactionRows.drop(offset).take(20)
+                                val rows =
+                                    transactionRows
+                                        .drop(offset)
+                                        .take(request.url.queryParameter("limit")?.toInt() ?: 20)
                                 json.encodeToString(
                                     TransactionPageDTO(
                                         1,
@@ -128,6 +140,36 @@ class NavigationLoadingTest {
                                             ?.toString(),
                                     )
                                 )
+                            }
+                            path == "/api/me/analytics" -> {
+                                check(analyticsGate?.await(10, TimeUnit.SECONDS) != false)
+                                if (failAnalytics) {
+                                    code = 503
+                                    "{}"
+                                } else
+                                    json.encodeToString(
+                                        PersonalAnalyticsDTO(
+                                            1,
+                                            request.url.queryParameter("from")!!,
+                                            request.url.queryParameter("to")!!,
+                                            listOf(
+                                                CurrencyAnalyticsDTO(
+                                                    "USD",
+                                                    personalAmount,
+                                                    personalAmount,
+                                                    listOf(
+                                                        CategorySpendingDTO("food", personalAmount)
+                                                    ),
+                                                    listOf(
+                                                        DailySpendingDTO(
+                                                            LocalDate.now().toString(),
+                                                            personalAmount,
+                                                        )
+                                                    ),
+                                                )
+                                            ),
+                                        )
+                                    )
                             }
                             path == "/api/me" -> json.encodeToString(user)
                             path == "/api/friends" -> {
@@ -496,32 +538,93 @@ class NavigationLoadingTest {
     }
 
     @Test
-    fun homeGroupPaginationSurvivesReentryAndRetriesFailures() = runBlocking {
-        groupRows = (1L..21L).map { group.copy(id = it, owed = "100", receivable = "0") }
-        val vm = model { HomeViewModel(transactions, groups) }
+    fun homeRetainsAnalyticsAcrossVisitsAndRetriesManualFailures() = runBlocking {
+        val vm = model { HomeViewModel(transactions) }
         main { vm.refreshIfLedgerChanged(0, 0) }
         withTimeout(5000) { vm.uiState.first { !it.isLoading } }
-        assertEquals(20, vm.uiState.value.groups.size)
-        main { vm.loadMoreGroups() }
-        withTimeout(5000) { vm.uiState.first { !it.loadingMoreGroups } }
         main { repeat(3) { vm.refreshIfLedgerChanged(0, 0) } }
-        assertEquals(21, vm.uiState.value.groups.size)
-        assertEquals(2, calls("/api/groups"))
-        failGroups = true
+        assertEquals("300", vm.uiState.value.analytics!!.currencies.single().periodSpent)
+        assertEquals(0, calls("/api/groups"))
+        assertEquals(1, calls("/api/me/analytics"))
+        failAnalytics = true
         main { vm.refresh() }
-        withTimeout(5000) { vm.uiState.first { !it.isLoading && it.groupsFailed } }
-        assertEquals(21, vm.uiState.value.groups.size)
-        failGroups = false
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && it.analyticsFailed } }
+        assertEquals("300", vm.uiState.value.analytics!!.currencies.single().periodSpent)
+        failAnalytics = false
+        personalAmount = "800"
         main { vm.refresh() }
-        withTimeout(5000) { vm.uiState.first { !it.isLoading && !it.groupsFailed } }
-        assertEquals(20, vm.uiState.value.groups.size)
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && !it.analyticsFailed } }
+        assertEquals("800", vm.uiState.value.analytics!!.currencies.single().periodSpent)
+    }
+
+    @Test
+    fun homeAnalyticsInitialFailureWaitsForExplicitRetry() = runBlocking {
+        failAnalytics = true
+        val vm = model { HomeViewModel(transactions) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && it.analyticsFailed } }
+        withContext(Dispatchers.Main) { assertTrue(vm.poll()) }
+        assertEquals(1, calls("/api/me/analytics"))
+        failAnalytics = false
+        main { vm.refresh() }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading && !it.analyticsFailed } }
+        assertEquals(2, calls("/api/me/analytics"))
+    }
+
+    @Test
+    fun detailedAnalyticsRestoresFiltersAndUsesInclusiveEndDate() = runBlocking {
+        val saved =
+            SavedStateHandle(
+                mapOf(
+                    "analyticsFrom" to "2026-01-01",
+                    "analyticsThrough" to "2026-01-31",
+                )
+            )
+        val vm = model { AnalyticsViewModel(transactions, saved) }
+        withTimeout(5000) { vm.uiState.first { !it.loading } }
+        assertEquals("2026-01-01", vm.uiState.value.analytics!!.from)
+        assertEquals("2026-02-01", vm.uiState.value.analytics!!.to)
+        main {
+            vm.refreshIfLedgerChanged(0, 0)
+            vm.applyRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))
+        }
+        assertEquals(1, calls("/api/me/analytics"))
+        main { vm.applyRange(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 1)) }
+        withTimeout(5000) { vm.uiState.first { !it.loading } }
+        assertEquals("2026-02-01", vm.uiState.value.analytics!!.from)
+        assertEquals("2026-02-02", vm.uiState.value.analytics!!.to)
+        assertEquals("2026-02-01", saved.get<String>("analyticsFrom"))
+        val cached = vm.uiState.value.analytics
+        failAnalytics = true
+        main { vm.refresh() }
+        withTimeout(5000) { vm.uiState.first { !it.loading } }
+        assertTrue(vm.uiState.value.failed)
+        assertEquals(cached, vm.uiState.value.analytics)
+        failAnalytics = false
+        main { vm.refresh() }
+        withTimeout(5000) { vm.uiState.first { !it.loading } }
+        assertFalse(vm.uiState.value.failed)
+    }
+
+    @Test
+    fun detailedAnalyticsCoalescesChangesDuringInitialLoad() = runBlocking {
+        val gate = CountDownLatch(1)
+        analyticsGate = gate
+        val vm = model { AnalyticsViewModel(transactions, SavedStateHandle()) }
+        main {
+            vm.refreshIfLedgerChanged(0, 0)
+            vm.refreshIfLedgerChanged(1, 0)
+            vm.refreshIfLedgerChanged(1, 1)
+        }
+        gate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.loading && calls("/api/me/analytics") == 2 } }
+        assertEquals(2, calls("/api/me/analytics"))
     }
 
     @Test
     fun homeQueuesMembershipAndLedgerChangesDuringLoad() = runBlocking {
         val gate = CountDownLatch(1)
-        groupsGate = gate
-        val vm = model { HomeViewModel(transactions, groups) }
+        analyticsGate = gate
+        val vm = model { HomeViewModel(transactions) }
         main {
             vm.refreshIfLedgerChanged(0, 0)
             vm.refreshIfLedgerChanged(1, 0)
@@ -529,9 +632,9 @@ class NavigationLoadingTest {
         }
         gate.countDown()
         withTimeout(5000) {
-            vm.uiState.first { !it.isLoading && calls("/api/groups") == 2 }
+            vm.uiState.first { !it.isLoading && calls("/api/me/analytics") == 2 }
         }
-        assertEquals(2, calls("/api/groups"))
+        assertEquals(2, calls("/api/me/analytics"))
     }
 
     @Test
@@ -593,17 +696,26 @@ class NavigationLoadingTest {
     }
 
     @Test
-    fun quietHomePollUpdatesBalancesWithoutCollapsingPages() = runBlocking {
-        groupRows = (1L..21L).map { group.copy(id = it) }
-        val vm = model { HomeViewModel(transactions, groups) }
+    fun homeSummaryUsesTheCurrentCalendarMonth() = runBlocking {
+        val vm = model { HomeViewModel(transactions) }
         withTimeout(5000) { vm.uiState.first { !it.isLoading } }
-        main { vm.loadMoreGroups() }
-        withTimeout(5000) { vm.uiState.first { !it.loadingMoreGroups && it.groups.size == 21 } }
-        groupRows = groupRows.map { it.copy(name = "Updated ${it.id}") }
+        assertEquals(
+            LocalDate.now().withDayOfMonth(1).toString(),
+            vm.uiState.value.analytics!!.from,
+        )
+        assertEquals(LocalDate.now().plusDays(1).toString(), vm.uiState.value.analytics!!.to)
+    }
+
+    @Test
+    fun quietHomePollUpdatesPersonalSpendingWithoutShowingRefresh() = runBlocking {
+        val vm = model { HomeViewModel(transactions) }
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        personalAmount = "800"
         withContext(Dispatchers.Main) { assertTrue(vm.poll()) }
-        assertEquals(21, vm.uiState.value.groups.size)
-        assertEquals("Updated 21", vm.uiState.value.groups.last().name)
+        assertEquals("800", vm.uiState.value.analytics!!.currencies.single().periodSpent)
         assertFalse(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.refreshing)
+        assertEquals(0, calls("/api/groups"))
     }
 
     @Test

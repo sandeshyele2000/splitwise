@@ -50,7 +50,7 @@ data class SEDimensionTokens(
     val buttonHeight: Dp = 52.dp,
     val buttonDepth: Dp = 6.dp,
     val cardDepth: Dp = 2.dp,
-    val border: Dp = 1.dp,
+    val border: Dp = 2.dp,
     val focusBorder: Dp = 2.dp,
     val icon: Dp = 24.dp,
     val checkbox: Dp = 26.dp,
@@ -91,6 +91,21 @@ data class SEDimensionTokens(
     val groupCoverHeight: Dp = 96.dp,
     val groupCoverCompact: Dp = 56.dp,
     val groupCardMinimumWidth: Dp = 160.dp,
+    val expensePhotoPreview: Dp = 144.dp,
+    val expensePhotoCardWidth: Dp = 200.dp,
+    val avatarLarge: Dp = 80.dp,
+    val chartDiameter: Dp = 200.dp,
+    val chartBarHeight: Dp = 12.dp,
+    val chartTrendHeight: Dp = 160.dp,
+    val chartPointRadius: Dp = 3.dp,
+    val chartSwatch: Dp = 12.dp,
+    val buttonRim: Dp = 2.dp,
+    val navigationIcon: Dp = 26.dp,
+    val navigationItem: Dp = 56.dp,
+    val avatarGroupBorder: Dp = 2.dp,
+    val friendCardWidth: Dp = 144.dp,
+    val settlementAvatar: Dp = 64.dp,
+    val settlementArrowWidth: Dp = 40.dp,
 ) {
     init {
         require(
@@ -98,6 +113,13 @@ data class SEDimensionTokens(
                     touchTarget,
                     buttonHeight,
                     buttonDepth,
+                    buttonRim,
+                    navigationIcon,
+                    navigationItem,
+                    avatarGroupBorder,
+                    friendCardWidth,
+                    settlementAvatar,
+                    settlementArrowWidth,
                     cardDepth,
                     border,
                     focusBorder,
@@ -131,6 +153,14 @@ data class SEDimensionTokens(
                     iconTabWidth,
                     avatarSwatch,
                     profileSheetMaxHeight,
+                    expensePhotoPreview,
+                    expensePhotoCardWidth,
+                    avatarLarge,
+                    chartDiameter,
+                    chartBarHeight,
+                    chartTrendHeight,
+                    chartPointRadius,
+                    chartSwatch,
                 )
                 .all { it >= 0.dp }
         ) {
@@ -203,8 +233,17 @@ data class SEAppearanceTokens(
     val avatarCornerPercent: Int = 12,
     val avatarSlimBodyWidth: Float = 0.78f,
     val avatarBroadBodyWidth: Float = 1.22f,
+    val textAreaMinLines: Int = 4,
+    val textAreaMaxLines: Int = 8,
+    val photoPreviewAspectRatio: Float = 4f / 3f,
+    val chartShineAlpha: Float = 0.22f,
+    val chartShineFraction: Float = 0.3f,
+    val chartShineInsetFraction: Float = 0.2f,
 ) {
     init {
+        require(chartShineInsetFraction + chartShineFraction <= 1f)
+        require(photoPreviewAspectRatio.isFinite() && photoPreviewAspectRatio > 0f)
+        require(textAreaMinLines > 0 && textAreaMaxLines >= textAreaMinLines)
         require(
             avatarSlimBodyWidth > 0f &&
                 avatarSlimBodyWidth < 1f &&
@@ -220,7 +259,10 @@ data class SEAppearanceTokens(
             disabledContent in 0f..1f &&
                 edgeBlend in 0f..1f &&
                 progressTrackAlpha in 0f..1f &&
-                buttonShineAlpha in 0f..1f
+                buttonShineAlpha in 0f..1f &&
+                chartShineAlpha in 0f..1f &&
+                chartShineFraction in 0f..1f &&
+                chartShineInsetFraction in 0f..1f
         )
     }
 }

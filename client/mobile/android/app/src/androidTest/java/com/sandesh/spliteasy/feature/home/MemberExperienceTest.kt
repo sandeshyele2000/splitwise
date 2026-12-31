@@ -12,16 +12,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.MemberDTO
+import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.feature.groups.GroupMemberAvatars
+import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
 import com.sandesh.spliteasy.feature.ledger.LocalViewerId
 import com.sandesh.spliteasy.feature.ledger.MemberIdentity
+import com.sandesh.spliteasy.feature.ledger.SettlementPayment
 import com.sandesh.spliteasy.feature.ledger.memberLabel
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.theme.SETheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -36,9 +42,34 @@ class MemberExperienceTest {
             "2026-01-01T00:00:00Z",
             members = listOf(MemberDTO(7, "Morgan"), MemberDTO(8, "Alex"), MemberDTO(9, "Sam")),
             memberCount = 5,
-            owed = "300",
-            receivable = "0",
         )
+
+    @Test
+    fun settlementPortraitsAreLargerAndOpenTheCorrectMember() {
+        var opened = 0L
+        compose.setContent {
+            SETheme {
+                CompositionLocalProvider(LocalMemberProfile provides { id -> opened = id }) {
+                    SettlementPayment(
+                        PaymentDTO(7, 8, 100),
+                        "USD",
+                        listOf(LedgerMember(7, "Morgan"), LedgerMember(8, "Alex")),
+                    )
+                }
+            }
+        }
+        val portrait = compose.onNodeWithContentDescription("Alex")
+        assertTrue(
+            portrait.fetchSemanticsNode().boundsInRoot.width >
+                with(compose.density) { 56.dp.toPx() }
+        )
+        val nameBounds = compose.onNodeWithText("Alex").fetchSemanticsNode().boundsInRoot
+        val avatarBounds = portrait.fetchSemanticsNode().boundsInRoot
+        assertTrue(abs(nameBounds.center.x - avatarBounds.center.x) < 1f)
+        assertTrue(nameBounds.bottom <= avatarBounds.top)
+        portrait.performClick()
+        compose.runOnIdle { assertEquals(8L, opened) }
+    }
 
     @Test
     fun memberAvatarsAnnounceYouAndTheRealMemberCount() {
@@ -69,36 +100,6 @@ class MemberExperienceTest {
         compose.onNodeWithText("You").assertExists()
         compose.onNodeWithText("Alex").assertExists()
         compose.onNodeWithText("Morgan").assertDoesNotExist()
-    }
-
-    @Test
-    fun homeShowsSeparateOwedAndReceivableAndOpensTheGroup() {
-        var opened = 0L
-        compose.setContent {
-            SETheme {
-                HomeGroupBalances(HomeUiState(groups = listOf(group)), { opened = it }, {}, {})
-            }
-        }
-        compose.onNodeWithText("You owe $3.00").assertExists()
-        compose.onNodeWithText("Owed to you $0.00").assertExists()
-        compose.onNodeWithText("Weekend").performClick()
-        assertEquals(2L, opened)
-    }
-
-    @Test
-    fun missingServerTotalsAreUnavailableRatherThanZero() {
-        compose.setContent {
-            SETheme {
-                HomeGroupBalances(
-                    HomeUiState(groups = listOf(group.copy(owed = null, receivable = null))),
-                    {},
-                    {},
-                    {},
-                )
-            }
-        }
-        compose.onNodeWithText("Balance unavailable").assertExists()
-        compose.onNodeWithText("You owe $0.00").assertDoesNotExist()
     }
 
     @Test

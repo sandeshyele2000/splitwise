@@ -7,7 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +30,7 @@ internal object SEAvatarArtwork {
     const val HeadOffset = .17f
 }
 
+/** Full preserves the whole artwork; Head crops and zooms into a square portrait. */
 enum class SEAvatarFraming {
     Full,
     Head,
@@ -40,9 +42,10 @@ fun SEAvatar(
     config: SEAvatarConfig,
     modifier: Modifier = Modifier,
     contentDescription: String? = stringResource(R.string.se_avatar_preview),
-    shape: Shape = RoundedCornerShape(percent = SETheme.appearance.avatarCornerPercent),
+    shape: Shape = CircleShape,
     framing: SEAvatarFraming = SEAvatarFraming.Full,
     showBackground: Boolean = true,
+    size: SEAvatarSize? = null,
 ) {
     val zoom = if (framing == SEAvatarFraming.Head) SETheme.appearance.avatarHeadZoom else 1f
     val colors = SETheme.avatarColors
@@ -52,7 +55,11 @@ fun SEAvatar(
     val eyeColor = colors.eyes.getValue(config.eyeColor)
     Box(
         modifier
-            .aspectRatio(if (framing == SEAvatarFraming.Head) 1f else SEAvatarArtwork.AspectRatio)
+            .then(if (size == null) Modifier else Modifier.size(size.dimension))
+            .aspectRatio(
+                if (shape == CircleShape || framing == SEAvatarFraming.Head) 1f
+                else SEAvatarArtwork.AspectRatio
+            )
             .clip(shape)
             .then(
                 if (showBackground)
@@ -68,7 +75,8 @@ fun SEAvatar(
                 scaleX = zoom
                 scaleY = zoom
                 translationY =
-                    if (framing == SEAvatarFraming.Head) size.height * SEAvatarArtwork.HeadOffset
+                    if (framing == SEAvatarFraming.Head)
+                        this.size.height * SEAvatarArtwork.HeadOffset
                     else 0f
             }
         ) {

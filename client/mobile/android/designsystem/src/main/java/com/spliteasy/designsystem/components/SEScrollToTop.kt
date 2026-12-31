@@ -8,19 +8,25 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlinx.coroutines.launch
 
-/** Returns an action after the content has scrolled beyond its first viewport. */
+/** Returns an action whenever there is content above the current viewport. */
 @Composable
 fun rememberSEScrollToTopAction(state: ScrollState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val visible by
         remember(state) {
-            derivedStateOf { state.viewportSize > 0 && state.value > state.viewportSize }
+            derivedStateOf { state.canScrollBackward }
         }
     val action: () -> Unit =
-        remember(state, scope) {
+        remember(state, scope, focus, keyboard) {
             {
+                focus.clearFocus(force = true)
+                keyboard?.hide()
                 scope.launch { state.animateScrollTo(0) }
                 Unit
             }
@@ -28,14 +34,18 @@ fun rememberSEScrollToTopAction(state: ScrollState): (() -> Unit)? {
     return action.takeIf { visible }
 }
 
-/** Returns an action once the first list item has scrolled out of view. */
+/** Includes scrolling within the first item, even when that item fills the viewport. */
 @Composable
 fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
-    val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val visible by remember(state) { derivedStateOf { state.canScrollBackward } }
     val action: () -> Unit =
-        remember(state, scope) {
+        remember(state, scope, focus, keyboard) {
             {
+                focus.clearFocus(force = true)
+                keyboard?.hide()
                 scope.launch { state.animateScrollToItem(0) }
                 Unit
             }
@@ -47,10 +57,14 @@ fun rememberSEScrollToTopAction(state: LazyListState): (() -> Unit)? {
 @Composable
 fun rememberSEScrollToTopAction(state: LazyGridState): (() -> Unit)? {
     val scope = rememberCoroutineScope()
-    val visible by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val visible by remember(state) { derivedStateOf { state.canScrollBackward } }
     val action: () -> Unit =
-        remember(state, scope) {
+        remember(state, scope, focus, keyboard) {
             {
+                focus.clearFocus(force = true)
+                keyboard?.hide()
                 scope.launch { state.animateScrollToItem(0) }
                 Unit
             }

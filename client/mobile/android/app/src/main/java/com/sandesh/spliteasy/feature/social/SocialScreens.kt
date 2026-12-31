@@ -12,20 +12,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.feature.ledger.userLabel
 import com.spliteasy.designsystem.components.SEButton
+import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SECheckbox
+import com.spliteasy.designsystem.components.SEIllustration
+import com.spliteasy.designsystem.components.SEModal
 import com.spliteasy.designsystem.components.SEProgressIndicator
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
@@ -104,6 +112,13 @@ internal fun FriendsScreen(
                 }
             if (state.friendsFailed || (group != null && state.failed))
                 item {
+                    if (state.friends.isEmpty())
+                        SEIllustration(
+                            painterResource(R.drawable.mascot_retry),
+                            null,
+                            Modifier.fillMaxWidth(),
+                            size = SETheme.dimensions.illustrationCompact,
+                        )
                     SEText(
                         stringResource(
                             if (group != null && state.failed && state.errorCode == 409)
@@ -121,8 +136,20 @@ internal fun FriendsScreen(
                         style = SEButtonStyle.Text,
                     )
                 }
-            if (state.friends.isEmpty() && !state.busy && !state.friendsFailed)
+            if (
+                state.friends.isEmpty() &&
+                    !state.busy &&
+                    !state.friendsFailed &&
+                    !(group != null && state.failed)
+            )
                 item {
+                    SEIllustration(
+                        painterResource(R.drawable.mascot_empty_history),
+                        null,
+                        Modifier.fillMaxWidth(),
+                        size = SETheme.dimensions.illustrationCompact,
+                    )
+
                     SEText(
                         stringResource(R.string.friends_empty),
                         modifier = Modifier.fillMaxWidth(),
@@ -146,7 +173,7 @@ internal fun FriendsScreen(
                                     friend.avatar?.toConfig() ?: SEAvatarConfig(),
                                     Modifier.size(SETheme.dimensions.memberAvatar),
                                     null,
-                                    shape = RectangleShape,
+                                    shape = CircleShape,
                                     framing = SEAvatarFraming.Full,
                                     showBackground = false,
                                 )
@@ -201,13 +228,39 @@ internal fun MemberProfileScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onAddFriend: () -> Unit = {},
+    onRemoveFriend: () -> Unit = {},
 ) {
+    var confirmingRemoval by rememberSaveable(state.profile?.id) { mutableStateOf(false) }
+    BackHandler(enabled = state.removingFriend) {}
+    if (confirmingRemoval && state.profile?.isFriend == true) {
+        SEModal(
+            stringResource(R.string.friend_remove_title),
+            { confirmingRemoval = false },
+            actions = {
+                SEButton(
+                    stringResource(R.string.ledger_cancel),
+                    { confirmingRemoval = false },
+                    style = SEButtonStyle.Text,
+                )
+                SEButton(
+                    stringResource(R.string.friend_remove),
+                    {
+                        confirmingRemoval = false
+                        onRemoveFriend()
+                    },
+                    color = SEButtonColor.Danger,
+                )
+            },
+        ) {
+            SEText(stringResource(R.string.friend_remove_body, state.profile.name))
+        }
+    }
     SEScreen(
         title = stringResource(R.string.member_profile),
-        onBack = onBack,
+        onBack = onBack.takeUnless { state.removingFriend },
         onRefresh = onRefresh,
         isRefreshing = state.refreshing,
-        refreshEnabled = !state.busy && !state.addingFriend,
+        refreshEnabled = !state.busy && !state.addingFriend && !state.removingFriend,
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -224,6 +277,7 @@ internal fun MemberProfileScreen(
                     SEAvatarStage(
                         profile.avatar?.toConfig() ?: SEAvatarConfig(),
                         Modifier.fillMaxWidth().height(SETheme.dimensions.avatarPreview),
+                        framing = SEAvatarFraming.Full,
                     )
                 }
                 item {
@@ -243,12 +297,26 @@ internal fun MemberProfileScreen(
                             ),
                             style = SETheme.typography.bodySmall,
                         )
-                        if (profile.isFriend)
+                        if (profile.isFriend) {
+                            SEButton(
+                                stringResource(R.string.friend_remove),
+                                { confirmingRemoval = true },
+                                color = SEButtonColor.Danger,
+                                style = SEButtonStyle.Secondary,
+                                elevated = false,
+                                enabled = !state.busy && !state.removingFriend,
+                                loading = state.removingFriend,
+                            )
+                            if (state.removeFriendFailed)
+                                SEText(
+                                    stringResource(R.string.friend_remove_failed),
+                                    color = SETheme.colors.error,
+                                )
                             SEText(
                                 stringResource(R.string.friend_connected),
                                 color = SETheme.colors.secondary,
                             )
-                        else if (profile.id != viewer) {
+                        } else if (profile.id != viewer) {
                             SEButton(
                                 stringResource(R.string.friend_add),
                                 onAddFriend,
@@ -267,6 +335,13 @@ internal fun MemberProfileScreen(
             if (state.failed)
                 item {
                     Column(Modifier.padding(SETheme.spacing.screenPadding)) {
+                        if (state.profile == null)
+                            SEIllustration(
+                                painterResource(R.drawable.mascot_retry),
+                                null,
+                                Modifier.fillMaxWidth(),
+                                size = SETheme.dimensions.illustrationCompact,
+                            )
                         SEText(
                             stringResource(R.string.profile_access_failed),
                             color = SETheme.colors.error,

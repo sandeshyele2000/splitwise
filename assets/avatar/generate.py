@@ -10,6 +10,7 @@ import re
 import json
 from math import degrees
 from curves import round_contours, maximum_join_angle, contours, join_angle
+from smooth_expressions import refine_expressions
 
 root = Path(__file__).resolve().parents[2]
 src = root / "assets/avatar"
@@ -297,6 +298,8 @@ art["accessory_sunglasses_reflection"] = (
 )
 for name, parts in frame_parts.items():
     art[name] = " ".join(parts)
+refine_expressions(art, ellipse, rr)
+
 # Round sharp joins in every contour, including independent lens counters.
 audit = {}
 for name, path in list(art.items()):

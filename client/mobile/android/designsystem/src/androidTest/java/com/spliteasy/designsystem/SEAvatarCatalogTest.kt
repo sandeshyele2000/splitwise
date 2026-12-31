@@ -19,6 +19,7 @@ import com.spliteasy.designsystem.components.avatar.SEAvatarBackground
 import com.spliteasy.designsystem.components.avatar.SEAvatarBody
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.components.avatar.SEAvatarHair
 import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
 import com.spliteasy.designsystem.theme.SETheme
@@ -42,6 +43,7 @@ class SEAvatarCatalogTest {
                 SEAvatar(
                     config,
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
                     shape = RectangleShape,
                 )
             }

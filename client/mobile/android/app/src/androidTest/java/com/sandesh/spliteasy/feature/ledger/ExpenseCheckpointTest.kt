@@ -14,7 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -87,6 +90,9 @@ class ExpenseCheckpointTest {
         compose.onNodeWithText("Old lunch").assertDoesNotExist()
         compose.onNodeWithText("Previously settled").performClick()
         compose.onNodeWithText("Old lunch").assertIsDisplayed()
+        compose
+            .onNode(hasText("Old lunch") and hasAnyAncestor(hasTestTag("settled-expenses-group")))
+            .assertExists()
         saveGroupScreenshot("expense-checkpoint-expanded.png")
         compose.onNodeWithText("Previously settled").performClick()
         compose.onNodeWithText("Old lunch").assertDoesNotExist()

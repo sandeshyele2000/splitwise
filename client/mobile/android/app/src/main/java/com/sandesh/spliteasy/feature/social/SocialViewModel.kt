@@ -77,6 +77,17 @@ class SocialViewModel @Inject constructor(private val repository: SocialReposito
         }
     }
 
+    fun removeFriend(id: Long) =
+        request(friends = true) {
+            repository.removeFriend(id)
+            _state.update {
+                it.copy(
+                    friends = it.friends.filterNot { friend -> friend.id == id },
+                    selected = it.selected - id,
+                )
+            }
+        }
+
     fun resetSelection() {
         _state.update {
             it.copy(selected = emptySet(), addedGroup = null, failed = false, errorCode = null)

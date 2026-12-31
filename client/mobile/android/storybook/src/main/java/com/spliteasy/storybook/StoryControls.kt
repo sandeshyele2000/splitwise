@@ -15,6 +15,7 @@ import com.spliteasy.designsystem.components.SESelect
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import com.spliteasy.designsystem.components.avatar.SEAvatarSize
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
@@ -57,6 +58,7 @@ fun StoryControls(
                     ComponentStory.BottomBar,
                     ComponentStory.Tabs,
                     ComponentStory.BarChart,
+                    ComponentStory.PieChart,
                     ComponentStory.Calendar,
                 )
         ) {
@@ -80,6 +82,7 @@ fun StoryControls(
                     ComponentStory.SlideButton,
                     ComponentStory.Checkbox,
                     ComponentStory.TextField,
+                    ComponentStory.TextArea,
                     ComponentStory.Select,
                     ComponentStory.Switch,
                     ComponentStory.Card,
@@ -102,7 +105,35 @@ fun StoryControls(
                 label = stringResource(R.string.elevated_press),
             )
         }
+        if (story == ComponentStory.Button) {
+            SECheckbox(
+                options.softFace,
+                { onChange(options.copy(softFace = it)) },
+                label = stringResource(R.string.soft_button_face),
+            )
+        }
+        if (story == ComponentStory.Avatar || story == ComponentStory.AvatarGroup) {
+            SESelect(
+                stringResource(R.string.story_avatar_size),
+                SEAvatarSize.entries,
+                options.avatarSize,
+                { onChange(options.copy(avatarSize = it)) },
+                { stringResource(it.label) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SECheckbox(
+                options.cropAvatar,
+                { onChange(options.copy(cropAvatar = it)) },
+                label = stringResource(R.string.story_avatar_cropped),
+            )
+        }
         when (story) {
+            ComponentStory.Accordion ->
+                SECheckbox(
+                    options.checked,
+                    { onChange(options.copy(checked = it)) },
+                    label = stringResource(R.string.story_accordion_expanded),
+                )
             ComponentStory.AvatarGroup ->
                 SECheckbox(
                     options.checked,
@@ -115,7 +146,7 @@ fun StoryControls(
                     { onChange(options.copy(checked = it)) },
                     label = stringResource(R.string.story_qr_group),
                 )
-            ComponentStory.Avatar ->
+            ComponentStory.Avatar -> {
                 SESelect(
                     stringResource(DesignSystemR.string.se_avatar_expression),
                     SEAvatarExpression.entries,
@@ -124,6 +155,7 @@ fun StoryControls(
                     { stringResource(it.label) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
             ComponentStory.Calendar ->
                 SECheckbox(
                     options.interactive,
@@ -228,6 +260,16 @@ fun StoryControls(
                 )
             }
             ComponentStory.Button -> {
+                SECheckbox(
+                    options.showLeft,
+                    { onChange(options.copy(showLeft = it)) },
+                    label = stringResource(R.string.button_leading_icon),
+                )
+                SECheckbox(
+                    options.showRight,
+                    { onChange(options.copy(showRight = it)) },
+                    label = stringResource(R.string.button_trailing_icon),
+                )
                 SESelect(
                     stringResource(R.string.button_color),
                     SEButtonColor.entries,
@@ -314,7 +356,8 @@ fun StoryControls(
                     label = stringResource(R.string.show_label),
                 )
             }
-            ComponentStory.TextField -> {
+            ComponentStory.TextField,
+            ComponentStory.TextArea -> {
                 SECheckbox(
                     options.error,
                     { onChange(options.copy(error = it)) },

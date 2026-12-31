@@ -34,6 +34,8 @@ fun SETextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     labelText: String? = null,
+    minLines: Int = 1,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Column(
         modifier = modifier,
@@ -64,6 +66,8 @@ fun SETextField(
             trailingIcon = trailingIcon,
             isError = isError,
             singleLine = singleLine,
+            minLines = minLines,
+            maxLines = maxLines,
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,

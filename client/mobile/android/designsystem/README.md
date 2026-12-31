@@ -16,8 +16,9 @@ The library uses Material 3 internally. Consumers use `SETheme`, `SESpacing`, `S
 
 ## Components
 
-- `SEButton`: primary, secondary, danger and text styles, with `SEButtonColor.Primary`, `Secondary`, or `Tertiary` theme colors. Supports enabled, disabled and loading states and optional activation haptics. Raised buttons use a 6 dp depth by default.
-- `SEText` and `SETextField`: theme typography and accessible text entry.
+- `SEButton`: primary, secondary, danger and text styles, with `SEButtonColor.Primary`, `Secondary`, or `Tertiary` theme colors. Supports enabled, disabled and loading states, optional leading/trailing icon slots and activation haptics. Raised buttons use a 6 dp depth by default.
+- `SEText`, `SETextField` and `SETextArea`: theme typography and accessible text
+  entry. The textarea provides multiline input and a Unicode character counter.
 - `SEDatePickerDialog`: a themed calendar with configurable year range and UTC-midnight date values.
 - `SESelect`: a scrollable single-choice bottom sheet with the current selection highlighted.
 - `SECheckbox` and `SESwitch`: accessible toggles with optional labels.
@@ -179,7 +180,12 @@ Button appearance follows the action's role. Keep one dominant action in each sc
 
 ## Returning to the top
 
-Pass `scrollToTop = rememberSEScrollToTopAction(scrollState)` to `SEScreen`. The helper supports `ScrollState` and `LazyListState`, shows the compact top-bar action after scrolling, and animates back to the beginning. With a custom `topBar` slot, the host can use the returned action in its own controls.
+Pass `scrollToTop = rememberSEScrollToTopAction(scrollState)` to `SEScreen`.
+The helper supports ordinary scrolls, lazy lists and grids. Its floating outline
+action appears whenever content can scroll backward, including within the first
+item or on short forms. Activation clears input focus, dismisses the keyboard
+and animates to the beginning. `floatingActionsBottomPadding` reserves room for
+a screen's fixed footer; floating controls also avoid the keyboard.
 
 ## Illustrations
 
@@ -236,9 +242,14 @@ face selection and nose/mouth tabs are removed.
 
 The artboard is 200 × 182 with a 100 × 102 fixed head and waist-up clothing.
 Three body widths, fourteen rounded hairstyles, twelve outfits, HSV/hex hair
-coloring, accessories and backgrounds remain. `SEAvatarFraming.Head` enlarges
-feature thumbnails. `SEAvatarStage` provides the shared full-width profile/editor
-preview. The host owns close/DONE, save state, navigation and networking.
+coloring, accessories and backgrounds remain. `SEAvatar` defaults to circular
+`SEAvatarFraming.Full` artwork. The layers retain their proportions inside the
+square bounds of the circle. `SEAvatarFraming.Head` remains available for cropped
+portraits, and the existing shape argument supports other shapes when needed.
+`SEAvatarGroup` overlaps its circles with separating borders and accepts the same
+framing choice, defaulting to Full. Avatar and Avatar Group Storybook controls
+preview both framings. `SEAvatarStage` uses a circular full preview on the screen
+surface. The host owns close/DONE, save state, navigation and networking.
 
 Schema V4 stores an expression. Backend V1–V3 remain valid and Android maps old
 independent facial choices to their closest preset. The Saver preserves legacy
@@ -289,12 +300,15 @@ The QR Storybook example and light/dark decoding tests cover standalone use.
 
 ### Avatar groups
 
-`SEAvatarGroup(avatars, description, totalCount)` shows up to three circular, theme-backed
-head avatars and a `+N` badge for remaining members. Provide the real group count,
-not just the preview length, and a localized description including the member
+`SEAvatarGroup(avatars, description, totalCount = count)` shows up to three overlapping,
+theme-backed circular full avatars and a `+N` badge for remaining members.
+Provide the real group count, not just the preview length, and a localized description including the member
 names. The combined identity has one accessible description. The AvatarGroup
-Storybook example toggles overflow. The app uses it on group cards and Home group
-balances. Settlement cards place individual sender and recipient identities on
+Storybook example toggles overflow, sizes and cropped framing. Groups default to
+`SEAvatarSize.Small`. Activity and recent-activity rows use dividers without avatars.
+`SEAvatar` accepts optional Small/Medium/Large presets while existing modifier-based
+sizes remain supported. Large uses the theme's `avatarLarge` dimension. The app
+uses avatar groups on group cards. Settlement cards place individual sender and recipient identities on
 opposite sides of a centered payment amount and arrow. Individual member rows use `SEAvatarLabel`.
 
 `SESlideButton(label, onConfirm, enabled = true)` requires a physical left-to-right
@@ -304,3 +318,44 @@ Enter/Space and accessibility activation invoke the same guarded callback.
 
 `SECard` supplies the surface foreground color for default text/icons in both
 themes, including standalone previews. Explicit child colors remain supported.
+
+### Reference-inspired surfaces
+
+`SECard` defaults to a theme outline; set `outlined = false` for a quiet surface.
+Its optional `header` slot is clipped to the same rounded container and precedes
+body padding. `SEPlanCard` composes that header, benefits, an optional illustration
+and an action. Hosts own real offer wording and billing; Storybook uses example copy.
+
+Raised `SEButton` faces include an inset highlight. `SEButtonFace.Soft` provides a
+pale face with a contrasting label. Flat and text actions retain their existing
+hierarchy. `SENavigationItem.preserveIconColors` supports original multicolor
+`seNavigationIcon` painters; selection adds a blue outline and tinted fill.
+
+Avatar stages use the configured background across a rectangular portrait hero;
+identity avatars remain circular. Groups accept `maxVisible` (default three),
+with size-relative overlap. The editor uses two columns of outlined choices.
+
+Navigation illustration colors are supplied by `SETheme.navigationColors` and
+stay identical in light and dark themes. Surface and selection colors remain
+adaptive. The profile illustration clips its person layers inside the circle.
+The app exposes scroll-to-top only on Activity and the group Expenses section.
+
+`SETheme.chartColors` supplies the categorical palette shared by bars and pies.
+`SEBarChart(color = ...)` preserves an explicit single-color override; otherwise
+bars cycle through the configured palette, with readable labels and exact values.
+
+`SEButton(leadingIcon = { SEIcon(painter, null) }, trailingIcon = { SEIcon(arrow, null) }, ...)`
+places decorative icons beside the label. Slots inherit the active content tint;
+loading hides both icons and shows the spinner. Existing text-only calls work unchanged.
+
+Navigation artwork comes from the editable SVGs in `assets/navigation`, exported
+as `se_nav_*.xml` VectorDrawables. `seNavigationIcon` uses AndroidX vector loading
+and preserves runtime `SENavigationColors` overrides, alpha and circular clipping.
+
+SEAccordion groups a clickable header and inset expanded content inside one
+outline. Expansion is owned by the caller; disabled headers retain content state.
+SELineChart plots normalized points from a zero baseline with readable scale,
+date endpoints and exact accessible value labels supplied by its consumer.
+seCategoryIcon loads the original category SVG/vector set with the same runtime
+palette support as the navigation illustrations. Both new components and the
+category icons are available in Storybook.

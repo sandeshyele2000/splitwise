@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.unit.dp
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.avatar.SEAvatarSize
 
 enum class ComponentStory(val title: String, val description: Int) {
     Banner("SEBanner", R.string.story_banner),
@@ -14,9 +15,14 @@ enum class ComponentStory(val title: String, val description: Int) {
     Text("SEText", R.string.story_text),
     Checkbox("SECheckbox", R.string.story_checkbox),
     TextField("SETextField", R.string.story_field),
+    TextArea("SETextArea", R.string.story_text_area),
     Select("SESelect", R.string.story_select),
     Switch("SESwitch", R.string.story_switch),
     Card("SECard", R.string.story_card),
+    Accordion("SEAccordion", R.string.story_accordion),
+    LineChart("SELineChart", R.string.story_line_chart),
+    CategoryIcon("SECategoryIcon", R.string.story_category_icon),
+    PlanCard("SEPlanCard", R.string.story_plan_card),
     BottomSheet("SEBottomSheet", R.string.story_sheet),
     Modal("SEModal", R.string.story_modal),
     BottomBar("SEBottomBar", R.string.story_bottom_bar),
@@ -24,6 +30,7 @@ enum class ComponentStory(val title: String, val description: Int) {
     AvatarStage("SEAvatarStage", R.string.story_avatar_stage),
     Tabs("SETabs", R.string.story_tabs),
     BarChart("SEBarChart", R.string.story_bar_chart),
+    PieChart("SEPieChart", R.string.story_pie_chart),
     TopBar("SETopBar", R.string.story_top_bar),
     Icon("SEIcon", R.string.story_icon),
     Illustration("SEIllustration", R.string.story_illustration),
@@ -103,6 +110,9 @@ data class StoryOptions(
     val elevated: Boolean = true,
     val shine: Boolean = false,
     val buttonColor: SEButtonColor = SEButtonColor.Secondary,
+    val cropAvatar: Boolean = false,
+    val avatarSize: SEAvatarSize = SEAvatarSize.Small,
+    val softFace: Boolean = false,
 ) {
     companion object {
         val Saver =
@@ -133,6 +143,9 @@ data class StoryOptions(
                         it.elevated,
                         it.shine,
                         it.buttonColor.ordinal,
+                        it.cropAvatar,
+                        it.avatarSize.ordinal,
+                        it.softFace,
                     )
                 },
                 restore = {
@@ -161,6 +174,9 @@ data class StoryOptions(
                         (it.getOrNull(21) as? Boolean) ?: true,
                         (it.getOrNull(22) as? Boolean) ?: false,
                         SEButtonColor.entries[(it.getOrNull(23) as? Int) ?: 0],
+                        (it.getOrNull(24) as? Boolean) ?: false,
+                        SEAvatarSize.entries[(it.getOrNull(25) as? Int) ?: 0],
+                        (it.getOrNull(26) as? Boolean) ?: false,
                     )
                 },
             )

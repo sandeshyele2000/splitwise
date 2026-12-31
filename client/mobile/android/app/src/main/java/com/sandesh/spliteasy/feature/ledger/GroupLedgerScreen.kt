@@ -34,6 +34,8 @@ import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
 import com.sandesh.spliteasy.feature.groups.GroupArtwork
+import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
+import com.sandesh.spliteasy.feature.guidance.FirstUseTip
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
@@ -58,6 +60,8 @@ internal fun GroupLedgerScreen(
     onEditExpense: (Long) -> Unit,
     onInvite: (() -> Unit)? = null,
     onAddFriends: (() -> Unit)? = null,
+    showFirstUse: Boolean = false,
+    onDismissFirstUse: () -> Unit = {},
 ) {
     var section by rememberSaveable(id) { mutableStateOf(GroupSection.Expenses) }
     var settingsOpen by rememberSaveable(id) { mutableStateOf(false) }
@@ -75,7 +79,9 @@ internal fun GroupLedgerScreen(
     sections.SaveableStateProvider(section) {
         val scrollState = rememberScrollState()
         SEScreen(
-            scrollToTop = rememberSEScrollToTopAction(scrollState),
+            scrollToTop =
+                if (section == GroupSection.Expenses) rememberSEScrollToTopAction(scrollState)
+                else null,
             title = stringResource(R.string.ledger_group),
             onBack = onBack.takeUnless { state.busy },
             actions = {
@@ -141,14 +147,23 @@ internal fun GroupLedgerScreen(
                             )
                         }
                     }
-                    SETabs(
-                        items =
-                            GroupSection.entries.map { SETabItem(it, stringResource(it.label)) },
-                        selected = section,
-                        onSelect = { section = it },
-                        enabled = !state.busy,
+                    FirstUseTip(
+                        FirstUseGuide.Ledger,
+                        visible = showFirstUse && !state.busy && !settingsOpen,
+                        onDismiss = onDismissFirstUse,
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                    ) {
+                        SETabs(
+                            items =
+                                GroupSection.entries.map {
+                                    SETabItem(it, stringResource(it.label))
+                                },
+                            selected = section,
+                            onSelect = { section = it },
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Column(
                         Modifier.weight(1f)
                             .fillMaxWidth()
@@ -230,6 +245,7 @@ internal fun GroupLedgerScreen(
                                 )
                             }
                             GroupSection.Members -> {
+                                GroupMembers(state, owner, viewModel, id)
                                 if (owner) {
                                     onInvite?.let {
                                         SEButton(
@@ -249,7 +265,6 @@ internal fun GroupLedgerScreen(
                                         )
                                     }
                                 }
-                                GroupMembers(state, owner, viewModel, id)
                             }
                             GroupSection.Balances -> GroupBalances(state, group, viewer, viewModel)
                             GroupSection.Insights ->
@@ -285,7 +300,9 @@ internal fun GroupLedgerScreen(
             onDismissRequest = { settingsOpen = false },
         ) { _ ->
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
             ) {
                 GroupSettings(
@@ -490,7 +507,7 @@ private fun GroupSettings(
     var deleting by rememberSaveable(group.id) { mutableStateOf(false) }
     val trimmed = name.trim()
     val canDelete = state.expenses.isEmpty() && state.settlements.isEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
         MemberIdentity(
             group.ownerId,
             state.members,
@@ -536,7 +553,7 @@ private fun GroupSettings(
             )
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
         SEText(
             stringResource(R.string.ledger_delete_group),
             style = SETheme.typography.titleMedium,

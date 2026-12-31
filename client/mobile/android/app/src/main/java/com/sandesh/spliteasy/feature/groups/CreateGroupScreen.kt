@@ -10,13 +10,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -153,7 +153,7 @@ fun CreateGroupScreen(
                             friend.avatar?.toConfig() ?: SEAvatarConfig(),
                             Modifier.size(SETheme.dimensions.memberAvatar),
                             null,
-                            shape = RectangleShape,
+                            shape = CircleShape,
                             framing = SEAvatarFraming.Full,
                             showBackground = false,
                         )

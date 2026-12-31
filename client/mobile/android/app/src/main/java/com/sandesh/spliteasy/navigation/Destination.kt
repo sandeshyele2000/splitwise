@@ -31,3 +31,7 @@ data class ExpenseEditor(val groupId: Long? = null, val expenseId: Long? = null)
 @Serializable data class FriendPicker(val groupId: Long) : NavKey
 
 @Serializable data class MemberProfile(val userId: Long) : NavKey
+
+@Serializable data object Analytics : NavKey
+
+@Serializable data object AddFriend : NavKey

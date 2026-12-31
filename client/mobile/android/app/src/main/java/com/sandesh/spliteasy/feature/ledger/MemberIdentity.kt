@@ -2,11 +2,12 @@ package com.sandesh.spliteasy.feature.ledger
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.spliteasy.designsystem.components.*
@@ -26,12 +27,12 @@ internal fun userLabel(id: Long, name: String?): String =
 internal val LocalMemberProfile = staticCompositionLocalOf<((Long) -> Unit)?> { null }
 
 @Composable
-internal fun MemberAvatar(member: LedgerMember?) {
+internal fun MemberAvatar(member: LedgerMember?, size: Dp = SETheme.dimensions.memberAvatar) {
     SEAvatar(
         member?.avatar?.toConfig() ?: SEAvatarConfig(),
-        Modifier.size(SETheme.dimensions.memberAvatar),
+        Modifier.size(size),
         null,
-        shape = RectangleShape,
+        shape = CircleShape,
         framing = SEAvatarFraming.Full,
         showBackground = false,
     )

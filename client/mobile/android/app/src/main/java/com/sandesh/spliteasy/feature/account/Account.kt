@@ -16,14 +16,14 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.spliteasy.designsystem.components.*
 import com.spliteasy.designsystem.components.avatar.SEAvatar
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.components.avatar.SEAvatarStage
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
@@ -41,12 +41,22 @@ fun AccountScreen(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     onEditAvatar: (() -> Unit)? = null,
-    onViewGroups: (() -> Unit)? = null,
-    onViewActivity: (() -> Unit)? = null,
-    onViewFriends: (() -> Unit)? = null,
     isLoadingProfile: Boolean = false,
+    friends: List<PublicProfileDTO> = emptyList(),
+    friendsLoading: Boolean = false,
+    friendsFailed: Boolean = false,
+    onRetryFriends: () -> Unit = {},
+    onOpenFriend: (Long) -> Unit = {},
+    onAddFriend: () -> Unit = {},
     avatar: @Composable (Modifier) -> Unit = {
-        SEAvatar(user.avatar?.toConfig() ?: SEAvatarConfig(), it, null, RectangleShape)
+        SEAvatar(
+            user.avatar?.toConfig() ?: SEAvatarConfig(),
+            it,
+            null,
+            RectangleShape,
+            showBackground = false,
+            framing = SEAvatarFraming.Full,
+        )
     },
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -72,17 +82,25 @@ fun AccountScreen(
                             !isLoadingProfile &&
                             user.avatar?.supported != false,
                     avatar = avatar,
+                    framing = SEAvatarFraming.Full,
                     overlay = {
-                        SEIconButton(
-                            painterResource(R.drawable.ic_settings),
-                            stringResource(R.string.profile_settings),
-                            { settingsOpen = true },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(SESpacing.small),
-                            enabled = !isSigningOut,
-                            elevated = false,
-                            outlined = false,
-                            contentColor = SETheme.avatarColors.ink,
-                        )
+                        Row(
+                            Modifier.align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(SESpacing.small),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Spacer(Modifier.weight(1f))
+                            SEIconButton(
+                                painterResource(R.drawable.ic_settings),
+                                stringResource(R.string.profile_settings),
+                                { settingsOpen = true },
+                                enabled = !isSigningOut,
+                                elevated = false,
+                                outlined = false,
+                                contentColor = SETheme.avatarColors.ink,
+                            )
+                        }
                     },
                 )
                 Column(
@@ -90,14 +108,6 @@ fun AccountScreen(
                     verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
                 ) {
                     ProfileIdentity(user)
-                    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-                        SEText(
-                            stringResource(R.string.email_label),
-                            style = SETheme.typography.labelLarge,
-                            color = SETheme.colors.onSurfaceVariant,
-                        )
-                        SEText(user.email, style = SETheme.typography.bodyMedium)
-                    }
                     if (user.avatar?.supported == false) {
                         SEText(
                             stringResource(R.string.avatar_update_required),
@@ -112,43 +122,14 @@ fun AccountScreen(
                             textAlign = TextAlign.Center,
                         )
                     }
-                    onViewFriends?.let { open ->
-                        SEButton(
-                            stringResource(R.string.friends_title),
-                            open,
-                            Modifier.fillMaxWidth(),
-                            style = SEButtonStyle.Secondary,
-                            elevated = false,
-                        )
-                    }
-                    if (onViewGroups != null || onViewActivity != null) {
-                        SEText(
-                            stringResource(R.string.profile_shortcuts),
-                            style = SETheme.typography.titleMedium,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                            if (onViewGroups != null)
-                                SEButton(
-                                    stringResource(R.string.groups_title),
-                                    onViewGroups,
-                                    Modifier.weight(1f),
-                                    style = SEButtonStyle.Secondary,
-                                    color = SEButtonColor.Secondary,
-                                    elevated = false,
-                                    enabled = !isSigningOut,
-                                )
-                            if (onViewActivity != null)
-                                SEButton(
-                                    stringResource(R.string.history_title),
-                                    onViewActivity,
-                                    Modifier.weight(1f),
-                                    style = SEButtonStyle.Secondary,
-                                    color = SEButtonColor.Secondary,
-                                    elevated = false,
-                                    enabled = !isSigningOut,
-                                )
-                        }
-                    }
+                    AccountFriends(
+                        friends,
+                        friendsLoading,
+                        friendsFailed,
+                        onRetryFriends,
+                        onOpenFriend,
+                        onAddFriend,
+                    )
                 }
             }
         }
@@ -177,10 +158,11 @@ private fun ProfileIdentity(user: UserDTO) {
             null
         }
     Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
+        SEText(user.name, style = SETheme.typography.titleMedium)
         SEText(
-            user.name,
-            modifier = Modifier.semantics { heading() },
-            style = SETheme.typography.headlineMedium,
+            user.email,
+            style = SETheme.typography.bodyMedium,
+            color = SETheme.colors.onSurfaceVariant,
         )
         if (joinedAt != null) {
             val monthAndYear =

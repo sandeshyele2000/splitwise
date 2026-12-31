@@ -44,6 +44,6 @@ constructor(
         cached("groups/$limit/$offset") { groupsApi.getGroups(limit = limit, offset = offset) }
 
     companion object {
-        const val GROUP_PAGE_SIZE = 20
+        const val GROUP_PAGE_SIZE = 3
     }
 }

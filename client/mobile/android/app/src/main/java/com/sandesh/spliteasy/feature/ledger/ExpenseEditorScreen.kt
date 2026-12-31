@@ -21,13 +21,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +44,7 @@ import com.sandesh.spliteasy.data.remote.dto.ExpenseRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.math.BigDecimal
@@ -62,8 +68,11 @@ internal fun ExpenseEditorScreen(
     onReload: () -> Unit,
     onSave: (ExpenseRequest?) -> Unit,
     onPhoto: (Uri, (String) -> Unit) -> Unit = { _, _ -> },
+    loadPhoto: suspend (String) -> ByteArray = { error("Photo loader unavailable") },
 ) {
     val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    var footerHeight by remember { mutableIntStateOf(0) }
     LaunchedEffect(state.group?.id, state.original?.version) { scrollState.scrollTo(0) }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var hasDraft by rememberSaveable { mutableStateOf(false) }
@@ -73,7 +82,9 @@ internal fun ExpenseEditorScreen(
     }
     SEScreen(
         title = stringResource(if (editing) R.string.edit_expense else R.string.add_expense),
-        scrollToTop = rememberSEScrollToTopAction(scrollState).takeUnless { state.pendingCreate },
+        floatingActionsBottomPadding =
+            if (state.group != null && !state.pendingCreate) with(density) { footerHeight.toDp() }
+            else SESpacing.none,
         onBack = leave.takeUnless { state.busy },
         isRefreshing = state.refreshing,
         refreshEnabled = !state.busy,
@@ -88,6 +99,13 @@ internal fun ExpenseEditorScreen(
                     SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
                 }
             if (state.failed) {
+                if (state.group == null && !state.pendingCreate)
+                    SEIllustration(
+                        painterResource(R.drawable.mascot_retry),
+                        null,
+                        Modifier.fillMaxWidth(),
+                        size = SETheme.dimensions.illustrationCompact,
+                    )
                 SEText(
                     stringResource(
                         when {
@@ -126,6 +144,13 @@ internal fun ExpenseEditorScreen(
                         if (state.moreGroups)
                             LedgerButton(R.string.load_more_groups, onLoadMore, !state.busy)
                         if (state.groups.isEmpty() && !state.busy && !state.failed) {
+                            SEIllustration(
+                                painterResource(R.drawable.mascot_empty_groups),
+                                null,
+                                Modifier.fillMaxWidth(),
+                                size = SETheme.dimensions.illustrationCompact,
+                            )
+
                             SEText(stringResource(R.string.expense_no_group))
                         }
                     }
@@ -153,8 +178,10 @@ internal fun ExpenseEditorScreen(
                             viewerId,
                             onSave,
                             onPhoto,
+                            loadPhoto,
                             scrollState,
                             onDraftChanged = { hasDraft = true },
+                            onFooterHeightChanged = { footerHeight = it },
                         )
                     }
             }
@@ -201,8 +228,10 @@ private fun ExpenseForm(
     viewerId: Long,
     onSave: (ExpenseRequest) -> Unit,
     onPhoto: (Uri, (String) -> Unit) -> Unit,
+    loadPhoto: suspend (String) -> ByteArray,
     scrollState: ScrollState,
     onDraftChanged: () -> Unit,
+    onFooterHeightChanged: (Int) -> Unit,
 ) {
     val original = state.original
     val focus = LocalFocusManager.current
@@ -210,6 +239,10 @@ private fun ExpenseForm(
     val locale = LocalConfiguration.current.locales[0]
     var notes by rememberSaveable { mutableStateOf(original?.notes.orEmpty()) }
     var photos by rememberSaveable { mutableStateOf(ArrayList(original?.photos.orEmpty())) }
+    var selectedPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    selectedPhoto?.let { id ->
+        ExpensePhotoDialog(id, { loadPhoto(id) }, { selectedPhoto = null })
+    }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let {
@@ -235,10 +268,12 @@ private fun ExpenseForm(
     }
     var category by rememberSaveable {
         mutableStateOf(
-            LedgerCategory.entries.firstOrNull { it.value == original?.category }
-                ?: LedgerCategory.Other
+            LedgerCategory.entries.firstOrNull {
+                it.value.equals(original?.category, ignoreCase = true)
+            } ?: LedgerCategory.Other
         )
     }
+    var categoryDetail by rememberSaveable { mutableStateOf(original?.categoryDetail.orEmpty()) }
     var split by rememberSaveable {
         mutableStateOf(
             if (original != null && original.splitType != "equal") ExpenseSplit.Exact
@@ -310,7 +345,9 @@ private fun ExpenseForm(
     val descriptionValid =
         description.trim().let { it.isNotEmpty() && it.codePointCount(0, it.length) <= 500 }
     val valid =
-        notes.codePointCount(0, notes.length) <= 5000 &&
+        (category != LedgerCategory.Other ||
+            categoryDetail.codePointCount(0, categoryDetail.length) <= 80) &&
+            notes.codePointCount(0, notes.length) <= 5000 &&
             descriptionValid &&
             total != null &&
             validDate &&
@@ -376,14 +413,14 @@ private fun ExpenseForm(
                         } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SETextField(
+                SETextArea(
                     notes,
                     {
                         notes = it
                         onDraftChanged()
                     },
-                    label = { SEText(stringResource(R.string.expense_notes)) },
-                    singleLine = false,
+                    label = stringResource(R.string.expense_notes),
+                    maxCharacters = 5000,
                     enabled = enabled,
                     isError = notes.codePointCount(0, notes.length) > 5000,
                 )
@@ -394,16 +431,23 @@ private fun ExpenseForm(
                     },
                     enabled = enabled && photos.size < 3,
                     style = SEButtonStyle.Secondary,
+                    elevated = false,
                 )
-                photos.forEachIndexed { index, id ->
-                    SEButton(
-                        stringResource(R.string.expense_remove_photo, index + 1),
-                        {
+                SEText(
+                    stringResource(R.string.expense_photo_hint),
+                    style = SETheme.typography.bodySmall,
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+                if (photos.isNotEmpty()) {
+                    ExpensePhotoGallery(
+                        photos,
+                        loadPhoto,
+                        onOpen = { selectedPhoto = it },
+                        onRemove = { id ->
                             photos = ArrayList(photos - id)
                             onDraftChanged()
                         },
                         enabled = enabled,
-                        style = SEButtonStyle.Text,
                     )
                 }
                 val dateLabel = runCatching {
@@ -431,7 +475,26 @@ private fun ExpenseForm(
                     },
                     { stringResource(it.label) },
                     enabled = enabled,
+                    leadingContent = { CategoryIcon(it) },
                 )
+                if (category == LedgerCategory.Other) {
+                    SETextField(
+                        categoryDetail,
+                        {
+                            categoryDetail = it
+                            onDraftChanged()
+                        },
+                        labelText = stringResource(R.string.expense_category_detail),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = enabled,
+                        isError = categoryDetail.codePointCount(0, categoryDetail.length) > 80,
+                    )
+                    SEText(
+                        stringResource(R.string.expense_category_detail_help),
+                        style = SETheme.typography.bodySmall,
+                        color = SETheme.colors.onSurfaceVariant,
+                    )
+                }
                 members
                     .firstOrNull { it.id == payerId }
                     ?.let { payer ->
@@ -583,6 +646,7 @@ private fun ExpenseForm(
         Column(
             Modifier.fillMaxWidth()
                 .background(SETheme.colors.surfaceContainerLowest)
+                .onSizeChanged { onFooterHeightChanged(it.height) }
                 .padding(SESpacing.large),
             verticalArrangement = Arrangement.spacedBy(SESpacing.small),
         ) {
@@ -644,6 +708,8 @@ private fun ExpenseForm(
                 category.value,
                 notes = notes,
                 photos = photos,
+                categoryDetail =
+                    if (category == LedgerCategory.Other) categoryDetail.trim() else "",
             )
         SEModal(
             title = stringResource(R.string.expense_review),

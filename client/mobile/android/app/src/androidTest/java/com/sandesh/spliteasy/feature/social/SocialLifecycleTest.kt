@@ -134,6 +134,48 @@ class SocialLifecycleTest {
         assertTrue(restoredAuth.session.value?.savedInvites.orEmpty().isEmpty())
     }
 
+    @Test
+    fun removingAFriendKeepsRowsOnFailureAndUpdatesTheSharedListOnSuccess() = runBlocking {
+        lateinit var model: SocialViewModel
+        main {
+            model = SocialViewModel(repository)
+            owners.put("friends", model)
+            model.ensureFriendsLoaded()
+        }
+        withTimeout(5000) { model.state.first { !it.busy && it.friends.size == 1 } }
+        api.failRemoval = true
+        main { model.removeFriend(7) }
+        withTimeout(5000) { model.state.first { !it.busy && it.friendsFailed } }
+        assertEquals(1, model.state.value.friends.size)
+        api.failRemoval = false
+        main { model.removeFriend(7) }
+        withTimeout(5000) { model.state.first { !it.busy && it.friends.isEmpty() } }
+        assertFalse(model.state.value.friendsFailed)
+    }
+
+    @Test
+    fun profileRemovalRetainsFriendshipOnFailureAndInvalidatesOnSuccess() = runBlocking {
+        lateinit var model: ProfileViewModel
+        main {
+            model = ProfileViewModel(repository)
+            owners.put("profile-removal", model)
+            model.ensureLoaded(7)
+        }
+        withTimeout(5000) { model.state.first { !it.busy && it.profile != null } }
+        api.failRemoval = true
+        main { model.removeFriend() }
+        withTimeout(5000) { model.state.first { !it.removingFriend && it.removeFriendFailed } }
+        assertTrue(model.state.value.profile?.isFriend == true)
+        assertFalse(model.state.value.friendRemoved)
+        api.failRemoval = false
+        main { model.removeFriend() }
+        withTimeout(5000) { model.state.first { !it.removingFriend && it.friendRemoved } }
+        assertFalse(model.state.value.profile?.isFriend == true)
+        assertFalse(model.state.value.removeFriendFailed)
+        main { model.friendChangeHandled() }
+        assertFalse(model.state.value.friendRemoved)
+    }
+
     private class FakeAuthApi : AuthApi {
         var user = UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z")
 
@@ -150,6 +192,15 @@ class SocialLifecycleTest {
     }
 
     private class FakeSocialApi : SocialApi {
+        var rows = listOf(PublicProfileDTO(7, "Friend", "2026-01-01T00:00:00Z", true))
+        var failRemoval = false
+
+        override suspend fun removeFriend(id: Long, bearer: String) {
+            assertEquals("Bearer fixture-session", bearer)
+            if (failRemoval) throw HttpException(Response.error<Unit>(503, "{}".toResponseBody()))
+            rows = rows.filterNot { it.id == id }
+        }
+
         override suspend fun addFriend(id: Long) {}
 
         var accepted = 0
@@ -157,10 +208,10 @@ class SocialLifecycleTest {
         var active: InvitationDTO? = null
         var acceptance: suspend () -> InvitePreviewDTO = { InvitePreviewDTO("group", "Trip", 2) }
 
-        override suspend fun friends(limit: Int, offset: Int) = emptyList<PublicProfileDTO>()
+        override suspend fun friends(limit: Int, offset: Int) = rows.drop(offset).take(limit)
 
         override suspend fun profile(id: Long) =
-            PublicProfileDTO(id, "Example", "2026-01-01T00:00:00Z")
+            PublicProfileDTO(id, "Example", "2026-01-01T00:00:00Z", rows.any { it.id == id })
 
         override suspend fun friendInvite() =
             active?.copy(token = null)

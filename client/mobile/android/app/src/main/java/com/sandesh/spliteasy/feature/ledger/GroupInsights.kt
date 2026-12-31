@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -20,6 +21,8 @@ import com.sandesh.spliteasy.data.remote.dto.BudgetDTO
 import com.sandesh.spliteasy.data.remote.dto.BudgetRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.SEAccordion
+import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.theme.SETheme
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -28,18 +31,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
-
-internal enum class LedgerCategory(val value: String, val label: Int) {
-    All("all", R.string.ledger_cat_all),
-    Food("food", R.string.ledger_cat_food),
-    Transport("transport", R.string.ledger_cat_transport),
-    Accommodation("accommodation", R.string.ledger_cat_accommodation),
-    Groceries("groceries", R.string.ledger_cat_groceries),
-    Utilities("utilities", R.string.ledger_cat_utilities),
-    Entertainment("entertainment", R.string.ledger_cat_entertainment),
-    Shopping("shopping", R.string.ledger_cat_shopping),
-    Other("other", R.string.ledger_cat_other),
-}
 
 @Composable
 internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: () -> Unit) {
@@ -98,9 +89,21 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
         (if (personal) analytics.personalSpending.totalSpent else analytics.totalSpent)
             .toBigDecimal()
     val percent = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
-    SECard(Modifier.fillMaxWidth()) {
-        SEText(stringResource(R.string.analytics_categories), style = SETheme.typography.titleLarge)
+    var categoriesExpanded by rememberSaveable(group.id) { mutableStateOf(true) }
+    SEAccordion(
+        stringResource(R.string.analytics_categories),
+        categoriesExpanded,
+        { categoriesExpanded = it },
+        Modifier.fillMaxWidth(),
+    ) {
         if (total.signum() <= 0) {
+            SEIllustration(
+                painterResource(R.drawable.mascot_empty_history),
+                null,
+                Modifier.fillMaxWidth(),
+                size = SETheme.dimensions.illustrationCompact,
+            )
+
             SEText(
                 stringResource(R.string.analytics_empty),
                 color = SETheme.colors.onSurfaceVariant,
@@ -108,6 +111,13 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
                 textAlign = TextAlign.Center,
             )
         } else if (categories.isEmpty()) {
+            SEIllustration(
+                painterResource(R.drawable.mascot_retry),
+                null,
+                Modifier.fillMaxWidth(),
+                size = SETheme.dimensions.illustrationCompact,
+            )
+
             SEText(
                 stringResource(R.string.analytics_unavailable),
                 color = SETheme.colors.onSurfaceVariant,
@@ -293,6 +303,7 @@ private fun BudgetEditor(
             category,
             { category = it },
             { stringResource(it.label) },
+            leadingContent = { CategoryIcon(it) },
         )
         LedgerField(R.string.ledger_date_from, from, { from = it }, true)
         LedgerField(R.string.ledger_date_to, to, { to = it }, true)
@@ -309,5 +320,7 @@ private fun BudgetEditor(
 @Composable
 internal fun categoryLabel(value: String): String =
     stringResource(
-        (LedgerCategory.entries.firstOrNull { it.value == value } ?: LedgerCategory.Other).label
+        (LedgerCategory.entries.firstOrNull { it.value.equals(value, ignoreCase = true) }
+                ?: LedgerCategory.Other)
+            .label
     )

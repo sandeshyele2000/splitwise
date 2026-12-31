@@ -1,12 +1,15 @@
 package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,11 @@ import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 
 /** Text has no raised edge; the other variants share the same tactile press behavior. */
+enum class SEButtonFace {
+    Solid,
+    Soft,
+}
+
 enum class SEButtonStyle {
     Primary,
     Secondary,
@@ -44,7 +52,8 @@ enum class SEButtonColor {
 
 /**
  * Filled actions default to blue; routine actions to neutral. Green is an explicit pre-login
- * choice.
+ * choice. Icon slots inherit the content tint; use null descriptions for decorative icons. Loading
+ * replaces the icons with a spinner while retaining the label.
  */
 @Composable
 fun SEButton(
@@ -61,6 +70,9 @@ fun SEButton(
         if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
     contentPadding: PaddingValues =
         PaddingValues(horizontal = SESpacing.extraLarge, vertical = SESpacing.medium),
+    face: SEButtonFace = SEButtonFace.Solid,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val displayText = if (style == SEButtonStyle.Primary) text.uppercase(locale) else text
@@ -88,14 +100,16 @@ fun SEButton(
         when {
             !active && !isText -> colors.surfaceContainerHighest
             isText -> Color.Transparent
-            style == SEButtonStyle.Primary -> accentFill
+            style == SEButtonStyle.Primary ->
+                if (face == SEButtonFace.Soft) colors.secondaryContainer else accentFill
             style == SEButtonStyle.Danger -> colors.error
             else -> colors.surfaceContainerLowest
         }
     val contentColor =
         when {
             !active -> colors.onSurface.copy(alpha = SEOpacity.disabledContent)
-            style == SEButtonStyle.Primary -> onAccentFill
+            style == SEButtonStyle.Primary ->
+                if (face == SEButtonFace.Soft) colors.onSecondaryContainer else onAccentFill
             style == SEButtonStyle.Danger -> colors.onError
             else -> accentText
         }
@@ -130,6 +144,10 @@ fun SEButton(
         border = border,
         shape = SETheme.shapes.medium,
         shine = shine && !isText,
+        highlight =
+            if (active && elevated && style == SEButtonStyle.Primary)
+                Color.White.copy(alpha = SETheme.appearance.buttonShineAlpha)
+            else Color.Transparent,
         depth = if (isText || !elevated) SESpacing.none else SEDimensions.buttonDepth,
         modifier =
             modifier.semantics {
@@ -139,21 +157,40 @@ fun SEButton(
                 }
             },
     ) {
-        Row(
-            modifier =
-                Modifier.defaultMinSize(minHeight = SEDimensions.buttonHeight)
-                    .padding(contentPadding),
-            horizontalArrangement =
-                Arrangement.spacedBy(SESpacing.small, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (loading) {
-                SEProgressIndicator(
-                    modifier = Modifier.size(SEDimensions.buttonProgress),
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier =
+                    Modifier.defaultMinSize(minHeight = SEDimensions.buttonHeight)
+                        .padding(contentPadding),
+                horizontalArrangement =
+                    Arrangement.spacedBy(SESpacing.small, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (loading) {
+                    SEProgressIndicator(
+                        modifier = Modifier.size(SEDimensions.buttonProgress),
+                        color = contentColor,
+                    )
+                } else if (leadingIcon != null) {
+                    Box(Modifier.size(SEDimensions.icon), contentAlignment = Alignment.Center) {
+                        leadingIcon()
+                    }
+                }
+                SEText(
+                    text = displayText,
+                    modifier =
+                        if (leadingIcon != null || trailingIcon != null)
+                            Modifier.weight(1f, fill = false)
+                        else Modifier,
                     color = contentColor,
+                    style = SETheme.typography.labelLarge,
                 )
+                if (!loading && trailingIcon != null) {
+                    Box(Modifier.size(SEDimensions.icon), contentAlignment = Alignment.Center) {
+                        trailingIcon()
+                    }
+                }
             }
-            SEText(text = displayText, color = contentColor, style = SETheme.typography.labelLarge)
         }
     }
 }

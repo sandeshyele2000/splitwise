@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
@@ -34,6 +36,7 @@ fun SEScreen(
     refreshEnabled: Boolean = true,
     floatingActionButton: @Composable () -> Unit = {},
     scrollToTop: (() -> Unit)? = null,
+    floatingActionsBottomPadding: Dp = SESpacing.none,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val banner = LocalSEScreenBanner.current
@@ -50,6 +53,7 @@ fun SEScreen(
         bottomBar = bottomBar,
         floatingActionButton = {
             Column(
+                modifier = Modifier.imePadding().padding(bottom = floatingActionsBottomPadding),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
             ) {
@@ -58,8 +62,8 @@ fun SEScreen(
                         painterResource(R.drawable.se_ic_arrow_up),
                         stringResource(R.string.se_scroll_to_top),
                         scrollToTop,
-                        elevated = true,
-                        outlined = false,
+                        elevated = false,
+                        outlined = true,
                     )
                 }
                 floatingActionButton()

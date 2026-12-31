@@ -106,7 +106,7 @@ fun SEAvatarBuilder(
                 }
             key(category) {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(dimensions.avatarOption),
+                    columns = GridCells.Fixed(2),
                     modifier = Modifier.fillMaxWidth().weight(1f).testTag("se_avatar_options"),
                     contentPadding = PaddingValues(spacing.large),
                     horizontalArrangement = Arrangement.spacedBy(spacing.small),
@@ -192,17 +192,7 @@ fun SEAvatarBuilder(
                                 candidate,
                                 Modifier.width(dimensions.avatarThumbnail),
                                 contentDescription = null,
-                                framing =
-                                    if (
-                                        category in
-                                            setOf(
-                                                AvatarCategory.Body,
-                                                AvatarCategory.Outfit,
-                                                AvatarCategory.Background,
-                                            )
-                                    )
-                                        SEAvatarFraming.Full
-                                    else SEAvatarFraming.Head,
+                                framing = SEAvatarFraming.Full,
                             )
                         }
                     }
@@ -258,7 +248,7 @@ private fun AvatarOption(
         role = Role.RadioButton,
         face = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
         edge = Color.Transparent,
-        border = if (selected) colors.secondary else Color.Transparent,
+        border = if (selected) colors.secondary else colors.outlineVariant,
         shape = SETheme.shapes.medium,
         depth = SETheme.spacing.none,
         modifier =

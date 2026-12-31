@@ -1,10 +1,9 @@
 package com.sandesh.spliteasy.feature.ledger
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -16,20 +15,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.SettlementCheckpointDTO
-import com.spliteasy.designsystem.R as DesignSystemR
+import com.spliteasy.designsystem.components.SEAccordion
 import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SEIcon
@@ -57,7 +54,7 @@ internal fun GroupExpenses(
     loadPhoto: suspend (String) -> ByteArray,
 ) {
     var photo by remember { mutableStateOf<String?>(null) }
-    photo?.let { id -> ExpensePhotoDialog({ loadPhoto(id) }, { photo = null }) }
+    photo?.let { id -> ExpensePhotoDialog(id, { loadPhoto(id) }, { photo = null }) }
     var selectedId by rememberSaveable(group.id) { mutableStateOf<Long?>(null) }
     var deleting by rememberSaveable(group.id) { mutableStateOf(false) }
     val checkpoint = state.checkpoint
@@ -84,8 +81,7 @@ internal fun GroupExpenses(
     }
     if (state.moreExpenses) LedgerButton(R.string.ledger_load_more, onMore, !state.busy)
     checkpoint?.let {
-        CheckpointHeader(it, expanded) { expanded = !expanded }
-        if (expanded) {
+        CheckpointSection(it, expanded, { expanded = !expanded }) {
             state.settledExpenses.forEach { expense ->
                 ExpenseHistoryCard(expense, group, state) { selectedId = expense.id }
             }
@@ -94,6 +90,13 @@ internal fun GroupExpenses(
                     SEProgressIndicator()
                 }
             if (state.settledFailed) {
+                if (state.settledExpenses.isEmpty())
+                    SEIllustration(
+                        painterResource(R.drawable.mascot_retry),
+                        null,
+                        Modifier.fillMaxWidth(),
+                        size = SETheme.dimensions.illustrationCompact,
+                    )
                 SEText(
                     stringResource(R.string.checkpoint_load_failed),
                     color = SETheme.colors.error,
@@ -111,6 +114,7 @@ internal fun GroupExpenses(
             }
         }
     }
+
     (state.expenses + state.settledExpenses)
         .firstOrNull { it.id == selectedId }
         ?.let { expense ->
@@ -138,6 +142,7 @@ internal fun GroupExpenses(
                     },
                     onDelete = { deleting = true },
                     onPhoto = { photo = it },
+                    loadPhoto = loadPhoto,
                 )
             }
         }
@@ -199,10 +204,11 @@ private fun ExpenseHistoryCard(
 }
 
 @Composable
-private fun CheckpointHeader(
+private fun CheckpointSection(
     checkpoint: SettlementCheckpointDTO,
     expanded: Boolean,
     onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val date =
@@ -221,49 +227,20 @@ private fun CheckpointHeader(
             checkpoint.expenseCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             checkpoint.expenseCount,
         )
-    val status =
-        stringResource(
-            if (expanded) R.string.checkpoint_expanded else R.string.checkpoint_collapsed
-        )
-    val motion = SETheme.motion
-    val rotation by
-        animateFloatAsState(
-            if (expanded) 0f else 180f,
-            tween(motion.selectionMillis, easing = motion.easing),
-            label = "Expense checkpoint chevron",
-        )
-    SECard(
-        Modifier.fillMaxWidth().semantics { stateDescription = status },
-        onClick = onToggle,
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
-        ) {
+    SEAccordion(
+        title = stringResource(R.string.checkpoint_title),
+        expanded = expanded,
+        onExpandedChange = { onToggle() },
+        modifier = Modifier.fillMaxWidth().testTag("settled-expenses-group"),
+        supportingText =
+            if (date == null) count else stringResource(R.string.checkpoint_summary, count, date),
+        leadingIcon = {
             SEIcon(
                 painterResource(R.drawable.ic_settlement_checkpoint),
                 null,
                 tint = SETheme.feedback.success,
             )
-            Column(Modifier.weight(1f)) {
-                SEText(
-                    stringResource(R.string.checkpoint_title),
-                    style = SETheme.typography.titleSmall,
-                )
-                SEText(
-                    if (date == null) count
-                    else stringResource(R.string.checkpoint_summary, count, date),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.onSurfaceVariant,
-                )
-            }
-            SEIcon(
-                painterResource(DesignSystemR.drawable.se_ic_calendar_chevron_up),
-                contentDescription = null,
-                modifier = Modifier.rotate(rotation),
-                tint = SETheme.colors.onSurfaceVariant,
-            )
-        }
-    }
+        },
+        content = content,
+    )
 }

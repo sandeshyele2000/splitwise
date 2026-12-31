@@ -20,6 +20,7 @@ import com.spliteasy.designsystem.components.avatar.SEAvatar
 import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
 import com.spliteasy.designsystem.components.avatar.SEAvatarBackground
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.theme.SETheme
 import java.io.File
@@ -42,6 +43,7 @@ class SEAvatarAccessoriesTest {
                 SEAvatar(
                     SEAvatarConfig(accessory = accessory, background = SEAvatarBackground.Sand),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
                     shape = RectangleShape,
                 )
             }
@@ -75,6 +77,7 @@ class SEAvatarAccessoriesTest {
                         background = SEAvatarBackground.Sand,
                     ),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
                     shape = RectangleShape,
                 )
             }

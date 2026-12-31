@@ -8,11 +8,15 @@ import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface SocialApi {
+    @DELETE("api/friends/{id}")
+    suspend fun removeFriend(@Path("id") id: Long, @Header("Authorization") bearer: String)
+
     @POST("api/friends/{id}") suspend fun addFriend(@Path("id") id: Long)
 
     @GET("api/friends")

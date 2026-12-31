@@ -1,4 +1,23 @@
 <resources>
+    <string name="story_accordion">Grouped collapsible content with a shared outline.</string>
+    <string name="story_accordion_expanded">Expanded</string>
+    <string name="story_line_chart">Expense trends with exact accessible values.</string>
+    <string name="story_category_icon">Original multicolor category illustrations.</string>
+
+    <string name="button_leading_icon">Leading icon</string>
+    <string name="button_trailing_icon">Trailing icon</string>
+    <string name="soft_button_face">Soft button face</string>
+    <string name="story_plan_card">Outlined plan with offer header, benefits and action</string>
+    <string name="plan_title">Family plan</string>
+    <string name="plan_benefit_one">Shared access for your household</string>
+    <string name="plan_benefit_two">One place to manage your plan</string>
+    <string name="plan_action">View plan</string>
+    <string name="plan_offer">Example offer</string>
+    <string name="story_pie_chart">Pie chart with an accessible value legend.</string>
+    <string name="story_avatar_size">Avatar size</string>
+    <string name="story_text_area">Multiline input with a character counter.</string>
+    <string name="story_notes_label">Notes</string>
+    <string name="story_avatar_cropped">Crop to head</string>
     <string name="app_name">SE Storybook</string>
     <string name="showcase_title">Storybook</string>
     <string name="components">Components</string>

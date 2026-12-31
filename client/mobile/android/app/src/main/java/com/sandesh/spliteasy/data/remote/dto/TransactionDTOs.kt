@@ -9,7 +9,8 @@ enum class TransactionType {
     @SerialName("settlement") Settlement,
 }
 
-@Serializable data class TransactionPersonDTO(val id: Long, val name: String)
+@Serializable
+data class TransactionPersonDTO(val id: Long, val name: String, val avatar: AvatarDTO? = null)
 
 @Serializable
 data class TransactionDTO(
@@ -24,6 +25,7 @@ data class TransactionDTO(
     val description: String? = null,
     val yourShare: Long? = null,
     val payee: TransactionPersonDTO? = null,
+    val actor: TransactionPersonDTO? = null,
 ) {
     val key: String
         get() = "${type.name}:$id"

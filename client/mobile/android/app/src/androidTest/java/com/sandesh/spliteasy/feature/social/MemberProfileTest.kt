@@ -1,9 +1,13 @@
 package com.sandesh.spliteasy.feature.social
 
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
@@ -69,5 +73,34 @@ class MemberProfileTest {
             }
         }
         compose.onNodeWithText("ADD FRIEND").assertIsNotEnabled()
+    }
+
+    @Test
+    fun removalLivesInProfileAndRequiresConfirmation() {
+        var removals = 0
+        compose.setContent {
+            SETheme {
+                MemberProfileScreen(
+                    ProfileState(
+                        profile = profile.copy(isFriend = true),
+                        removeFriendFailed = true,
+                    ),
+                    viewer = 1,
+                    onBack = {},
+                    onRefresh = {},
+                    onRemoveFriend = { removals++ },
+                )
+            }
+        }
+        compose
+            .onNodeWithText("Could not remove this friend. Please try again.")
+            .performScrollTo()
+            .assertExists()
+        compose.onNodeWithText("Remove friend", ignoreCase = true).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(0, removals) }
+        compose
+            .onNode(hasText("Remove friend", ignoreCase = true) and hasAnyAncestor(isDialog()))
+            .performClick()
+        compose.runOnIdle { assertEquals(1, removals) }
     }
 }

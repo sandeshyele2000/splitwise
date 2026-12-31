@@ -8,15 +8,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
+import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.spliteasy.designsystem.theme.SETheme
 import org.junit.Assert.assertEquals
@@ -91,10 +94,44 @@ class AccountScreenTest {
     }
 
     @Test
-    fun avatarOpensEditorWithoutAnEditButtonAndShortcutsWork() {
+    fun emptyFriendsCardOffersAddFriendNavigation() {
+        var adds = 0
+        compose.setContent {
+            SETheme {
+                AccountScreen(
+                    UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
+                    false,
+                    false,
+                    false,
+                    false,
+                    {},
+                    {},
+                    onAddFriend = { adds++ },
+                )
+            }
+        }
+        compose.onNodeWithText("No friends yet").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Add friend").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, adds) }
+    }
+
+    @Test
+    fun addFriendScreenOffersInviteAndPasteActions() {
+        var invites = 0
+        var pastes = 0
+        compose.setContent { SETheme { AddFriendScreen({}, { invites++ }, { pastes++ }) } }
+        compose.onNodeWithText("Invite a friend", ignoreCase = true).performClick()
+        compose.onNodeWithText("Join from invite", ignoreCase = true).performClick()
+        compose.runOnIdle {
+            assertEquals(1, invites)
+            assertEquals(1, pastes)
+        }
+    }
+
+    @Test
+    fun avatarAndFriendCardsOpenWithoutInlineRemoval() {
         var edits = 0
-        var groups = 0
-        var activity = 0
+        var opened = 0L
         compose.setContent {
             SETheme(darkTheme = false) {
                 AccountScreen(
@@ -106,20 +143,26 @@ class AccountScreenTest {
                     {},
                     {},
                     onEditAvatar = { edits++ },
-                    onViewGroups = { groups++ },
-                    onViewActivity = { activity++ },
+                    friends =
+                        (1L..12L).map {
+                            PublicProfileDTO(it, "Friend $it", "2026-01-01T00:00:00Z", true)
+                        },
+                    onOpenFriend = { opened = it },
                 )
             }
         }
         saveAvatarScreenshot(compose, "profile-reference.png")
         compose.onNodeWithText("Edit avatar").assertDoesNotExist()
         compose.onNodeWithContentDescription("Edit avatar").performClick()
-        compose.onNodeWithText("Groups").performScrollTo().performClick()
-        compose.onNodeWithText("Activity").performScrollTo().performClick()
+        compose.onNodeWithText("Your space").assertDoesNotExist()
+        compose.onNodeWithText("Friend 1").performScrollTo().performClick()
+        compose.onNodeWithText("Remove friend", ignoreCase = true).assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, edits)
-            assertEquals(1, groups)
-            assertEquals(1, activity)
+            assertEquals(1L, opened)
         }
+        compose.onNodeWithTag("account-friends").performScrollToNode(hasText("Friend 10"))
+        compose.onNodeWithText("Friend 10").assertExists()
+        compose.onNodeWithText("Friend 11").assertDoesNotExist()
     }
 }

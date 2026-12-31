@@ -73,3 +73,7 @@ their stable IDs and render masks remain readable for previously saved profiles.
 Builder and Account use `SEAvatarStage` at `avatarStageScale = 0.85`. The character
 is bottom-aligned to keep the waist at the stage edge. The full-width background,
 settings overlay and touch area keep their original sizes.
+
+Mouth endpoints use rounded cubic contours and Neutral has a very slight smile, authored in `smooth_expressions.py`. The eyes, pupil notches and widths
+remain those of the approved study. The generator applies the shared join-rounding
+audit and regenerates matching SVG/runtime assets and the preview together.

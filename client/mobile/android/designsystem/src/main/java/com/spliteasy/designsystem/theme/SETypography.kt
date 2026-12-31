@@ -51,6 +51,7 @@ val SETypography =
             DefaultTypography.headlineMedium.copy(
                 fontFamily = FigtreeFontFamily,
                 fontSize = 28.sp * TypographyScale,
+                fontWeight = FontWeight.Bold,
                 lineHeight = DefaultTypography.headlineMedium.lineHeight * TypographyScale,
             ),
         headlineSmall =
@@ -64,12 +65,14 @@ val SETypography =
             DefaultTypography.titleLarge.copy(
                 fontFamily = FigtreeFontFamily,
                 fontSize = 22.sp * TypographyScale,
+                fontWeight = FontWeight.Bold,
                 lineHeight = DefaultTypography.titleLarge.lineHeight * TypographyScale,
             ),
         titleMedium =
             DefaultTypography.titleMedium.copy(
                 fontFamily = FigtreeFontFamily,
                 fontSize = 16.sp * TypographyScale,
+                fontWeight = FontWeight.Medium,
                 lineHeight = DefaultTypography.titleMedium.lineHeight * TypographyScale,
             ),
         titleSmall =

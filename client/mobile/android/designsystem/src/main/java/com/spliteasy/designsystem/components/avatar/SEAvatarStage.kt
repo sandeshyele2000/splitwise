@@ -24,15 +24,18 @@ import com.spliteasy.designsystem.R
 import com.spliteasy.designsystem.rememberSEHapticFeedback
 import com.spliteasy.designsystem.theme.SETheme
 
-/** Edge-to-edge artwork stage shared by the editor and profile. The host sets its height. */
+/** Rectangular artwork stage shared by the editor and profile. The host sets its height. */
 @Composable
 fun SEAvatarStage(
     config: SEAvatarConfig,
     modifier: Modifier = Modifier.height(SETheme.dimensions.avatarPreview),
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    framing: SEAvatarFraming = SEAvatarFraming.Full,
     overlay: @Composable BoxScope.() -> Unit = {},
-    avatar: @Composable (Modifier) -> Unit = { SEAvatar(config, it, null, RectangleShape) },
+    avatar: @Composable (Modifier) -> Unit = {
+        SEAvatar(config, it, null, RectangleShape, framing = framing, showBackground = false)
+    },
 ) {
     val description =
         stringResource(if (onClick == null) R.string.se_avatar_preview else R.string.se_avatar_edit)
@@ -56,12 +59,14 @@ fun SEAvatarStage(
             .background(SETheme.avatarColors.background.getValue(config.background))
             .then(click)
             .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         val scale = SETheme.appearance.avatarStageScale
         avatar(
             Modifier.fillMaxHeight()
-                .aspectRatio(SEAvatarArtwork.AspectRatio)
+                .aspectRatio(
+                    if (framing == SEAvatarFraming.Full) SEAvatarArtwork.AspectRatio else 1f
+                )
                 .graphicsLayer(
                     scaleX = scale,
                     scaleY = scale,

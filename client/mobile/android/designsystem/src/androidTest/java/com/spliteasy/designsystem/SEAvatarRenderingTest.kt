@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -17,6 +18,7 @@ import com.spliteasy.designsystem.components.avatar.SEAvatar
 import com.spliteasy.designsystem.components.avatar.SEAvatarBody
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.components.avatar.SEAvatarHair
 import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
 import com.spliteasy.designsystem.components.avatar.SEAvatarOutfitColor
@@ -45,6 +47,8 @@ class SEAvatarRenderingTest {
                         outfit = SEAvatarOutfit.Crew,
                     ),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
+                    shape = RectangleShape,
                 )
             }
         }
@@ -80,6 +84,8 @@ class SEAvatarRenderingTest {
                 SEAvatar(
                     SEAvatarConfig(hair = SEAvatarHair.None),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
+                    shape = RectangleShape,
                 )
             }
         }
@@ -107,6 +113,8 @@ class SEAvatarRenderingTest {
                 SEAvatar(
                     SEAvatarConfig(skin = skin, hair = SEAvatarHair.None),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
+                    shape = RectangleShape,
                 )
             }
         }

@@ -4,8 +4,11 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.remote.dto.*
@@ -25,7 +28,12 @@ class ExpenseDetailsUxTest {
         compose.onNodeWithText("Expense details").assertIsDisplayed()
         compose.onNodeWithText("Edit expense", ignoreCase = true).assertIsDisplayed()
         compose.onNodeWithText("Delete expense", ignoreCase = true).assertIsDisplayed()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Member 18"))
+        compose
+            .onNode(
+                hasScrollToNodeAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
+            .performScrollToNode(hasText("Member 18"))
         compose.onNodeWithText("Member 18").assertIsDisplayed()
         compose.onNodeWithText("Edit expense", ignoreCase = true).assertIsDisplayed().performClick()
         compose.runOnIdle { assertTrue(edited) }
@@ -37,19 +45,39 @@ class ExpenseDetailsUxTest {
         compose.onNodeWithText("Paid by").assertIsDisplayed()
         compose.onNodeWithText("Edit expense", ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("Delete expense", ignoreCase = true).assertDoesNotExist()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Member 18"))
+        compose
+            .onNode(
+                hasScrollToNodeAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
+            .performScrollToNode(hasText("Member 18"))
         compose.onNodeWithText("Member 18").assertIsDisplayed()
     }
 
     @Test
     fun notesAndPhotoActionsAreVisible() {
         show(viewer = 2, media = true)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Dinner receipt notes"))
+        compose
+            .onNode(
+                hasScrollToNodeAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
+            .performScrollToNode(hasText("Dinner receipt notes"))
         compose.onNodeWithText("Dinner receipt notes").assertIsDisplayed()
         compose
-            .onNode(hasScrollToNodeAction())
+            .onNode(
+                hasScrollToNodeAction() and
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+            )
             .performScrollToNode(hasText("View photo 1", ignoreCase = true))
         compose.onNodeWithText("View photo 1", ignoreCase = true).assertIsDisplayed()
+        compose.waitUntil(5000) {
+            compose
+                .onAllNodesWithContentDescription("Expense photo")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Expense photo").assertIsDisplayed()
     }
 
     private var edited = false
@@ -82,6 +110,7 @@ class ExpenseDetailsUxTest {
                             onDismiss = {},
                             onEdit = { edited = true },
                             onPhoto = {},
+                            loadPhoto = { fixturePhoto() },
                             onDelete = {},
                         )
                     }

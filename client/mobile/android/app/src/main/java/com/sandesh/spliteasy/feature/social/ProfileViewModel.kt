@@ -19,6 +19,9 @@ data class ProfileState(
     val addingFriend: Boolean = false,
     val addFriendFailed: Boolean = false,
     val friendAdded: Boolean = false,
+    val removingFriend: Boolean = false,
+    val removeFriendFailed: Boolean = false,
+    val friendRemoved: Boolean = false,
 )
 
 @HiltViewModel
@@ -32,7 +35,7 @@ class ProfileViewModel @Inject constructor(private val repository: SocialReposit
     }
 
     fun load(id: Long, refreshing: Boolean = true) {
-        if (_state.value.busy || _state.value.addingFriend) return
+        if (_state.value.busy || _state.value.addingFriend || _state.value.removingFriend) return
         requestedProfile = id
         _state.value = _state.value.copy(busy = true, failed = false, refreshing = refreshing)
         viewModelScope.launch {
@@ -49,12 +52,18 @@ class ProfileViewModel @Inject constructor(private val repository: SocialReposit
     }
 
     fun friendChangeHandled() {
-        _state.value = _state.value.copy(friendAdded = false)
+        _state.value = _state.value.copy(friendAdded = false, friendRemoved = false)
     }
 
     fun addFriend() {
         val profile = _state.value.profile ?: return
-        if (profile.isFriend || _state.value.busy || _state.value.addingFriend) return
+        if (
+            profile.isFriend ||
+                _state.value.busy ||
+                _state.value.addingFriend ||
+                _state.value.removingFriend
+        )
+            return
         _state.value = _state.value.copy(addingFriend = true, addFriendFailed = false)
         viewModelScope.launch {
             try {
@@ -67,6 +76,34 @@ class ProfileViewModel @Inject constructor(private val repository: SocialReposit
                 _state.value = _state.value.copy(addFriendFailed = true)
             } finally {
                 _state.value = _state.value.copy(addingFriend = false)
+            }
+        }
+    }
+
+    fun removeFriend() {
+        val profile = _state.value.profile ?: return
+        if (
+            !profile.isFriend ||
+                _state.value.busy ||
+                _state.value.addingFriend ||
+                _state.value.removingFriend
+        )
+            return
+        _state.value = _state.value.copy(removingFriend = true, removeFriendFailed = false)
+        viewModelScope.launch {
+            try {
+                repository.removeFriend(profile.id)
+                _state.value =
+                    _state.value.copy(
+                        profile = profile.copy(isFriend = false),
+                        friendRemoved = true,
+                    )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(removeFriendFailed = true)
+            } finally {
+                _state.value = _state.value.copy(removingFriend = false)
             }
         }
     }

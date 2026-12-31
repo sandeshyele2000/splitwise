@@ -1,15 +1,18 @@
 package com.spliteasy.designsystem.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -24,20 +27,40 @@ fun SECard(
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     shape: Shape = SETheme.shapes.large,
+    outlined: Boolean = true,
+    containerColor: Color = SETheme.colors.surface,
+    header: (@Composable () -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(SESpacing.large),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val feedback = rememberSEHapticFeedback()
     val body: @Composable () -> Unit = {
         CompositionLocalProvider(LocalContentColor provides SETheme.colors.onSurface) {
-            Column(
-                modifier = Modifier.padding(SESpacing.large),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.small),
-                content = content,
-            )
+            Column(Modifier.clip(shape)) {
+                header?.invoke()
+                Column(
+                    modifier = Modifier.padding(contentPadding),
+                    verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+                    content = content,
+                )
+            }
         }
     }
     if (onClick == null) {
-        Column(modifier = modifier.background(SETheme.colors.surfaceContainerLowest, shape)) {
+        Column(
+            modifier =
+                modifier
+                    .background(containerColor, shape)
+                    .then(
+                        if (outlined)
+                            Modifier.border(
+                                SETheme.dimensions.border,
+                                SETheme.colors.outlineVariant,
+                                shape,
+                            )
+                        else Modifier
+                    )
+        ) {
             body()
         }
     } else {
@@ -49,11 +72,9 @@ fun SECard(
                 }
             },
             enabled = enabled,
-            face =
-                if (enabled) SETheme.colors.surfaceContainerLowest
-                else SETheme.colors.surfaceContainerHighest,
+            face = if (enabled) containerColor else SETheme.colors.surfaceContainerHighest,
             edge = Color.Transparent,
-            border = Color.Transparent,
+            border = if (outlined) SETheme.colors.outlineVariant else Color.Transparent,
             shape = shape,
             depth = SESpacing.none,
             modifier = modifier,

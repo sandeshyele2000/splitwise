@@ -87,6 +87,8 @@ constructor(
             _state.update { it.copy(group = group, members = members, original = original) }
         }
 
+    suspend fun photo(id: String): ByteArray = ledger.photo(checkNotNull(_state.value.group).id, id)
+
     fun uploadPhoto(uri: Uri, onUploaded: (String) -> Unit) = request {
         val group = checkNotNull(_state.value.group)
         val id = UUID.randomUUID().toString()

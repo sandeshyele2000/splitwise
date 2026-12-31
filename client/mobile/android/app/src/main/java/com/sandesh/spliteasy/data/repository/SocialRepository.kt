@@ -6,6 +6,7 @@ import com.sandesh.spliteasy.data.remote.dto.AddFriendsRequest
 import com.sandesh.spliteasy.data.remote.dto.InvitationDTO
 import com.sandesh.spliteasy.data.remote.dto.InviteTokenRequest
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 
 class SocialRepository
@@ -14,6 +15,11 @@ constructor(private val api: SocialApi, private val auth: AuthRepository) {
     suspend fun friends(offset: Int = 0) = api.friends(offset = offset)
 
     suspend fun profile(id: Long) = api.profile(id)
+
+    suspend fun removeFriend(id: Long) {
+        val session = auth.session.value ?: throw CancellationException("Session changed")
+        api.removeFriend(id, "Bearer ${session.token}")
+    }
 
     suspend fun addFriend(id: Long) = api.addFriend(id)
 

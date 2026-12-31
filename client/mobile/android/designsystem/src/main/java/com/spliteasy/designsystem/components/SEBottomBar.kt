@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,6 +44,7 @@ data class SENavigationItem<T>(
     val label: String,
     val icon: Painter,
     val enabled: Boolean = true,
+    val preserveIconColors: Boolean = false,
 )
 
 @Composable
@@ -105,8 +105,7 @@ fun <T> SEBottomBar(
                                             layoutDirection,
                                             this,
                                         ),
-                                    color = colors.primary,
-                                    style = Stroke(width = strokeWidth),
+                                    color = colors.secondaryContainer,
                                 )
                             }
                         }
@@ -151,7 +150,7 @@ fun <T> SEBottomBar(
                     ) {
                         Column(
                             modifier =
-                                Modifier.defaultMinSize(minHeight = SEDimensions.touchTarget)
+                                Modifier.defaultMinSize(minHeight = SEDimensions.navigationItem)
                                     .padding(
                                         horizontal = SESpacing.small,
                                         vertical = SESpacing.small,
@@ -166,7 +165,10 @@ fun <T> SEBottomBar(
                             SEIcon(
                                 item.icon,
                                 contentDescription = if (showLabels) null else item.label,
-                                tint = foreground,
+                                tint =
+                                    if (item.preserveIconColors && active) Color.Unspecified
+                                    else foreground,
+                                size = SEDimensions.navigationIcon,
                             )
                             if (showLabels)
                                 SEText(

@@ -1,5 +1,386 @@
 # SplitEasy implementation plan
 
+## Commit verification, 2026-12-31
+
+- Automatic approvals became available again. Full backend tests passed with
+  race detection against an isolated PostgreSQL instance, including migrations
+  and Other-detail persistence/allocated category analytics. The instance was
+  stopped after verification.
+- Android app/design-system/Storybook compilation, app unit tests (25), lint
+  and design-system usage checks passed. Lint has advisory warnings, no errors;
+  dependency updates and older unused resources remain outside this change.
+- All 31 selected design-system/avatar emulator tests passed. The app screen
+  run passed 83 of 84 tests; the sole stale uppercase button-label assertion was
+  updated for the outlined View activity action and passed its focused rerun.
+  This covers all 84 selected app tests across the run and recheck.
+- Fixed an invalid Compose test import found during compilation. Formatting,
+  source line lengths, staged diff review and credential-pattern checks passed.
+- Restored the normal development API build after the HTTPS fixture test run.
+  Earlier blocked verification notes below are superseded by this evidence.
+
+## Other category detail, category artwork, trend filters and accordions, 2026-12-31
+
+- Added optional 80-character Other category detail across create/edit/view and
+  the API/model. Category names ignore case; detail is trimmed, whitespace-folded
+  and lowercased for stable grouping. Missing legacy PUT detail is preserved;
+  blank clears it and switching category clears it. Empty detail keeps existing
+  creation-receipt hashing compatible. Deploy migration 016/API before Android.
+- Personal analytics adds sparse daily allocated shares by category/detail in
+  the selected date range, scoped to the signed-in user's current groups and
+  kept separate by currency. Existing totals and category summaries are intact.
+- Detailed Analytics plots weekly spending as a line chart with category, Other
+  detail and date filters. Dates fetch from the API; category/detail filters use
+  the matching daily breakdown. Missing days are zero-filled, exact amounts are
+  retained until drawing, and no matches show a mascot empty state.
+- Added original category SVGs and generated Android resources using the shared
+  exporter. Expense/filter pickers and personal pie legends use the new artwork;
+  theme overrides and the stable light/dark palette are preserved.
+- Added shared controlled SEAccordion and SELineChart, with Storybook examples
+  and controls. Home/detailed/group chart sections and previously settled records
+  use the same grouped accordion outline; initial expansion is screen-owned.
+- Verification: targeted Go normalization/validation tests passed and Go packages
+  compile. Full API tests hit the sandbox's prohibited listener in
+  TestDocumentationThroughProxy. PostgreSQL tests skipped without a test DB;
+  isolated initdb was blocked by shared-memory permissions. Android build/UI
+  checks remain unrun due to the earlier workspace-credit approval failure.
+- Added unit/UI coverage for category matching, detail restoration, filtered
+  weekly totals, accordion actions and accessible chart values. Static/resource,
+  deterministic asset, formatting and final diff checks passed. The OpenAPI route
+  coverage check also passed after documenting earlier first-use/friend-removal
+  routes that were missing from the specification.
+
+## Resource-based navigation artwork, 2026-12-31
+
+- Replaced inline path strings/custom drawing with four original coordinated
+  SVG assets exported as Android VectorDrawable resources. Home, Groups, Activity
+  and Account have smoother curves, rounded strokes and highlights; the profile
+  stays clipped to its circle. Sources/exporter/preview live in assets/navigation.
+- The public icon API and bottom-tab size stay unchanged. AndroidX vector
+  loading/rendering preserves palette overrides, clipping, stroke and alpha;
+  default colors stay identical across themes and selection. No new dependency.
+- Verification passed: rendered light/dark SVG preview inspection, deterministic
+  generation, SVG/XML geometry/paint equivalence, formatting, source line lengths
+  and final diff review.
+  Added runtime palette regression; build/emulator checks remain unrun due to
+  the previously reported workspace-credit approval failure.
+
+## Reference progress-bar highlight, 2026-12-31
+
+- Replaced chart fill gradients with a solid palette color and a thin rounded
+  highlight inset from the top and both ends, matching the supplied reference.
+  Highlight thickness, inset and strength remain theme tokens. Short fills keep
+  the highlight within their bounds; zero fills draw no highlight.
+- Updated pixel coverage to check the inset shine and unchanged base above/below.
+  Verification: ktfmt, source line lengths and final diff/whitespace review.
+  Build/emulator tests remain blocked by the workspace-credit approval failure.
+
+## Button icon slots and Home navigation, 2026-12-31
+
+- SEButton accepts optional leading/trailing composable icon slots with shared
+  sizing, spacing and enabled/disabled tint. Loading hides icons for the spinner;
+  labels can wrap without pushing icons outside their button. Existing calls
+  retain their defaults. Storybook exposes both icon toggles.
+- Home Explore analytics and View activities use matching flat blue outlines
+  and decorative, mirrored trailing arrows; Explore stays after the charts.
+- Verification: formatting, line lengths, resources and final diff review. Added
+  icon layout/loading/disabled regressions and updated Home navigation coverage.
+  Build/UI tests remain unrun due to the workspace-credit approval failure.
+
+## Activity timestamp placement, 2026-12-31
+
+- Activity expense/settlement timestamps now sit centered beneath the action
+  avatar in a bounded column. Long dates wrap; actor selection, date/time-zone
+  formatting and screen-reader text are preserved.
+- Verification: ktfmt, source line lengths and diff review/whitespace checks.
+  Runtime verification remains blocked by the workspace-credit approval failure.
+
+## Friend details, settlement layout and mascot audit, 2026-12-31
+
+- Account friend cards only open profiles. Remove friend now lives in the member
+  profile, with confirmation, pending/failed states and existing authenticated
+  removal. Successful removal invalidates shared friend lists; failed removal
+  keeps the friendship. Back/refresh are blocked during removal.
+- Settlement names and portraits share equal-width centered columns. A dedicated
+  longer arrow keeps its stroke/head proportions. The shared payment layout is
+  used in suggested/recorded cards and the record settlement popup.
+- Previously settled expenses have one outlined, tinted parent with a clickable
+  header, divider and inset records/loading/retry content.
+- Audited mascot usage and added missing primary empty/error artwork; see
+  MASCOT_AUDIT.md for coverage and intentionally compact inline states.
+- Added/updated profile removal, invalidation, avatar/name alignment and grouped
+  checkpoint regressions. ktfmt, line-length/resource/XML/import checks and final
+  diff review passed. Build/lint/emulator checks remain unrun because automatic approval
+  review is blocked by the previously reported workspace-credit failure.
+
+## Glossy chart bars, 2026-12-31
+
+- Chart fills now have a static light upper sheen and subtle darker lower edge,
+  clipped to their existing rounded bounds. Palette and single-color overrides
+  remain supported. Shine strength, shading and shine extent are theme tokens.
+- Updated palette regressions to isolate base colors; added a pixel regression
+  for lighter tops and darker bottoms. Runtime verification remains blocked by
+  the previously reported workspace-credit automatic approval failure.
+- Verification: ktfmt, source line lengths and diff whitespace checks passed;
+  build and emulator tests have not run for this change.
+
+## Analytics filter sheet, friend actions and chart palette, 2026-12-31
+
+- Detailed Analytics moves date presets/custom dates and currency into a filter
+  bottom sheet. Drafts apply together on Apply; dismissal leaves the chart alone.
+  Home keeps its currency selector and places Explore after its summary/chart.
+- Empty account friends render an outlined card and Add Friend navigation. The
+  dedicated Add Friend screen reuses invitation/share and paste-link flows.
+  Friend cards now have compact padded footers, two-line names and a named trash
+  action, retaining removal confirmation and post-success list updates.
+- Bar and pie charts share an overrideable six-color theme palette. Bar callers
+  may still explicitly request a single color. Labels/values remain accessible.
+- Added/updated UI regressions for sheet open/apply/cancel, currency selection,
+  Explore ordering, empty friends/navigation, named removal and bar colors.
+- Verification: Kotlin parsing/formatting, line lengths, XML/resource checks and
+  code/wiring review are available. Build, lint and emulator verification for
+  this revision are NOT run: automatic approval review rejected the Gradle action
+  because the workspace is out of credits. The workspace owner must refill credits
+  before approved runtime verification can resume. Earlier runtime evidence does
+  not verify these new UI changes.
+
+## Current-month Home summary and preview refinements, 2026-12-31
+
+- Home fetches month-to-date shares and shows Expenditure this month without the
+  explanatory scope/all-time text. Weekly Spending over time remains; dedicated
+  Analytics keeps its detailed copy and all-time total.
+- Settlement portraits increase from 56 to 64 dp, including suggestions. Photo
+  previews use consistent 4:3 edge-to-edge crops, compact caption/trash footers
+  and full-photo viewing; removal no longer covers the image.
+- Per the user's correction, eye whites/pupils/notches and widths are restored to
+  the approved artwork. Only the mouth smoothing is retained. Re-enabled the
+  approved eye/pupil geometry regressions alongside the connected-notch checks.
+- Neutral retains a very slight rounded smile rather than a straight mouth.
+  Verification is in progress with the account/friend/scroll-control changes.
+
+## Account friends, stable navigation colors and smoother faces, 2026-12-31
+
+- Navigation uses one configurable artwork palette in both themes, with profile
+  artwork clipped inside its circle. Selection/surface colors remain themed.
+- Account replaces Your space and Friends/QR actions with up to ten horizontally
+  scrolling friend cards. Cards open profiles and confirm removal. Shared state
+  retains rows on failure; authenticated DELETE /api/friends/{id} is mutual and
+  idempotent and leaves groups/expenses untouched. No migration is needed.
+- Common eyes/pupils and smile endpoints use analytic ellipses and rounded cubic
+  masks. Source SVGs, runtime vectors, preview and curve audit regenerate together
+  through smooth_expressions.py; persisted avatar/expression IDs stay unchanged.
+- App scroll-to-top is wired only on Activity and group Expenses. The library API
+  remains available. Backend friend regressions passed with race detection;
+  Android verification and final review are in progress.
+
+## Typography, themed navigation and activity actors, 2026-12-31
+
+- Apply a consistent 87.5% typography scale across roles, interpreting the user's
+  examples as guidance rather than changing only three fixed sizes. Title-medium
+  text uses Medium weight; payment-direction messages use that shared role.
+- Navigation illustrations use theme container/foreground pairs in both themes.
+- Transaction responses now include an optional actor (recorded-by user and saved
+  avatar) independently of the payer. Activity/Home cards use that actor; older
+  responses safely fall back to the payer without claiming they are the recorder.
+- Scope remains personal: expenses paid/shared by the viewer and settlements
+  sent/received within current groups. Other group activity is not added silently.
+  Transaction regressions passed with race detection, including a recorder's
+  saved avatar differing from the payer and unchanged personal/membership scope.
+  App/Storybook builds, lint and all 24 JVM tests passed. All 18 Home/Activity
+  regressions passed, along with three shared-component checks covering icon
+  visibility in 16 light/dark selection combinations, large text and tab behavior.
+  Formatting, line lengths, whitespace and final review passed. Actor display
+  requires the updated transaction API; older responses retain the payer fallback.
+
+## Server FTUJ progress and compact layouts, 2026-12-31
+
+- Migration 015 stores versioned guide completion by user, independent of auth
+  sessions. Authenticated GET/PUT /api/me/first-use endpoints are isolated and
+  idempotent. Android fetches server progress before showing guides, merges old
+  local completions and uploads unsynced dismissals on the next successful load.
+  Fresh offline installations suppress guides until progress can be checked.
+  Backend deployment/migration is required; offline unsynced progress cannot
+  survive erasing the device before it reaches the server.
+- Reduced shared Figtree sizes to 80% of the baseline, including headings, and
+  reduced navigation artwork to 26 dp with distinct Home/account color layers.
+  Account artwork has no large overlaid name; identity appears once below it.
+- Activity and recent activity again use outlined cards with the smaller shared
+  corner shape and large payer avatars. Home leads with a personal bar summary
+  and text navigation action; recent activity follows. Detailed analytics keeps
+  its pie chart. Settings/detail sheets use consistently full-width content and
+  management actions.
+- Backend authorization/idempotency integration test passed with race detection.
+  PostgreSQL migration regressions and Go vet passed. App/Storybook builds, all
+  three lint tasks and 24 JVM tests passed. All 32 app regressions passed, then
+  all seven Home checks (33 distinct app checks) and the final server-cache
+  failure regression passed. All 24 shared-component emulator checks passed.
+  Coverage includes fresh local storage, local-progress upload, account isolation,
+  failed upload caching, logout teardown, chart order, restored avatars, sheet
+  scrolling/actions and smaller type. Formatting, whitespace, line lengths and
+  final code review passed. No production deployment or commit was performed.
+
+## Persist FTUJ dismissal across immediate logout, 2026-12-31
+
+- Dismissal previously scheduled a Room write in the session ViewModel scope;
+  immediate session disposal could cancel it after the tooltip disappeared.
+  Start the short local write undispatched and protect it from cancellation,
+  capturing the account ID before saving. API requests remain cancellable.
+- The persistence regression now clears the ViewModel immediately after dismissing,
+  before waiting for Room, then reopens storage and checks account isolation.
+  App/test APK builds, app lint, all 24 JVM tests and all four FTUJ emulator
+  regressions passed, including immediate teardown, reopened persistence,
+  account switching and large-text guide interaction. Formatting, line lengths,
+  whitespace and final diff review passed. No schema or backend change is needed.
+
+## Reference-driven surface and layout refinement, 2026-12-30
+
+- Added inset button rims and a soft face variant; routine flat actions remain
+  flat. Cards now support visible outlines and an attached header slot. Added
+  SEPlanCard with host-owned offer copy, illustration, benefits and action, plus
+  a Storybook example; this does not introduce subscriptions or billing.
+- Profile/editor stages use rectangular artwork on the selected background;
+  identity avatars retain circular Full/Head support. Avatar groups show up to
+  three identities with size-proportional overlap and configurable visible count.
+  Editor choices use two columns and visible unselected outlines.
+- Restored full Figtree type sizes, strengthened outline tokens and enlarged tab
+  artwork. Original navigation illustrations retain theme colors, with a filled
+  blue selection indicator. Account identity/actions are grouped beneath a named
+  hero; QR opens the existing friend-invitation sheet. Activity metadata is grouped
+  while amounts and payment direction remain explicit and avatars stay removed.
+- App/Storybook and test APK builds, all three lint tasks and all 24 JVM tests
+  passed. The 26 app regressions passed; all 15 affected screen checks passed
+  again after rendered-profile review. All 24 design-system checks passed across
+  runs (one modal window-focus failure passed on isolated retry); the final six
+  avatar/plan checks also passed. Coverage includes dark large text, press/cancel,
+  tab selection, card contrast, avatar framing/overlap, profile/editor actions,
+  activity and Home. Reviewed the rendered profile and corrected portrait
+  alignment. Formatting, line lengths, whitespace and final diff review passed.
+  No dependency, migration, billing integration, commit or push was added.
+
+## Dedicated personal analytics and simple activity rows, 2026-12-30
+
+- Home keeps a compact personal spending summary and an Explore analytics action.
+  The new Analytics destination owns its date filters and full category pie and
+  weekly trend charts, reusing the same currency-separated share calculations.
+- Added 30-day, 90-day, year-to-date and custom date ranges, with an inclusive
+  end date and the existing API limit of 366 days. Currency selection never
+  combines money across currencies. Applied dates survive saved-state recreation;
+  filter changes cancel earlier requests and explicit refresh retains loaded data
+  on failure. Confirmed ledger/membership changes coalesce during requests.
+- Recent activity and Activity use plain rows separated by the shared divider,
+  with payer faces removed. Payment-direction text and accessible amounts remain.
+- Existing authenticated personal-analytics API already supports the date filters;
+  no backend change or new dependency is needed. App/test APK assembly, app lint
+  and all 24 JVM tests passed. The 21-test app run passed, followed by all six
+  final Home checks (22 distinct app regressions), including date/currency
+  filters, saved dates, retries, invalidation coalescing, guidance and payment
+  direction without avatars. Kotlin formatting, line lengths, whitespace and
+  final diff review passed.
+
+## Personal Home analytics and avatar sizes, 2026-12-30
+
+- Home now contains only Recent activity and Analytics. Removed the obsolete
+  greeting/group-balance UI, group pagination and counters from its ViewModel,
+  unused arguments/resources and tests tied to the removed section. Updated its
+  first-use guide to anchor to recent activity and explain the new analytics.
+- Existing GET /api/me/analytics supplies allocated expense shares across current
+  groups, with separate currencies. Home shows the last 30 days and all-time
+  share totals, a category pie chart and seven-day spending bars. Exact minor-unit
+  strings remain BigDecimal until display-only chart fractions are calculated.
+- Added SEPieChart with a readable value legend, theme colors/dimensions and a
+  Storybook example. Missing/malformed data is unavailable rather than zero;
+  explicit refresh/retry and guarded foreground polling preserve loaded data.
+  Personal analytics uses the existing account-scoped offline snapshot cache.
+- Added Small/Medium/Large avatar presets and group sizing. Groups default to
+  Small, Activity/recent-activity payer avatars use Medium, and existing custom
+  modifier sizes remain supported. Storybook exposes the presets.
+- Backend personal-analytics authorization/share/currency regressions passed with
+  race detection. App/Storybook and test APK builds, all three lint tasks and 23
+  JVM tests passed. All 14 targeted app regressions and six design-system
+  emulator tests passed, covering separate currencies, malformed amounts,
+  refresh/polling, first-use guidance, avatar presets and accessible chart legends.
+  Kotlin formatting, source line lengths, whitespace and final diff review passed.
+  No new dependency, migration or backend deployment is required.
+
+## Full circular avatars and overlapping groups, 2026-12-30
+
+- SEAvatar defaults to full artwork inside a circular, square viewport. All app
+  identities, profile/editor previews and group avatars use circles and full
+  framing. The existing shape parameter and cropped Head framing remain usable.
+- Avatar groups overlap using theme spacing and separating surface-colored
+  borders. Added an optional framing argument so groups also retain cropped
+  support, without changing member counts or their accessible description.
+- Storybook defaults to full framing for both components and offers a Crop to
+  head control. Its new preference is appended to the existing saved-state format.
+- App/Storybook and test APK builds, all three lint tasks and 21 JVM tests passed.
+  All 14 avatar emulator checks passed, including default/full equivalence,
+  circular clipping, retained cropped framing, overlap and large overflow counts.
+  Nine profile/editor/group app regressions passed. Kotlin formatting, source
+  line lengths, whitespace and final diff review passed. Avatar IDs and saved
+  configurations are unchanged; no backend change or migration is needed.
+
+## Expense form controls and full profile avatars, 2026-12-30
+
+- Added shared SETextArea with tokenized multiline height, editable/read-only/
+  disabled/error states and a Unicode character counter. Expense notes show
+  `0/5000 chars` and retain the existing save validation. Added a Storybook story
+  with text, state and text-size controls.
+- Form and detail photos use a horizontally scrolling gallery. Removal uses an
+  accessible trash icon on each form thumbnail. Add photo uses a short label,
+  neutral outline and no elevation; file guidance appears separately.
+- Scroll-to-top now appears for any backward scroll, clears focused input and
+  hides the keyboard before scrolling. Floating controls avoid the IME and the
+  expense form's measured footer, including variable text/error heights.
+- Restored full artwork in Account and member-profile heroes. Compact identities
+  and the avatar editor retain cropped mode.
+- App/Storybook builds, all three lint tasks and 21 JVM tests passed. Five
+  design-system emulator checks passed for multiline/Unicode counters, disabled
+  input and short/list scroll-to-top behavior. The four final form/gallery
+  checks passed, including focused-input/footer positioning and horizontal trash
+  removal; detail, profile and guidance regressions also passed in the broader
+  run. Corrected the scroll test to scroll before expecting its control.
+- Kotlin formatting, source line lengths, whitespace and final diff review
+  passed. No backend change, migration, commit or push was needed.
+
+## Cropped avatars, settlement payers and photo previews, 2026-12-30
+
+- Avatar and avatar-stage defaults use cropped square portraits (`Head`). App
+  identities, groups, pickers, profiles and builder previews use cropped mode.
+  Full artwork remains available through `Full` and a Storybook control;
+  persisted avatar configuration is unchanged.
+- Activity and Home settlement cards show the actual payer's avatar on the right.
+  The authorized transaction response includes an optional saved payer avatar,
+  with compatible defaults for older servers, profiles and cached responses.
+- Uploaded photos appear as tappable previews in the expense form and saved
+  details. Both use the existing group-authorized download endpoint and a shared
+  sampled decoder, with loading, retry and full-view behavior. No migration or
+  new dependency is needed.
+- Backend Activity regressions passed with race detection; Go vet passed. App,
+  Storybook and test APK builds, all three lint tasks and 21 JVM tests passed.
+- All 23 app regressions and 12 avatar emulator checks passed. The five final
+  photo checks also passed after the last sizing/decoding adjustment, including
+  large-text dark-mode retry, upload/view/removal and saved-detail thumbnails.
+  Full-artwork reference geometry remains verified. Formatting, line lengths,
+  whitespace and final diff review passed. No backend deployment was performed;
+  saved payer avatars require the updated API.
+
+## First-time user journey integration, 2026-12-30
+
+- Added contextual SEFTUJ guides on Home's View groups action, the Groups add
+  button and group-detail tabs. Copy covers groups/invitations, Activity,
+  expenses, members and recording payments made outside SplitEasy.
+- Done, Skip these tips, outside taps and Back dismiss the current screen's
+  guide. Progress is versioned and stored per account in the existing local Room
+  snapshot table, separate from API cache keys; no schema/backend change or new
+  dependency is required. Clearing app data resets the guides.
+- A session-scoped ViewModel loads progress before showing tips and retains
+  dismissals during navigation. Only the current destination can show a guide;
+  invitations, sharing, group confirmation and settings sheets suppress tips.
+- App/test APK assembly, lint, 21 JVM tests and eight emulator checks passed.
+  Device coverage includes finishing/skipping, large-text dark-mode navigation,
+  persisted completion after reopening storage, account switching and existing
+  Home/checkpoint regressions. Kotlin formatting, line lengths, whitespace checks
+  and final diff review passed.
+
 ## Commit verification, 2026-12-30
 
 - Reviewed the combined backend and Android changes, including authorization,

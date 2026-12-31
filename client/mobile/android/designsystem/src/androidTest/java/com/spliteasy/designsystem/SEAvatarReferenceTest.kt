@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.spliteasy.designsystem.components.avatar.SEAvatar
 import com.spliteasy.designsystem.components.avatar.SEAvatarBackground
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.theme.SETheme
 import java.io.File
 import kotlin.math.abs
@@ -27,12 +28,13 @@ class SEAvatarReferenceTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun defaultArtworkMatchesApprovedReferenceGeometry() {
+    fun unchangedArtworkRetainsApprovedReferenceGeometry() {
         compose.setContent {
             SETheme(darkTheme = false) {
                 SEAvatar(
                     SEAvatarConfig(background = SEAvatarBackground.Sand),
                     Modifier.size(200.dp, 182.dp).testTag("avatar"),
+                    framing = SEAvatarFraming.Full,
                     shape = RectangleShape,
                 )
             }
@@ -73,6 +75,8 @@ class SEAvatarReferenceTest {
             }
             return intersection.toFloat() / union.coerceAtLeast(1)
         }
+        // Only the mouth contours were re-authored. Retain the approved eye-width,
+        // pupil/notch, hair, nose and torso geometry checks.
         val results =
             mapOf(
                 "hair" to
@@ -90,10 +94,6 @@ class SEAvatarReferenceTest {
                 "nose" to
                     similarity(89, 87, 112, 106) { r, g, _ ->
                         r in 146..234 && g < 160 && r - g > 55
-                    },
-                "mouth" to
-                    similarity(72, 106, 126, 125) { r, g, _ ->
-                        r in 111..229 && g < 155 && r - g > 45
                     },
                 "waist" to
                     similarity(65, 165, 135, 182) { r, g, b -> r < 65 && g < 155 && b in 121..189 },

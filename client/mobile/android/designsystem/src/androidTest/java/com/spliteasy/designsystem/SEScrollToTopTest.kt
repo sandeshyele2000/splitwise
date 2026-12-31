@@ -33,6 +33,25 @@ class SEScrollToTopTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun shortColumnShowsActionBeforeScrollingAWholeViewport() {
+        lateinit var scroll: ScrollState
+        compose.setContent {
+            scroll = rememberScrollState()
+            SETheme {
+                SEScreen("Short form", scrollToTop = rememberSEScrollToTopAction(scroll)) {
+                    Column(Modifier.height(240.dp).verticalScroll(scroll)) {
+                        repeat(5) { SEText("Short $it", Modifier.height(60.dp)) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Short 4").performScrollTo()
+        compose.runOnIdle { assertTrue(scroll.value in 1 until scroll.viewportSize) }
+        compose.onNodeWithContentDescription("Scroll to top").performClick()
+        compose.waitUntil(5000) { scroll.value == 0 }
+    }
+
+    @Test
     fun columnShowsActionAfterScrollingAndReturnsToTop() {
         lateinit var scroll: ScrollState
         compose.setContent {

@@ -3,6 +3,7 @@ package com.sandesh.spliteasy.di
 import com.sandesh.spliteasy.BuildConfig
 import com.sandesh.spliteasy.data.remote.SessionInterceptor
 import com.sandesh.spliteasy.data.remote.api.AuthApi
+import com.sandesh.spliteasy.data.remote.api.FirstUseApi
 import com.sandesh.spliteasy.data.remote.api.GroupsApi
 import com.sandesh.spliteasy.data.remote.api.LedgerApi
 import com.sandesh.spliteasy.data.remote.api.SocialApi
@@ -82,4 +83,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideLedgerApi(retrofit: Retrofit): LedgerApi = retrofit.create(LedgerApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideFirstUseApi(retrofit: Retrofit): FirstUseApi =
+        retrofit.create(FirstUseApi::class.java)
 }

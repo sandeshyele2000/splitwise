@@ -36,6 +36,7 @@ data class ExpenseRequest(
     val category: String = "other",
     @EncodeDefault val notes: String = "",
     @EncodeDefault val photos: List<String> = emptyList(),
+    @EncodeDefault val categoryDetail: String = "",
 )
 
 @Serializable data class ExpenseShareDTO(val userId: Long, val amount: Long)
@@ -54,6 +55,7 @@ data class ExpenseDTO(
     val category: String = "other",
     val notes: String = "",
     val photos: List<String> = emptyList(),
+    val categoryDetail: String = "",
 )
 
 @Serializable data class BalanceDTO(val userId: Long, val net: Long)

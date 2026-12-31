@@ -1,9 +1,11 @@
 package com.spliteasy.storybook
 
 import android.graphics.Color as AndroidColor
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,7 +27,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import com.spliteasy.designsystem.R as DesignSystemR
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.SEAccordion
+import com.spliteasy.designsystem.components.SECategoryIcon
+import com.spliteasy.designsystem.components.SELineChart
+import com.spliteasy.designsystem.components.SELineChartItem
 import com.spliteasy.designsystem.components.avatar.SEAvatar
 import com.spliteasy.designsystem.components.avatar.SEAvatarBuilder
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
@@ -33,8 +41,10 @@ import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
 import com.spliteasy.designsystem.components.avatar.SEAvatarGroup
 import com.spliteasy.designsystem.components.avatar.SEAvatarHairColor
 import com.spliteasy.designsystem.components.avatar.SEAvatarLabel
+import com.spliteasy.designsystem.components.avatar.SEAvatarSize
 import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
 import com.spliteasy.designsystem.components.avatar.SEAvatarStage
+import com.spliteasy.designsystem.components.seCategoryIcon
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.LocalDate
@@ -49,6 +59,38 @@ fun StoryPreview(
 ) {
     val primaryIcon = painterResource(R.drawable.ic_groups)
     when (story) {
+        ComponentStory.Accordion ->
+            SEAccordion(
+                options.text,
+                options.checked,
+                { onChange(options.copy(checked = it)) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = options.enabled,
+            ) {
+                SEText(stringResource(R.string.card_body))
+                SEButton(stringResource(R.string.primary_button), onActivate, elevated = false)
+            }
+        ComponentStory.LineChart ->
+            SELineChart(
+                listOf(
+                    SELineChartItem("1", .2f, "20"),
+                    SELineChartItem("2", .8f, "80"),
+                    SELineChartItem("3", .4f, "40"),
+                    SELineChartItem("4", 1f, "100"),
+                ),
+                maximumLabel = "100",
+                minimumLabel = "0",
+                modifier = Modifier.fillMaxWidth(),
+            )
+        ComponentStory.CategoryIcon ->
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(SESpacing.small),
+            ) {
+                SECategoryIcon.entries.forEach { icon ->
+                    SEIcon(seCategoryIcon(icon), icon.name, tint = Color.Unspecified)
+                }
+            }
         ComponentStory.Banner -> SEBanner(stringResource(R.string.story_banner_message))
         ComponentStory.QrCode ->
             SEQrCode(
@@ -84,13 +126,19 @@ fun StoryPreview(
                         SEAvatarExpression.entries[
                                 options.selection % SEAvatarExpression.entries.size]
                 )
-            SEAvatar(config, Modifier.size(SETheme.dimensions.avatarPreview))
+            SEAvatar(
+                config,
+                size = options.avatarSize,
+                framing = if (options.cropAvatar) SEAvatarFraming.Head else SEAvatarFraming.Full,
+            )
         }
         ComponentStory.AvatarGroup ->
             SEAvatarGroup(
                 SEAvatarSkin.entries.take(3).map { SEAvatarConfig(skin = it) },
                 description = stringResource(R.string.story_avatar_group),
                 totalCount = if (options.checked) 8 else 3,
+                size = options.avatarSize,
+                framing = if (options.cropAvatar) SEAvatarFraming.Head else SEAvatarFraming.Full,
             )
         ComponentStory.AvatarLabel ->
             Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large)) {
@@ -111,8 +159,7 @@ fun StoryPreview(
                             SEAvatarConfig(),
                             Modifier.size(SETheme.dimensions.memberAvatar),
                             null,
-                            shape = SETheme.shapes.small,
-                            framing = SEAvatarFraming.Head,
+                            framing = SEAvatarFraming.Full,
                         )
                     },
                 )
@@ -164,7 +211,18 @@ fun StoryPreview(
                 modifier = Modifier.fillMaxWidth(),
                 elevated = options.elevated,
                 shine = options.shine,
+                face = if (options.softFace) SEButtonFace.Soft else SEButtonFace.Solid,
                 color = options.buttonColor,
+                leadingIcon = if (options.showLeft) ({ SEIcon(primaryIcon, null) }) else null,
+                trailingIcon =
+                    if (options.showRight)
+                        ({
+                            SEIcon(
+                                painterResource(DesignSystemR.drawable.se_ic_calendar_next),
+                                null,
+                            )
+                        })
+                    else null,
                 hapticFeedback =
                     when (options.haptic) {
                         HapticChoice.Tap -> HapticFeedbackType.VirtualKey
@@ -211,6 +269,17 @@ fun StoryPreview(
                 label = options.text.takeIf { options.showLabel },
                 enabled = options.enabled,
             )
+        ComponentStory.TextArea ->
+            SETextArea(
+                options.text,
+                { onChange(options.copy(text = it)) },
+                label = stringResource(R.string.story_notes_label),
+                maxCharacters = 5000,
+                enabled = options.enabled,
+                readOnly = options.readOnly,
+                isError = options.error,
+                modifier = Modifier.fillMaxWidth(),
+            )
         ComponentStory.TextField ->
             SETextField(
                 options.text,
@@ -244,6 +313,20 @@ fun StoryPreview(
                 enabled = options.enabled,
             )
         }
+        ComponentStory.PlanCard ->
+            SEPlanCard(
+                stringResource(R.string.plan_title),
+                listOf(
+                    stringResource(R.string.plan_benefit_one),
+                    stringResource(R.string.plan_benefit_two),
+                ),
+                stringResource(R.string.plan_action),
+                onActivate,
+                modifier = Modifier.fillMaxWidth(),
+                offer = stringResource(R.string.plan_offer),
+                enabled = options.enabled,
+                illustration = { SEAvatar(SEAvatarConfig(), size = SEAvatarSize.Medium) },
+            )
         ComponentStory.Card ->
             SECard(
                 modifier = Modifier.fillMaxWidth(),
@@ -255,6 +338,15 @@ fun StoryPreview(
             }
         ComponentStory.BottomSheet -> SheetPreview(options, onActivate)
         ComponentStory.Modal -> ModalPreview(options, onActivate)
+        ComponentStory.PieChart ->
+            SEPieChart(
+                listOf(
+                    SEPieChartItem(stringResource(R.string.chart_food), .5f, "50%"),
+                    SEPieChartItem(stringResource(R.string.chart_transport), .3f, "30%"),
+                    SEPieChartItem(stringResource(R.string.chart_other), .2f, "20%"),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
         ComponentStory.BarChart ->
             SEBarChart(
                 items =
@@ -432,14 +524,16 @@ private fun ExampleBottomBar(
                     SENavigationItem(
                         0,
                         stringResource(R.string.components),
-                        painterResource(R.drawable.ic_groups),
+                        seNavigationIcon(SENavigationIcon.Groups),
+                        preserveIconColors = true,
                     )
                 )
                 add(
                     SENavigationItem(
                         1,
                         stringResource(R.string.foundations),
-                        painterResource(R.drawable.ic_account),
+                        seNavigationIcon(SENavigationIcon.Account),
+                        preserveIconColors = true,
                         enabled = !options.disableLastTab || options.extraTab,
                     )
                 )
@@ -448,7 +542,8 @@ private fun ExampleBottomBar(
                         SENavigationItem(
                             2,
                             stringResource(R.string.more_tab),
-                            painterResource(R.drawable.ic_groups),
+                            seNavigationIcon(SENavigationIcon.Groups),
+                            preserveIconColors = true,
                             enabled = !options.disableLastTab,
                         )
                     )

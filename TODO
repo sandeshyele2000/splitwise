@@ -1,28 +1,8 @@
-
-Ths svgs are not properly used its blury.
-The badges should not be part of individual group
-but a collective item for the user
-the badges has to be shown in the account screen of the members and account screen of the logged in user.
-remove the badges displayed in the group details.
-take reference from duolingo on how they show the badges and achievements.
-
-Generate all the icons / use filled and lined icons across the app, make it colorful.
-
-
-Offline support for the all the features
-  - [x] Offline banner below the top bar through shared SEBanner.
-  - [x] Activity offline reads for previously fetched pages, filters and date ranges.
-
-
 App Notifications
   - on new expense addition
   - any group activity
   and others.
 
-
-
-Why do we always land on the get started screen ?
-  - improve in this area ?
 
 Integrate Rive.
   - Blocked: a rigged/exported mascot .riv asset is required; the current source files are flattened PNGs. Do not treat the Compose entrance as Rive integration.

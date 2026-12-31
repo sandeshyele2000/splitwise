@@ -20,6 +20,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sandesh.spliteasy.data.remote.api.TransactionsApi
+import com.sandesh.spliteasy.data.remote.dto.PersonalAnalyticsDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionPageDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionPersonDTO
@@ -320,6 +321,7 @@ class HistoryFlowTest {
         }
         compose.onNodeWithContentDescription("Refresh transaction history").assertDoesNotExist()
         compose.onNodeWithText("Alex paid you").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Paid by Alex").assertIsDisplayed()
     }
 
     private fun viewModel(
@@ -374,6 +376,8 @@ class HistoryFlowTest {
     )
 
     private class FakeTransactionsApi : TransactionsApi {
+        override suspend fun analytics(from: String, to: String) = PersonalAnalyticsDTO(7, from, to)
+
         val requests = mutableListOf<HistoryRequest>()
         var respond: suspend (HistoryRequest) -> TransactionPageDTO = {
             TransactionPageDTO(7, emptyList(), null)

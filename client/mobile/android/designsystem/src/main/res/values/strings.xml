@@ -1,4 +1,11 @@
 <resources>
+    <string name="se_accordion_expanded">Expanded</string>
+    <string name="se_accordion_collapsed">Collapsed</string>
+    <string name="se_plan_check" translatable="false">✓</string>
+    <string name="se_avatar_size_small">Small</string>
+    <string name="se_avatar_size_medium">Medium</string>
+    <string name="se_avatar_size_large">Large</string>
+    <string name="se_character_count">%1$d/%2$d chars</string>
     <string name="se_loading">Loading</string>
     <string name="se_close">Close</string>
     <string name="se_back">Back</string>

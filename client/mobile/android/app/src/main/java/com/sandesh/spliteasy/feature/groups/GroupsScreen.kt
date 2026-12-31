@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
+import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
+import com.sandesh.spliteasy.feature.guidance.FirstUseTip
 import com.sandesh.spliteasy.feature.ledger.userLabel
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonStyle
@@ -44,7 +46,6 @@ import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
 import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import com.spliteasy.designsystem.components.avatar.SEAvatarGroup
-import com.spliteasy.designsystem.components.rememberSEScrollToTopAction
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import kotlinx.coroutines.launch
@@ -59,6 +60,8 @@ fun GroupsScreen(
     onOpenGroup: ((Long) -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
     onJoinInvite: (() -> Unit)? = null,
+    showFirstUse: Boolean = false,
+    onDismissFirstUse: () -> Unit = {},
 ) {
     val listState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -76,8 +79,17 @@ fun GroupsScreen(
         onRefresh = onRefresh,
         refreshEnabled = !state.isLoadingMore,
         title = stringResource(R.string.groups_title),
-        scrollToTop = rememberSEScrollToTopAction(listState),
-        floatingActionButton = { floatingActionButton?.invoke() },
+        floatingActionButton = {
+            floatingActionButton?.let { action ->
+                FirstUseTip(
+                    FirstUseGuide.Groups,
+                    visible = showFirstUse && state.createdGroup == null,
+                    onDismiss = onDismissFirstUse,
+                ) {
+                    action()
+                }
+            }
+        },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val available = maxWidth - SESpacing.screenPadding * 2 - SESpacing.itemGap
@@ -164,6 +176,13 @@ fun GroupsScreen(
                 }
                 if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
                     item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) {
+                        SEIllustration(
+                            painterResource(R.drawable.mascot_empty_groups),
+                            null,
+                            Modifier.fillMaxWidth(),
+                            size = SETheme.dimensions.illustrationCompact,
+                        )
+
                         SEText(
                             stringResource(R.string.groups_filter_empty),
                             modifier = Modifier.fillMaxWidth(),

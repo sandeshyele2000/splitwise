@@ -1,6 +1,6 @@
 {
   "assetCount": 97,
-  "roundedJoins": 305,
+  "roundedJoins": 310,
   "assets": {
     "outfit_crew": {
       "roundedJoins": 8,
@@ -200,7 +200,7 @@
     },
     "expression_neutral_mouth": {
       "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.1129
+      "maximumJoinAngleDegrees": 1.068
     },
     "expression_soft_smile_white": {
       "roundedJoins": 0,
@@ -211,8 +211,8 @@
       "maximumJoinAngleDegrees": 0.1119
     },
     "expression_soft_smile_mouth": {
-      "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.0678
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 1.5433
     },
     "face_round": {
       "roundedJoins": 0,
@@ -244,7 +244,7 @@
     },
     "expression_unimpressed_mouth": {
       "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.1161
+      "maximumJoinAngleDegrees": 0.0
     },
     "expression_side_eye_white": {
       "roundedJoins": 0,
@@ -255,8 +255,8 @@
       "maximumJoinAngleDegrees": 0.0868
     },
     "expression_side_eye_mouth": {
-      "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.1481
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 1.5433
     },
     "expression_curious_white": {
       "roundedJoins": 0,
@@ -267,8 +267,8 @@
       "maximumJoinAngleDegrees": 0.0971
     },
     "expression_curious_mouth": {
-      "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.0786
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 1.5433
     },
     "expression_surprised_white": {
       "roundedJoins": 0,
@@ -280,7 +280,7 @@
     },
     "expression_surprised_mouth": {
       "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.062
+      "maximumJoinAngleDegrees": 0.0
     },
     "expression_wink_white": {
       "roundedJoins": 2,
@@ -295,8 +295,8 @@
       "maximumJoinAngleDegrees": 0.1094
     },
     "expression_wink_mouth": {
-      "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.0971
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 1.5433
     },
     "expression_laugh_white": {
       "roundedJoins": 0,
@@ -319,8 +319,8 @@
       "maximumJoinAngleDegrees": 0.1195
     },
     "expression_worried_mouth": {
-      "roundedJoins": 0,
-      "maximumJoinAngleDegrees": 0.0625
+      "roundedJoins": 1,
+      "maximumJoinAngleDegrees": 0.5258
     },
     "expression_starstruck_white": {
       "roundedJoins": 0,

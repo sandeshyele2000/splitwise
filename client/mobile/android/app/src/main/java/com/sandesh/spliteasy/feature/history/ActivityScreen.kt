@@ -21,6 +21,10 @@ import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.spliteasy.designsystem.components.*
+import com.spliteasy.designsystem.components.SEIllustration
+import com.spliteasy.designsystem.components.avatar.SEAvatar
+import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import com.spliteasy.designsystem.components.avatar.SEAvatarSize
 import com.spliteasy.designsystem.theme.SESpacing
 import com.spliteasy.designsystem.theme.SETheme
 import java.time.Instant
@@ -102,6 +106,14 @@ fun ActivityScreen(
 
             if (state.hasError || state.loadMoreFailed) {
                 item(key = "load-status") {
+                    if (state.transactions.isEmpty())
+                        SEIllustration(
+                            painterResource(R.drawable.mascot_retry),
+                            null,
+                            Modifier.fillMaxWidth(),
+                            size = SETheme.dimensions.illustrationCompact,
+                        )
+
                     SEText(
                         stringResource(R.string.history_pull_to_refresh),
                         color = SETheme.colors.onSurfaceVariant,
@@ -114,7 +126,7 @@ fun ActivityScreen(
                 item(key = "empty") { HistoryEmpty() }
             }
             items(state.transactions, key = { it.key }) { transaction ->
-                TransactionCard(transaction, state.userId, state.zoneId)
+                TransactionRow(transaction, state.userId, state.zoneId)
             }
             if (
                 state.nextCursor != null &&
@@ -134,63 +146,99 @@ fun ActivityScreen(
 }
 
 @Composable
-private fun TransactionCard(transaction: TransactionDTO, viewerId: Long?, zoneId: String) {
+private fun TransactionRow(transaction: TransactionDTO, viewerId: Long?, zoneId: String) {
     val locale = LocalConfiguration.current.locales[0]
     val expense = transaction.type == TransactionType.Expense
-    SECard(Modifier.fillMaxWidth()) {
+    SECard(Modifier.fillMaxWidth(), shape = SETheme.shapes.small) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(SESpacing.small),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
         ) {
-            SEIcon(
-                painterResource(if (expense) R.drawable.ic_receipt else R.drawable.ic_payment),
-                contentDescription = null,
-                tint = SETheme.colors.primary,
-            )
-            SEText(
-                stringResource(
-                    if (expense) R.string.history_expense else R.string.history_settlement
-                ),
-                style = SETheme.typography.labelLarge,
-                color = SETheme.colors.primary,
-            )
-        }
-        SEText(
-            transaction.groupName,
-            style = SETheme.typography.titleSmall,
-            color = SETheme.colors.onSurfaceVariant,
-        )
-        SEText(transactionTitle(transaction, viewerId), style = SETheme.typography.titleLarge)
-        SEText(
-            formatMoney(transaction.amount, transaction.currency, locale),
-            style = SETheme.typography.headlineSmall,
-        )
-        if (expense) {
-            SEText(
-                stringResource(R.string.history_expense_total),
-                style = SETheme.typography.labelMedium,
-            )
-            SEText(
-                if (transaction.payer.id == viewerId) stringResource(R.string.history_you_paid)
-                else stringResource(R.string.history_paid_by, transaction.payer.name)
-            )
-            transaction.yourShare?.let { share ->
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(SESpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SEIcon(
+                        painterResource(
+                            if (expense) R.drawable.ic_receipt else R.drawable.ic_payment
+                        ),
+                        contentDescription = null,
+                        tint = SETheme.colors.secondary,
+                    )
+                    SEText(
+                        stringResource(
+                            if (expense) R.string.history_expense else R.string.history_settlement
+                        ),
+                        style = SETheme.typography.labelLarge,
+                        color = SETheme.colors.secondary,
+                    )
+                }
+                SEText(
+                    transaction.groupName,
+                    style = SETheme.typography.labelLarge,
+                    color = SETheme.colors.onSurfaceVariant,
+                )
+                SEText(
+                    transactionTitle(transaction, viewerId),
+                    style =
+                        if (expense) SETheme.typography.titleLarge
+                        else SETheme.typography.titleMedium,
+                )
+                SEText(
+                    formatMoney(transaction.amount, transaction.currency, locale),
+                    style = SETheme.typography.headlineSmall,
+                )
+                if (expense) {
+                    SEText(
+                        stringResource(R.string.history_expense_total),
+                        style = SETheme.typography.labelMedium,
+                    )
+                    SEText(
+                        if (transaction.payer.id == viewerId)
+                            stringResource(R.string.history_you_paid)
+                        else stringResource(R.string.history_paid_by, transaction.payer.name)
+                    )
+                    transaction.yourShare?.let { share ->
+                        SEText(
+                            stringResource(
+                                R.string.history_your_share,
+                                formatMoney(share, transaction.currency, locale),
+                            )
+                        )
+                    }
+                }
+            }
+            Column(
+                Modifier.width(SETheme.dimensions.avatarLarge),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+            ) {
+                SEAvatar(
+                    (transaction.actor ?: transaction.payer).avatar?.toConfig() ?: SEAvatarConfig(),
+                    contentDescription =
+                        stringResource(
+                            if (transaction.actor == null) R.string.history_paid_by
+                            else R.string.history_recorded_by,
+                            (transaction.actor ?: transaction.payer).name,
+                        ),
+                    size = SEAvatarSize.Large,
+                )
                 SEText(
                     stringResource(
-                        R.string.history_your_share,
-                        formatMoney(share, transaction.currency, locale),
-                    )
+                        R.string.history_added_at,
+                        formatTransactionDate(transaction.createdAt, locale, zoneId),
+                    ),
+                    style = SETheme.typography.bodySmall,
+                    color = SETheme.colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
-        SEText(
-            stringResource(
-                R.string.history_added_at,
-                formatTransactionDate(transaction.createdAt, locale, zoneId),
-            ),
-            style = SETheme.typography.bodySmall,
-            color = SETheme.colors.onSurfaceVariant,
-        )
     }
 }
 

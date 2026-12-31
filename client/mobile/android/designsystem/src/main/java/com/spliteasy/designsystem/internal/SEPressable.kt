@@ -57,6 +57,7 @@ internal fun SEPressable(
     contentAlignment: Alignment = Alignment.Center,
     role: Role = Role.Button,
     shine: Boolean = false,
+    highlight: Color = Color.Transparent,
     content: @Composable () -> Unit,
 ) {
     val dimensions = SEDimensions
@@ -134,6 +135,21 @@ internal fun SEPressable(
                         }
                         translate(top = faceOffset) {
                             drawOutline(outline, face)
+                            if (highlight != Color.Transparent) {
+                                val inset = dimensions.buttonRim.toPx()
+                                val innerSize =
+                                    Size(
+                                        (faceSize.width - inset * 2).coerceAtLeast(0f),
+                                        (faceSize.height - inset * 2).coerceAtLeast(0f),
+                                    )
+                                translate(left = inset, top = inset) {
+                                    drawOutline(
+                                        shape.createOutline(innerSize, layoutDirection, this),
+                                        highlight,
+                                        style = Stroke(dimensions.buttonRim.toPx()),
+                                    )
+                                }
+                            }
                             val progress = sweep?.value
                             if (
                                 glare != null &&

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +31,7 @@ import com.spliteasy.designsystem.components.SEBottomSheet
 import com.spliteasy.designsystem.components.SEButton
 import com.spliteasy.designsystem.components.SEButtonColor
 import com.spliteasy.designsystem.components.SEButtonStyle
+import com.spliteasy.designsystem.components.SEIllustration
 import com.spliteasy.designsystem.components.SEModal
 import com.spliteasy.designsystem.components.SEProgressIndicator
 import com.spliteasy.designsystem.components.SEQrCode
@@ -78,6 +80,13 @@ internal fun ShareInviteSheet(
                     SEProgressIndicator()
                 }
             if (state.failed) {
+                if (state.invitation == null)
+                    SEIllustration(
+                        painterResource(R.drawable.mascot_retry),
+                        null,
+                        Modifier.fillMaxWidth(),
+                        size = SETheme.dimensions.illustrationCompact,
+                    )
                 SEText(
                     stringResource(R.string.invite_failed),
                     color = SETheme.colors.error,
@@ -237,6 +246,13 @@ internal fun IncomingInviteSheet(
                 )
             }
             state.error?.let { code ->
+                if (state.preview == null)
+                    SEIllustration(
+                        painterResource(R.drawable.mascot_retry),
+                        null,
+                        Modifier.fillMaxWidth(),
+                        size = SETheme.dimensions.illustrationCompact,
+                    )
                 SEText(
                     stringResource(
                         when (code) {

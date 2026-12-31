@@ -44,10 +44,25 @@ private val DarkFeedback =
         onWarningContainer = Color(0xFFFFF5CC),
     )
 
+@Immutable
+data class SENavigationColors(
+    val blue: Color = Color(0xFF1CB0F6),
+    val yellow: Color = Color(0xFFFFC800),
+    val ink: Color = Color(0xFF173544),
+    val paper: Color = Color(0xFFFFFFFF),
+)
+
+private val LocalNavigationColors = staticCompositionLocalOf { SENavigationColors() }
 private val LocalFeedbackColors = staticCompositionLocalOf { LightFeedback }
 internal val LocalSEHapticsEnabled = staticCompositionLocalOf { true }
 
 object SETheme {
+    val chartColors: List<Color>
+        @Composable get() = LocalChartColors.current
+
+    val navigationColors: SENavigationColors
+        @Composable get() = LocalNavigationColors.current
+
     val spacing: SESpacingTokens
         @Composable get() = LocalSpacing.current
 
@@ -89,9 +104,14 @@ fun SETheme(
     motion: SEMotionTokens = LocalMotion.current,
     appearance: SEAppearanceTokens = LocalAppearance.current,
     avatarColors: SEAvatarColors = LocalAvatarColors.current,
+    navigationColors: SENavigationColors = LocalNavigationColors.current,
+    chartColors: List<Color> = LocalChartColors.current,
     content: @Composable () -> Unit,
 ) {
+    require(chartColors.isNotEmpty())
     CompositionLocalProvider(
+        LocalChartColors provides chartColors,
+        LocalNavigationColors provides navigationColors,
         LocalSEHapticsEnabled provides hapticsEnabled,
         LocalSpacing provides spacing,
         LocalAvatarColors provides avatarColors,

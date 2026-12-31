@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -40,8 +39,11 @@ import androidx.navigation3.ui.NavDisplay
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.account.AccountScreen
+import com.sandesh.spliteasy.feature.account.AddFriendScreen
 import com.sandesh.spliteasy.feature.account.AvatarEditorScreen
 import com.sandesh.spliteasy.feature.account.AvatarEditorViewModel
+import com.sandesh.spliteasy.feature.analytics.AnalyticsScreen
+import com.sandesh.spliteasy.feature.analytics.AnalyticsViewModel
 import com.sandesh.spliteasy.feature.auth.RegisterScreen
 import com.sandesh.spliteasy.feature.auth.RegisterViewModel
 import com.sandesh.spliteasy.feature.auth.SessionStartupScreen
@@ -51,6 +53,9 @@ import com.sandesh.spliteasy.feature.groups.CreateGroupScreen
 import com.sandesh.spliteasy.feature.groups.CreateGroupViewModel
 import com.sandesh.spliteasy.feature.groups.GroupsScreen
 import com.sandesh.spliteasy.feature.groups.GroupsViewModel
+import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
+import com.sandesh.spliteasy.feature.guidance.FirstUseState
+import com.sandesh.spliteasy.feature.guidance.FirstUseViewModel
 import com.sandesh.spliteasy.feature.history.ActivityScreen
 import com.sandesh.spliteasy.feature.history.HistoryViewModel
 import com.sandesh.spliteasy.feature.home.HomeScreen
@@ -66,12 +71,14 @@ import com.sandesh.spliteasy.feature.welcome.WelcomeScreen
 import com.spliteasy.designsystem.components.SEBottomBar
 import com.spliteasy.designsystem.components.SEFab
 import com.spliteasy.designsystem.components.SEFabAction
+import com.spliteasy.designsystem.components.SENavigationIcon
 import com.spliteasy.designsystem.components.SENavigationItem
 import com.spliteasy.designsystem.components.SEScaffold
 import com.spliteasy.designsystem.components.SESnackbarDuration
 import com.spliteasy.designsystem.components.SESnackbarHost
 import com.spliteasy.designsystem.components.SESnackbarTone
 import com.spliteasy.designsystem.components.rememberSESnackbarState
+import com.spliteasy.designsystem.components.seNavigationIcon
 import com.spliteasy.designsystem.theme.SEMotion
 
 @Composable
@@ -134,6 +141,19 @@ fun AppNavigation(
             if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
         val socialState = social?.state?.collectAsStateWithLifecycle()?.value ?: SocialState()
         var pasteOpen by rememberSaveable { mutableStateOf(false) }
+        val firstUse: FirstUseViewModel? =
+            if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
+        val firstUseState = firstUse?.state?.collectAsStateWithLifecycle()?.value ?: FirstUseState()
+        LaunchedEffect(firstUse, state.user?.id) {
+            state.user?.id?.let { firstUse?.load(it) }
+        }
+        val tipsEnabled =
+            isSignedIn &&
+                firstUseState.owner == state.user?.id &&
+                !pasteOpen &&
+                !socialState.sharing &&
+                incoming.link == null &&
+                incomingLink == null
         LaunchedEffect(incoming.accepted) {
             incoming.accepted?.let { accepted ->
                 if (isSignedIn && incoming.acceptedForUser == state.user?.id) {
@@ -252,13 +272,17 @@ fun AppNavigation(
                                     )
                                 }
                                 HomeScreen(
-                                    name = state.signedInName.orEmpty(),
                                     state = homeState,
                                     onRefresh = viewModel::refresh,
-                                    onGroups = { selectTab(backStack, Groups) },
                                     onHistory = { selectTab(backStack, History) },
-                                    onOpenGroup = { backStack.add(GroupDetails(it)) },
-                                    onMoreGroups = viewModel::loadMoreGroups,
+                                    onAnalytics = {
+                                        if (backStack.lastOrNull() == Home) backStack.add(Analytics)
+                                    },
+                                    showFirstUse =
+                                        tipsEnabled &&
+                                            current == Home &&
+                                            firstUseState.shouldShow(FirstUseGuide.Home),
+                                    onDismissFirstUse = { firstUse?.dismiss(FirstUseGuide.Home) },
                                     floatingActionButton = {
                                         LedgerActionFab(
                                             onGroup = {
@@ -304,6 +328,13 @@ fun AppNavigation(
                                         onOpenGroup = {
                                             if (backStack.lastOrNull() == Groups)
                                                 backStack.add(GroupDetails(it))
+                                        },
+                                        showFirstUse =
+                                            tipsEnabled &&
+                                                current == Groups &&
+                                                firstUseState.shouldShow(FirstUseGuide.Groups),
+                                        onDismissFirstUse = {
+                                            firstUse?.dismiss(FirstUseGuide.Groups)
                                         },
                                         floatingActionButton = {
                                             LedgerActionFab(
@@ -351,6 +382,11 @@ fun AppNavigation(
                                 }
                                 GroupLedgerScreen(
                                     id = destination.groupId,
+                                    showFirstUse =
+                                        tipsEnabled &&
+                                            current == destination &&
+                                            firstUseState.shouldShow(FirstUseGuide.Ledger),
+                                    onDismissFirstUse = { firstUse?.dismiss(FirstUseGuide.Ledger) },
                                     viewer = state.user?.id ?: 0,
                                     state = ledger,
                                     viewModel = viewModel,
@@ -411,6 +447,7 @@ fun AppNavigation(
                                     },
                                     onSave = viewModel::save,
                                     onPhoto = viewModel::uploadPhoto,
+                                    loadPhoto = viewModel::photo,
                                 )
                             }
 
@@ -454,6 +491,27 @@ fun AppNavigation(
                                 )
                             }
 
+                            entry<Analytics> {
+                                val viewModel: AnalyticsViewModel = hiltViewModel()
+                                val analyticsState by
+                                    viewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(ledgerRevision, membershipRevision) {
+                                    viewModel.refreshIfLedgerChanged(
+                                        ledgerRevision,
+                                        membershipRevision,
+                                    )
+                                }
+                                AnalyticsScreen(
+                                    analyticsState,
+                                    viewModel::applyRange,
+                                    viewModel::refresh,
+                                    onBack = {
+                                        if (backStack.lastOrNull() == Analytics)
+                                            backStack.removeLastOrNull()
+                                    },
+                                )
+                            }
+
                             entry<History> {
                                 val viewModel: HistoryViewModel =
                                     hiltViewModel(checkNotNull(sessionOwner))
@@ -489,6 +547,16 @@ fun AppNavigation(
                                 }
                             }
 
+                            entry<AddFriend> {
+                                AddFriendScreen(
+                                    onBack = {
+                                        if (backStack.lastOrNull() == AddFriend)
+                                            backStack.removeLastOrNull()
+                                    },
+                                    onInvite = { social?.manage(null) },
+                                    onPaste = { pasteOpen = true },
+                                )
+                            }
                             entry<Friends> {
                                 val model = checkNotNull(social)
                                 LaunchedEffect(Unit) { model.ensureFriendsLoaded() }
@@ -536,8 +604,8 @@ fun AppNavigation(
                                 LaunchedEffect(destination.userId) {
                                     model.ensureLoaded(destination.userId)
                                 }
-                                LaunchedEffect(profile.friendAdded) {
-                                    if (profile.friendAdded) {
+                                LaunchedEffect(profile.friendAdded, profile.friendRemoved) {
+                                    if (profile.friendAdded || profile.friendRemoved) {
                                         friendsRevision++
                                         social?.friendsChanged()
                                         model.friendChangeHandled()
@@ -549,12 +617,16 @@ fun AppNavigation(
                                     { backStack.removeLastOrNull() },
                                     { model.load(destination.userId) },
                                     model::addFriend,
+                                    model::removeFriend,
                                 )
                             }
 
                             entry<Account> {
                                 state.user?.let { user ->
-                                    LaunchedEffect(user.id) { signInViewModel.loadProfile() }
+                                    LaunchedEffect(user.id) {
+                                        signInViewModel.loadProfile()
+                                        social?.ensureFriendsLoaded()
+                                    }
                                     AccountScreen(
                                         user = user,
                                         isSigningOut = state.isLoading,
@@ -562,12 +634,21 @@ fun AppNavigation(
                                         isLoadingProfile = state.isLoadingProfile,
                                         profileRefreshFailed = state.profileRefreshFailed,
                                         logoutFailed = state.logoutFailed,
-                                        onRefresh = signInViewModel::refreshProfile,
+                                        onRefresh = {
+                                            signInViewModel.refreshProfile()
+                                            social?.refreshFriends()
+                                        },
                                         onSignOut = signInViewModel::logout,
                                         onEditAvatar = { backStack.add(AvatarEditor) },
-                                        onViewGroups = { selectTab(backStack, Groups) },
-                                        onViewActivity = { selectTab(backStack, History) },
-                                        onViewFriends = { backStack.add(Friends) },
+                                        friends = socialState.friends,
+                                        friendsLoading = socialState.busy,
+                                        friendsFailed = socialState.friendsFailed,
+                                        onRetryFriends = { social?.refreshFriends() },
+                                        onOpenFriend = { backStack.add(MemberProfile(it)) },
+                                        onAddFriend = {
+                                            if (backStack.lastOrNull() == Account)
+                                                backStack.add(AddFriend)
+                                        },
                                     )
                                 }
                             }
@@ -657,22 +738,26 @@ private fun AppBottomBar(
                 SENavigationItem<NavKey>(
                     Home,
                     stringResource(R.string.home_title),
-                    painterResource(R.drawable.ic_home),
+                    seNavigationIcon(SENavigationIcon.Home),
+                    preserveIconColors = true,
                 ),
                 SENavigationItem<NavKey>(
                     Groups,
                     stringResource(R.string.groups_title),
-                    painterResource(R.drawable.ic_groups),
+                    seNavigationIcon(SENavigationIcon.Groups),
+                    preserveIconColors = true,
                 ),
                 SENavigationItem<NavKey>(
                     History,
                     stringResource(R.string.history_title),
-                    painterResource(R.drawable.ic_history),
+                    seNavigationIcon(SENavigationIcon.Activity),
+                    preserveIconColors = true,
                 ),
                 SENavigationItem<NavKey>(
                     Account,
                     stringResource(R.string.account_title),
-                    painterResource(R.drawable.ic_account),
+                    seNavigationIcon(SENavigationIcon.Account),
+                    preserveIconColors = true,
                 ),
             ),
         selected = selected,
