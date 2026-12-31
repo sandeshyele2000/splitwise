@@ -3,6 +3,7 @@ package expense
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 )
 
 type Category string
@@ -14,6 +15,7 @@ func (c *Category) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &value); err != nil {
 		return err
 	}
+	value = strings.ToLower(strings.TrimSpace(value))
 	if !ValidCategory(value) {
 		return errors.New("unsupported expense category")
 	}
@@ -28,4 +30,9 @@ func ValidCategory(value string) bool {
 	default:
 		return false
 	}
+}
+
+// NormalizeCategoryDetail groups optional Other labels independent of case/spacing.
+func NormalizeCategoryDetail(value string) string {
+	return strings.ToLower(strings.Join(strings.Fields(value), " "))
 }

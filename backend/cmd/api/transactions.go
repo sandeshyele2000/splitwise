@@ -8,15 +8,18 @@ import (
 	"net/http"
 	"time"
 
+	"split-wise/internal/avatar"
 	"split-wise/internal/httputil"
 )
 
 type transactionPerson struct {
-	ID   uint   `json:"id"`
-	Name string `json:"name"`
+	ID     uint           `json:"id"`
+	Name   string         `json:"name"`
+	Avatar *avatar.Config `json:"avatar,omitempty"`
 }
 
 type transaction struct {
+	Actor       *transactionPerson `json:"actor,omitempty"`
 	ID          uint               `json:"id"`
 	Type        string             `json:"type"`
 	GroupID     uint               `json:"groupId"`
@@ -114,19 +117,22 @@ func (api *API) listTransactionsHandler(res http.ResponseWriter, req *http.Reque
     SELECT e.id, 'expense'::text AS type, e.group_id, g.name AS group_name, g.currency,
            e.description, e.amount, COALESCE(s.amount, 0) AS your_share,
            e.paid_by AS payer_id, payer.name AS payer_name,
-           NULL::bigint AS payee_id, NULL::text AS payee_name, e.created_at
+           NULL::bigint AS payee_id, NULL::text AS payee_name, e.created_at, payer.avatar AS payer_avatar,
+           e.created_by AS actor_id, actor.name AS actor_name, actor.avatar AS actor_avatar
     FROM involved_expenses i JOIN expenses e ON e.id = i.id
     JOIN groups g ON g.id = e.group_id
     JOIN group_members m ON m.group_id = g.id AND m.user_id = @user_id
     JOIN users payer ON payer.id = e.paid_by
+    JOIN users actor ON actor.id = e.created_by
     LEFT JOIN expense_shares s ON s.expense_id = e.id AND s.user_id = @user_id
     UNION ALL
     SELECT s.id, 'settlement'::text, s.group_id, g.name, g.currency,
            '', s.amount, NULL::bigint, s.from_user_id, payer.name,
-           s.to_user_id, payee.name, s.created_at
+           s.to_user_id, payee.name, s.created_at, payer.avatar, s.created_by, actor.name, actor.avatar
     FROM settlements s JOIN groups g ON g.id = s.group_id
     JOIN group_members m ON m.group_id = g.id AND m.user_id = @user_id
     JOIN users payer ON payer.id = s.from_user_id
+    JOIN users actor ON actor.id = s.created_by
     JOIN users payee ON payee.id = s.to_user_id
     WHERE s.from_user_id = @user_id OR s.to_user_id = @user_id
 )
@@ -148,6 +154,9 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 	}
 	query += ` ORDER BY created_at DESC, type DESC, id DESC LIMIT @limit`
 	var rows []struct {
+		ActorID                                           uint
+		ActorName                                         string
+		ActorAvatar                                       []byte
 		ID, GroupID, PayerID                              uint
 		Type, GroupName, Currency, Description, PayerName string
 		Amount                                            int64
@@ -155,6 +164,7 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 		PayeeID                                           *uint
 		PayeeName                                         *string
 		CreatedAt                                         time.Time
+		PayerAvatar                                       []byte
 	}
 	if err := api.db.WithContext(req.Context()).Raw(query, args...).Scan(&rows).Error; err != nil {
 		writeAPIError(res, err)
@@ -182,13 +192,28 @@ SELECT * FROM transactions WHERE (@filter = '' OR type = @filter)`
 		rows = rows[:limit]
 	}
 	for _, row := range rows {
+		actor := &transactionPerson{ID: row.ActorID, Name: row.ActorName}
+		if len(row.ActorAvatar) > 0 {
+			if err := json.Unmarshal(row.ActorAvatar, &actor.Avatar); err != nil {
+				writeAPIError(res, err)
+				return
+			}
+		}
 		item := transaction{
-			ID: row.ID, Type: row.Type, GroupID: row.GroupID, GroupName: row.GroupName,
+			Actor: actor,
+			ID:    row.ID, Type: row.Type, GroupID: row.GroupID, GroupName: row.GroupName,
 			Currency: row.Currency, Description: row.Description, Amount: row.Amount,
-			YourShare: row.YourShare, Payer: transactionPerson{row.PayerID, row.PayerName}, CreatedAt: row.CreatedAt,
+			YourShare: row.YourShare, Payer: transactionPerson{ID: row.PayerID, Name: row.PayerName},
+			CreatedAt: row.CreatedAt,
+		}
+		if len(row.PayerAvatar) > 0 {
+			if err := json.Unmarshal(row.PayerAvatar, &item.Payer.Avatar); err != nil {
+				writeAPIError(res, err)
+				return
+			}
 		}
 		if row.PayeeID != nil && row.PayeeName != nil {
-			item.Payee = &transactionPerson{*row.PayeeID, *row.PayeeName}
+			item.Payee = &transactionPerson{ID: *row.PayeeID, Name: *row.PayeeName}
 		}
 		result.Items = append(result.Items, item)
 	}

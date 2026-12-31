@@ -2744,6 +2744,123 @@
             "$ref": "#/components/responses/Error500"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Invitations"
+        ],
+        "operationId": "removeFriend",
+        "summary": "Remove the current user\u2019s mutual friendship (idempotent)",
+        "description": "Only removes the authenticated user\u2019s friendship with this ID. Shared groups, expenses and settlements are unchanged.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Friendship removed or already absent"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/me/first-use": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "getFirstUseProgress",
+        "summary": "Get the current user\u2019s completed first-use guides",
+        "responses": {
+          "200": {
+            "description": "Completed guide keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "completed"
+                  ],
+                  "properties": {
+                    "completed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "home-v1",
+                          "groups-v1",
+                          "ledger-v1"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/me/first-use/{guide}": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "completeFirstUseGuide",
+        "summary": "Complete a first-use guide for the current user (idempotent)",
+        "parameters": [
+          {
+            "name": "guide",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home-v1",
+                "groups-v1",
+                "ledger-v1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Guide completed or already completed"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
       }
     }
   },
@@ -3154,7 +3271,7 @@
                 "$ref": "#/components/schemas/Category"
               }
             ],
-            "description": "POST defaults to other. PUT preserves the existing category when omitted. Explicit nulls and empty strings are rejected."
+            "description": "POST defaults to other. PUT preserves the existing category when omitted. Explicit nulls and empty strings are rejected. Category names are case-insensitive."
           },
           "notes": {
             "type": "string",
@@ -3166,6 +3283,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "categoryDetail": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "",
+            "description": "Optional Other detail. Trimmed, whitespace-collapsed and lowercased for case-insensitive analytics grouping. Empty clears it; non-Other categories clear it. PUT omission preserves existing detail if category remains Other."
           }
         },
         "required": [
@@ -3276,6 +3399,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "categoryDetail": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "",
+            "description": "Optional Other detail. Trimmed, whitespace-collapsed and lowercased for case-insensitive analytics grouping. Empty clears it; non-Other categories clear it. PUT omission preserves existing detail if category remains Other."
           }
         },
         "required": [
@@ -4144,6 +4273,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar",
+            "description": "Saved payer avatar when available; omitted for older profiles and payees."
           }
         }
       },
@@ -4290,7 +4423,8 @@
           "receivable",
           "owed",
           "spendingByCategory",
-          "spendingByDay"
+          "spendingByDay",
+          "categorySpendingByDay"
         ],
         "properties": {
           "currency": {
@@ -4330,6 +4464,13 @@
             "items": {
               "$ref": "#/components/schemas/PersonalDay"
             }
+          },
+          "categorySpendingByDay": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalCategoryDay"
+            },
+            "description": "Sparse daily allocated-share totals by category and normalized optional Other detail. Missing days mean zero."
           }
         }
       },
@@ -5249,6 +5390,31 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PersonalCategoryDay": {
+        "type": "object",
+        "required": [
+          "day",
+          "category",
+          "categoryDetail",
+          "amount"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryDetail": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Exact allocated-share minor units as a decimal string."
           }
         }
       }

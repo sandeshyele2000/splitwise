@@ -5,20 +5,21 @@ import "time"
 const MaxAmount int64 = 1_000_000_000_000
 
 type Expense struct {
-	Notes       string    `json:"notes"`
-	Photos      []string  `json:"photos,omitempty" gorm:"serializer:json;type:jsonb"`
-	ID          uint      `json:"id"`
-	GroupID     uint      `json:"groupId"`
-	PaidBy      uint      `json:"paidBy"`
-	CreatedBy   uint      `json:"createdBy"`
-	Description string    `json:"description"`
-	Amount      int64     `json:"amount"`
-	SplitType   string    `json:"splitType"`
-	ExpenseDate Date      `json:"expenseDate" gorm:"type:date"`
-	Category    Category  `json:"category"`
-	Version     int64     `json:"version"     gorm:"default:1"`
-	CreatedAt   time.Time `json:"createdAt"`
-	Shares      []Share   `json:"shares"      gorm:"foreignKey:ExpenseID"`
+	CategoryDetail string    `json:"categoryDetail"`
+	Notes          string    `json:"notes"`
+	Photos         []string  `json:"photos,omitempty" gorm:"serializer:json;type:jsonb"`
+	ID             uint      `json:"id"`
+	GroupID        uint      `json:"groupId"`
+	PaidBy         uint      `json:"paidBy"`
+	CreatedBy      uint      `json:"createdBy"`
+	Description    string    `json:"description"`
+	Amount         int64     `json:"amount"`
+	SplitType      string    `json:"splitType"`
+	ExpenseDate    Date      `json:"expenseDate" gorm:"type:date"`
+	Category       Category  `json:"category"`
+	Version        int64     `json:"version"     gorm:"default:1"`
+	CreatedAt      time.Time `json:"createdAt"`
+	Shares         []Share   `json:"shares"      gorm:"foreignKey:ExpenseID"`
 }
 
 type Share struct {

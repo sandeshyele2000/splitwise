@@ -280,6 +280,10 @@ scripts/                     Container publishing utilities
 
 Rows are ordered by creation timestamp descending, then type descending and ID descending. Use `(type, id)` as the UI identity. Newer inserts do not shift an existing cursor. Refresh to see new records. This is a list of current transactions: edits update the row, deleted expenses/undone settlements disappear, and it is not an immutable audit log. Amounts are integer minor units in each group's currency. Expense `amount` is the full expense total and `yourShare` is the viewer's share (zero for a payer outside the split); settlement `amount` is the payment amount, with `payer` and `payee` identifying direction. Never sum different currencies.
 
+Transaction `payer` objects also include the saved `avatar` when available.
+Older profiles omit it; clients can render their default avatar. Access remains
+limited to the viewer's own transactions in groups they currently belong to.
+
 ## Personal dashboard and group achievements
 
 - `GET /api/me/analytics` retains personal financial analytics.
@@ -294,7 +298,15 @@ Rows are ordered by creation timestamp descending, then type descending and ID d
 
 Transaction type and normalized date window are bound into the opaque cursor. Changing either requires a fresh first page. Omitting both boundaries retains the existing unbounded transaction-history contract used by Home's recent activity. Authorization and current group-membership checks apply on every page.
 
-The Android Activity screen displays one selected day. Its filter-sheet range is inclusive at both calendar ends and limits selection; choosing another day within the range fetches that day's records only. Home no longer fetches personal spending analytics. The existing personal/group analytics API contracts remain available.
+The Android Activity screen displays one selected day. Its filter-sheet range is
+inclusive at both calendar ends and limits selection; choosing another day within
+the range fetches that day's records only. Home uses `/api/me/analytics` for the
+last 30 days of the logged-in user's allocated expense shares across current
+groups. Home keeps a compact weekly bar summary above recent activity and links to Analytics,
+which applies preset/custom date ranges (up to 366 days, inclusive in the UI) and
+shows category pies and weekly trends. Both screens keep currencies separate; the
+response's all-time share total appears alongside the period total. Settlements
+do not count as additional spending.
 
 ### Profile avatars
 
@@ -370,3 +382,33 @@ The paginated list uses a consistent database snapshot and a fixed number of bul
 queries; it does not fetch a balance endpoint per card. Only authorized groups and
 public member identity fields are included. Existing group fields are unchanged,
 and create/rename responses may omit the summary fields. No migration is required.
+
+### First-use guide progress
+
+`GET /api/me/first-use` returns `{ "completed": ["home-v1"] }` for the authenticated
+user. `PUT /api/me/first-use/{guide}` records `home-v1`, `groups-v1` or `ledger-v1`
+and returns 204. Repeating a completion is safe. Progress belongs to the user,
+not their login session; clients cannot select another owner. Migration 015 is
+required. Android restores server progress after local-data clearing/reinstall,
+merges old local completions and retries locally queued progress on a later load.
+An offline dismissal must reach the server before its only local copy is erased.
+
+Transaction items include an optional `actor` identity (the user who recorded the
+expense or settlement), independently of `payer`. Android uses the actor avatar
+when available and falls back to the payer for older responses. This does not
+expand the personal transaction scope into a group-wide audit feed.
+
+`DELETE /api/friends/{id}` removes the authenticated user's mutual friendship.
+It is idempotent and does not remove either user from shared groups, modify
+expenses, or revoke access granted by group membership. Android confirms the
+operation from account friend cards and updates the shared list after success.
+
+Expense category details and trends require migration 016_expense_category_detail.sql.
+categoryDetail is optional (up to 80 characters), applies to other, and is
+trimmed, whitespace-collapsed and lowercased before storage. Categories decode
+case-insensitively. Older PUT callers omitting detail preserve it while the
+category remains Other; sending an empty detail clears it. Changing category
+clears detail. Deploy the migration/API before the updated Android client.
+Personal analytics adds categorySpendingByDay, sparse allocated-share daily
+totals grouped by currency, category and normalized detail in the selected date
+range; no settlement amounts or other users' shares enter these trends.

@@ -39,3 +39,19 @@ func (api *API) addFriend(res http.ResponseWriter, req *http.Request) {
 	}
 	res.WriteHeader(http.StatusNoContent)
 }
+
+// removeFriend only changes the authenticated user's mutual friendship, never group membership.
+func (api *API) removeFriend(res http.ResponseWriter, req *http.Request) {
+	id, err := parseID(req.PathValue("id"))
+	if err != nil || uint(id) == currentUser(req) {
+		writeAPIError(res, problem(http.StatusBadRequest, "Invalid friend ID"))
+		return
+	}
+	low, high := orderedUsers(uint(id), currentUser(req))
+	if err := api.db.WithContext(req.Context()).Where("user_low = ? AND user_high = ?", low, high).
+		Delete(&invitation.Friendship{}).Error; err != nil {
+		writeAPIError(res, err)
+		return
+	}
+	res.WriteHeader(http.StatusNoContent)
+}

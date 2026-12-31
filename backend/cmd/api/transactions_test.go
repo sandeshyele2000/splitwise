@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"split-wise/internal/avatar"
 	"split-wise/internal/expense"
 	"split-wise/internal/group"
 )
@@ -52,9 +53,28 @@ func TestTransactionQueryValidation(t *testing.T) {
 
 func TestTransactionsPersonalScopeAndRecordChanges(t *testing.T) {
 	f := newReportFixture(t)
+	config := avatar.Config{Version: 4, Skin: "tan", Hair: "curls", HairColor: "ink",
+		Expression: "soft_smile", Body: "regular", EyeColor: "brown", Outfit: "hoodie",
+		OutfitColor: "blue", Accessory: "none", Background: "mint"}
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	update := f.api.db.Exec("UPDATE users SET avatar = ?::jsonb WHERE id = ?", string(encoded), f.memberID)
+	if err := update.Error; err != nil {
+		t.Fatal(err)
+	}
 	first := f.create(t, 501, "2024-01-01", "food")
 	third, thirdToken := fixtureUser(t, f.api, "Third")
 	addMember(t, f.api, f.ownerToken, f.groupID, third.ID, 201)
+	if err := f.api.db.Exec(
+		"UPDATE users SET avatar = ?::jsonb WHERE id = ?", string(encoded), third.ID,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.api.db.Exec("UPDATE expenses SET created_by = ? WHERE id = ?", third.ID, first.ID).Error; err != nil {
+		t.Fatal(err)
+	}
 	// This member can see the group but did not pay or share this expense.
 	thirdPage := decode[transactionPage](t, request(t, f.api, thirdToken, "GET", "/api/transactions", "", 200))
 	if len(thirdPage.Items) != 0 || thirdPage.Items == nil || thirdPage.NextCursor != nil {
@@ -66,6 +86,10 @@ func TestTransactionsPersonalScopeAndRecordChanges(t *testing.T) {
 		t.Fatalf("missing personal expense: owner=%+v member=%+v", owner, member)
 	}
 	item := member.Items[0]
+	if item.Actor == nil || item.Actor.ID != third.ID || item.Actor.Name != "Third" ||
+		item.Actor.Avatar == nil || *item.Actor.Avatar != config {
+		t.Fatalf("recorder must differ from payer: %+v", item)
+	}
 	if item.Type != "expense" || item.ID != first.ID || item.GroupID != f.groupID || item.GroupName != "Trip" ||
 		item.Currency != "INR" || item.Amount != 501 || item.YourShare == nil || *item.YourShare != 250 ||
 		item.Payer.ID != f.ownerID || item.Payer.Name != "Owner" || item.Payee != nil || item.Description != "Meal" {
@@ -95,6 +119,9 @@ func TestTransactionsPersonalScopeAndRecordChanges(t *testing.T) {
 		settlements.Items[0].Payer.ID != f.memberID || settlements.Items[0].Payee == nil ||
 		settlements.Items[0].Payee.ID != f.ownerID {
 		t.Fatalf("incorrect settlement contract: %+v", settlements)
+	}
+	if settlements.Items[0].Payer.Avatar == nil || *settlements.Items[0].Payer.Avatar != config {
+		t.Fatal("settlement omitted the paying member's saved avatar")
 	}
 	outside := decode[transactionPage](
 		t,

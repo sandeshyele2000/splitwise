@@ -33,3 +33,40 @@ func TestAddFriendRequiresSharedGroupAndIsMutualAndIdempotent(t *testing.T) {
 		t.Fatal("profile did not reflect friendship")
 	}
 }
+
+func TestRemoveFriendIsScopedMutualIdempotentAndPreservesGroups(t *testing.T) {
+	api := testAPI(t)
+	owner, token := fixtureUser(t, api, "RemoveOwner")
+	member, memberToken := fixtureUser(t, api, "RemoveMember")
+	_, outsider := fixtureUser(t, api, "RemoveOutsider")
+	g := fixtureGroup(t, api, token)
+	addMember(t, api, token, g.ID, member.ID, 201)
+	path := fmt.Sprintf("/api/friends/%d", member.ID)
+	request(t, api, token, "POST", path, "", 204)
+	request(t, api, "", "DELETE", path, "", 401)
+	request(t, api, memberToken, "DELETE", path, "", 400)
+	request(t, api, token, "DELETE", "/api/friends/invalid", "", 400)
+	request(t, api, outsider, "DELETE", path, "", 204)
+	before := decode[[]publicProfile](t, request(t, api, token, "GET", "/api/friends", "", 200))
+	if len(before) != 1 {
+		t.Fatal("outsider changed another friendship")
+	}
+	request(t, api, token, "DELETE", path, "", 204)
+	request(t, api, token, "DELETE", path, "", 204)
+	for _, session := range []string{token, memberToken} {
+		friends := decode[[]publicProfile](t, request(t, api, session, "GET", "/api/friends", "", 200))
+		if len(friends) != 0 {
+			t.Fatal("mutual friendship remains")
+		}
+	}
+	members := decode[[]map[string]any](t, request(t, api, token, "GET",
+		fmt.Sprintf("/api/groups/%d/members", g.ID), "", 200))
+	if len(members) != 2 {
+		t.Fatal("friend removal changed group membership")
+	}
+	profile := decode[publicProfile](t, request(t, api, memberToken, "GET",
+		fmt.Sprintf("/api/profiles/%d", owner.ID), "", 200))
+	if profile.IsFriend {
+		t.Fatal("profile still shows removed friendship")
+	}
+}

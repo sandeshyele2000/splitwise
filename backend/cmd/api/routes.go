@@ -20,6 +20,8 @@ func (api *API) routes() http.Handler {
 	api.registerAnalyticsRoutes(mux)
 	api.registerBudgetRoutes(mux)
 	api.registerSettlementRoutes(mux)
+	mux.HandleFunc("GET /api/me/first-use", api.authenticated(api.firstUseHandler))
+	mux.HandleFunc("PUT /api/me/first-use/{guide}", api.authenticated(api.completeFirstUseHandler))
 	mux.HandleFunc("GET /api/me/analytics", api.authenticated(api.personalAnalyticsHandler))
 	mux.HandleFunc("GET /api/transactions", api.authenticated(api.listTransactionsHandler))
 
@@ -104,6 +106,7 @@ func (api *API) registerInvitationRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/invites/accept", api.authenticated(api.inviteWork(api.acceptInvite)))
 	mux.HandleFunc("GET /api/friends", api.authenticated(api.listFriends))
 	mux.HandleFunc("POST /api/friends/{id}", api.authenticated(api.addFriend))
+	mux.HandleFunc("DELETE /api/friends/{id}", api.authenticated(api.removeFriend))
 	mux.HandleFunc("GET /api/profiles/{id}", api.authenticated(api.getPublicProfile))
 	mux.HandleFunc("POST /api/groups/{id}/friends", api.authenticated(api.addFriendsToGroup))
 	mux.HandleFunc("GET /invite-assets/{asset}", serveInviteAsset)

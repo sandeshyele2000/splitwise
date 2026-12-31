@@ -2,12 +2,14 @@ package main
 
 import (
 	"database/sql"
-	"gorm.io/gorm"
 	"math/big"
 	"net/http"
 	"sort"
+
 	"split-wise/internal/group"
 	"split-wise/internal/httputil"
+
+	"gorm.io/gorm"
 )
 
 type personalCategory struct {
@@ -19,15 +21,22 @@ type personalDay struct {
 	Amount       string `json:"amount"`
 	ExpenseCount int64  `json:"expenseCount"`
 }
+type personalCategoryDay struct {
+	Day            string `json:"day"`
+	Category       string `json:"category"`
+	CategoryDetail string `json:"categoryDetail"`
+	Amount         string `json:"amount"`
+}
 type currencyAnalytics struct {
-	Currency           string             `json:"currency"`
-	Groups             int                `json:"groups"`
-	TotalSpent         string             `json:"totalSpent"`
-	PeriodSpent        string             `json:"periodSpent"`
-	Receivable         string             `json:"receivable"`
-	Owed               string             `json:"owed"`
-	SpendingByCategory []personalCategory `json:"spendingByCategory"`
-	SpendingByDay      []personalDay      `json:"spendingByDay"`
+	CategorySpendingByDay []personalCategoryDay `json:"categorySpendingByDay"`
+	Currency              string                `json:"currency"`
+	Groups                int                   `json:"groups"`
+	TotalSpent            string                `json:"totalSpent"`
+	PeriodSpent           string                `json:"periodSpent"`
+	Receivable            string                `json:"receivable"`
+	Owed                  string                `json:"owed"`
+	SpendingByCategory    []personalCategory    `json:"spendingByCategory"`
+	SpendingByDay         []personalDay         `json:"spendingByDay"`
 }
 type personalAnalytics struct {
 	UserID     uint                `json:"userId"`
@@ -72,13 +81,14 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		for _, g := range groups {
 			if summaries[g.Currency] == nil {
 				summaries[g.Currency] = &currencyAnalytics{
-					Currency:           g.Currency,
-					TotalSpent:         "0",
-					PeriodSpent:        "0",
-					Receivable:         "0",
-					Owed:               "0",
-					SpendingByCategory: []personalCategory{},
-					SpendingByDay:      []personalDay{},
+					Currency:              g.Currency,
+					TotalSpent:            "0",
+					PeriodSpent:           "0",
+					Receivable:            "0",
+					Owed:                  "0",
+					SpendingByCategory:    []personalCategory{},
+					SpendingByDay:         []personalDay{},
+					CategorySpendingByDay: []personalCategoryDay{},
 				}
 			}
 			summaries[g.Currency].Groups++
@@ -164,6 +174,18 @@ func (api *API) personalAnalyticsHandler(res http.ResponseWriter, req *http.Requ
 		for _, row := range days {
 			summary := summaries[row.Currency]
 			summary.SpendingByDay = append(summary.SpendingByDay, personalDay{row.Day, row.Amount, row.ExpenseCount})
+		}
+		var categoryDays []struct{ Currency, Day, Category, CategoryDetail, Amount string }
+		if err := period().Select("g.currency,to_char(e.expense_date,'YYYY-MM-DD') AS day," +
+			"e.category,e.category_detail,SUM(s.amount)::text AS amount").
+			Group("g.currency,e.expense_date,e.category,e.category_detail").
+			Order("g.currency,e.expense_date,e.category,e.category_detail").Scan(&categoryDays).Error; err != nil {
+			return err
+		}
+		for _, row := range categoryDays {
+			summary := summaries[row.Currency]
+			summary.CategorySpendingByDay = append(summary.CategorySpendingByDay,
+				personalCategoryDay{row.Day, row.Category, row.CategoryDetail, row.Amount})
 		}
 		for _, summary := range summaries {
 			result.Currencies = append(result.Currencies, *summary)

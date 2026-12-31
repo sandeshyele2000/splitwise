@@ -17,15 +17,16 @@ import (
 )
 
 type expenseRequest struct {
-	Notes        *string               `json:"notes,omitempty"`
-	Photos       []string              `json:"photos,omitempty"`
-	PaidBy       uint                  `json:"paidBy"`
-	Description  string                `json:"description"`
-	Amount       int64                 `json:"amount"`
-	SplitType    string                `json:"splitType"`
-	ExpenseDate  expense.Date          `json:"expenseDate"`
-	Category     expense.Category      `json:"category"`
-	Participants []expense.Participant `json:"participants"`
+	CategoryDetail *string               `json:"categoryDetail,omitempty"`
+	Notes          *string               `json:"notes,omitempty"`
+	Photos         []string              `json:"photos,omitempty"`
+	PaidBy         uint                  `json:"paidBy"`
+	Description    string                `json:"description"`
+	Amount         int64                 `json:"amount"`
+	SplitType      string                `json:"splitType"`
+	ExpenseDate    expense.Date          `json:"expenseDate"`
+	Category       expense.Category      `json:"category"`
+	Participants   []expense.Participant `json:"participants"`
 }
 
 func decodeExpense(res http.ResponseWriter, req *http.Request) (expenseRequest, []expense.Share, bool) {
@@ -33,6 +34,14 @@ func decodeExpense(res http.ResponseWriter, req *http.Request) (expenseRequest, 
 	if err != nil {
 		writeDecodeError(res, err)
 		return input, nil, false
+	}
+	if input.CategoryDetail != nil {
+		detail := expense.NormalizeCategoryDetail(*input.CategoryDetail)
+		if utf8.RuneCountInString(detail) > 80 {
+			httputil.WriteError(res, http.StatusBadRequest, "Use up to 80 characters for category detail")
+			return input, nil, false
+		}
+		input.CategoryDetail = &detail
 	}
 	input.Description = strings.TrimSpace(input.Description)
 	if (input.Notes != nil && utf8.RuneCountInString(*input.Notes) > 5000) || len(input.Photos) > 3 {
@@ -100,6 +109,9 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 	if hashInput.Notes != nil && *hashInput.Notes == "" {
 		hashInput.Notes = nil
 	}
+	if hashInput.CategoryDetail != nil && *hashInput.CategoryDetail == "" {
+		hashInput.CategoryDetail = nil
+	}
 	body, err := json.Marshal(hashInput)
 	if err != nil {
 		writeAPIError(res, err)
@@ -147,6 +159,9 @@ func (api *API) createExpenseHandler(res http.ResponseWriter, req *http.Request)
 			Description: input.Description,
 			Amount:      input.Amount,
 			SplitType:   input.SplitType,
+		}
+		if record.Category == expense.CategoryOther && input.CategoryDetail != nil {
+			record.CategoryDetail = *input.CategoryDetail
 		}
 		if err := tx.Omit("Shares").Create(&record).Error; err != nil {
 			return nil, err
@@ -285,6 +300,11 @@ func (api *API) updateExpenseHandler(res http.ResponseWriter, req *http.Request)
 		}
 		if input.Category != "" {
 			record.Category = input.Category
+		}
+		if record.Category != expense.CategoryOther {
+			record.CategoryDetail = ""
+		} else if input.CategoryDetail != nil {
+			record.CategoryDetail = *input.CategoryDetail
 		}
 		record.Version++
 		if err := tx.Omit("Shares").Save(record).Error; err != nil {
