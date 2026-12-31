@@ -219,7 +219,7 @@ private fun TransactionRow(transaction: TransactionDTO, viewerId: Long?, zoneId:
                 verticalArrangement = Arrangement.spacedBy(SESpacing.small),
             ) {
                 SEAvatar(
-                    (transaction.actor ?: transaction.payer).avatar?.toConfig() ?: SEAvatarConfig(),
+                    transaction.payer.avatar?.toConfig() ?: SEAvatarConfig(),
                     contentDescription =
                         stringResource(
                             if (transaction.actor == null) R.string.history_paid_by
