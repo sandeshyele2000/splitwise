@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,7 @@ fun SEAccordion(
     SECard(
         modifier = modifier,
         shape = SETheme.shapes.medium,
-        containerColor = SETheme.colors.surfaceContainerHighest,
+        containerColor = Color.Transparent,
         contentPadding =
             PaddingValues(if (expanded) SETheme.spacing.medium else SETheme.spacing.none),
         header = {
@@ -58,7 +59,7 @@ fun SEAccordion(
                 enabled = enabled,
                 outlined = false,
                 shape = SETheme.shapes.medium,
-                containerColor = SETheme.colors.surfaceContainerHighest,
+                containerColor = Color.Transparent,
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
