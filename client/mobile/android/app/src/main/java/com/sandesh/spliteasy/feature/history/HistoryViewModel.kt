@@ -37,6 +37,7 @@ data class HistoryUiState(
     val hasError: Boolean = false,
     val loadMoreFailed: Boolean = false,
     val nextCursor: String? = null,
+    val isRefreshing: Boolean = false,
 )
 
 @HiltViewModel
@@ -106,11 +107,11 @@ constructor(
     fun refreshIfLedgerChanged(revision: Int) {
         val previous = seenLedgerRevision
         seenLedgerRevision = revision
-        if (previous != null && previous != revision) refresh()
+        if (previous != null && previous != revision) loadPage(append = false)
     }
 
     init {
-        refresh()
+        loadPage(append = false)
     }
 
     private fun savedDate(key: String): LocalDate? =
@@ -132,7 +133,7 @@ constructor(
                 rangeStart = current.rangeStart,
                 rangeEnd = current.rangeEnd,
             )
-        refresh()
+        loadPage(append = false)
     }
 
     fun onFilterChange(filter: HistoryFilter) =
@@ -155,14 +156,14 @@ constructor(
         savedStateHandle[RANGE_END] = end?.toString()
         _uiState.value =
             HistoryUiState(filter = filter, selectedDate = date, rangeStart = start, rangeEnd = end)
-        refresh()
+        loadPage(append = false)
     }
 
-    fun refresh() = loadPage(append = false)
+    fun refresh() = loadPage(append = false, refreshing = true)
 
     fun loadMore() = loadPage(append = true)
 
-    private fun loadPage(append: Boolean) {
+    private fun loadPage(append: Boolean, refreshing: Boolean = false) {
         if (!append) _uiState.update { it.copy(zoneId = ZoneId.systemDefault().id) }
         val current = _uiState.value
         if (
@@ -178,6 +179,7 @@ constructor(
         _uiState.update {
             it.copy(
                 isLoading = !append,
+                isRefreshing = refreshing,
                 isLoadingMore = append,
                 hasError = false,
                 loadMoreFailed = false,
@@ -205,6 +207,7 @@ constructor(
                             },
                         nextCursor = page.nextCursor,
                         isLoading = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                     )
                 }
@@ -215,6 +218,7 @@ constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         hasError = !append,
                         loadMoreFailed = append,

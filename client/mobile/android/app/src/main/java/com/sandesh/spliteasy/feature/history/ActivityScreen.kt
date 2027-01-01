@@ -60,7 +60,7 @@ fun ActivityScreen(
     }
     SEScreen(
         modifier = modifier,
-        isRefreshing = state.isLoading,
+        isRefreshing = state.isRefreshing,
         onRefresh = onRefresh,
         refreshEnabled = !state.isLoadingMore,
         title = stringResource(R.string.history_title),
@@ -120,6 +120,13 @@ fun ActivityScreen(
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                     )
+                }
+            }
+            if (state.isLoading && !state.isRefreshing && state.transactions.isEmpty()) {
+                item(key = "loading") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SEProgressIndicator()
+                    }
                 }
             }
             if (!state.isLoading && !state.hasError && state.transactions.isEmpty()) {

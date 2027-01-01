@@ -41,6 +41,7 @@ import com.spliteasy.designsystem.components.SEButtonStyle
 import com.spliteasy.designsystem.components.SECard
 import com.spliteasy.designsystem.components.SEIcon
 import com.spliteasy.designsystem.components.SEIllustration
+import com.spliteasy.designsystem.components.SEProgressIndicator
 import com.spliteasy.designsystem.components.SEScreen
 import com.spliteasy.designsystem.components.SEText
 import com.spliteasy.designsystem.components.SETextField
@@ -66,7 +67,8 @@ fun GroupsScreen(
     val listState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
-    val visibleGroups = state.groups.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    val normalizedQuery = query.trim()
+    val visibleGroups = state.groups.filter { it.name.contains(normalizedQuery, ignoreCase = true) }
     LaunchedEffect(state.createdGroup?.id) {
         if (state.createdGroup != null) {
             query = ""
@@ -75,7 +77,7 @@ fun GroupsScreen(
     }
     SEScreen(
         modifier = modifier,
-        isRefreshing = state.isLoading,
+        isRefreshing = state.isRefreshing,
         onRefresh = onRefresh,
         refreshEnabled = !state.isLoadingMore,
         title = stringResource(R.string.groups_title),
@@ -118,28 +120,9 @@ fun GroupsScreen(
             ) {
                 if (state.groups.isNotEmpty()) {
                     item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
-                        Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                            SETextField(
-                                query,
-                                {
-                                    query = it
-                                    scope.launch { listState.scrollToItem(0) }
-                                },
-                                labelText = stringResource(R.string.groups_filter_label),
-                                singleLine = true,
-                                leadingIcon = {
-                                    SEIcon(
-                                        painterResource(R.drawable.ic_search),
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            SEText(
-                                stringResource(R.string.groups_loaded_count, state.groups.size),
-                                style = SETheme.typography.labelMedium,
-                                color = SETheme.colors.onSurfaceVariant,
-                            )
+                        GroupsFilter(query, state.groups.size) {
+                            query = it
+                            scope.launch { listState.scrollToItem(0) }
                         }
                     }
                 }
@@ -150,24 +133,19 @@ fun GroupsScreen(
                 }
                 if (state.hasError || state.loadMoreFailed) {
                     item(key = "load-status", span = { GridItemSpan(maxLineSpan) }) {
+                        GroupsLoadStatus(
+                            showIllustration =
+                                state.hasError && state.groups.isEmpty() && !state.isLoading,
+                        )
+                    }
+                }
+                if (state.isLoading && !state.isRefreshing && state.groups.isEmpty()) {
+                    item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
                         Column(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(SESpacing.small),
                         ) {
-                            if (state.hasError && state.groups.isEmpty() && !state.isLoading) {
-                                SEIllustration(
-                                    painterResource(R.drawable.mascot_retry),
-                                    null,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            SEText(
-                                stringResource(R.string.groups_pull_to_refresh),
-                                color = SETheme.colors.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                            )
+                            SEProgressIndicator()
                         }
                     }
                 }
@@ -176,18 +154,7 @@ fun GroupsScreen(
                 }
                 if (query.isNotBlank() && visibleGroups.isEmpty() && state.groups.isNotEmpty()) {
                     item(key = "no-matches", span = { GridItemSpan(maxLineSpan) }) {
-                        SEIllustration(
-                            painterResource(R.drawable.mascot_empty_groups),
-                            null,
-                            Modifier.fillMaxWidth(),
-                            size = SETheme.dimensions.illustrationCompact,
-                        )
-
-                        SEText(
-                            stringResource(R.string.groups_filter_empty),
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                        )
+                        GroupsNoMatches()
                     }
                 }
                 items(visibleGroups, key = { it.id }) { group ->
@@ -212,14 +179,74 @@ fun GroupsScreen(
                             stringResource(R.string.invite_paste_title),
                             open,
                             Modifier.fillMaxWidth(),
-                            style = SEButtonStyle.Text,
+                            style = SEButtonStyle.Primary,
                             elevated = false,
+                            shine = true,
                         )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun GroupsFilter(query: String, count: Int, onQueryChange: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+        SETextField(
+            query,
+            onQueryChange,
+            labelText = stringResource(R.string.groups_filter_label),
+            singleLine = true,
+            leadingIcon = {
+                SEIcon(painterResource(R.drawable.ic_search), contentDescription = null)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SEText(
+            stringResource(R.string.groups_loaded_count, count),
+            style = SETheme.typography.labelMedium,
+            color = SETheme.colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun GroupsLoadStatus(showIllustration: Boolean) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+    ) {
+        if (showIllustration) {
+            SEIllustration(
+                painterResource(R.drawable.mascot_retry),
+                null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        SEText(
+            stringResource(R.string.groups_pull_to_refresh),
+            color = SETheme.colors.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun GroupsNoMatches() {
+    SEIllustration(
+        painterResource(R.drawable.mascot_empty_groups),
+        null,
+        Modifier.fillMaxWidth(),
+        size = SETheme.dimensions.illustrationCompact,
+    )
+    SEText(
+        stringResource(R.string.groups_filter_empty),
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

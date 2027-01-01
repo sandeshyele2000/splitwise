@@ -5,3 +5,4 @@
 /backend/bin/
 .DS_Store
 coverage.out
+.signing/

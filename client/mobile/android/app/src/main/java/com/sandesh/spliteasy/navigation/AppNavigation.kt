@@ -321,7 +321,7 @@ fun AppNavigation(
                                     GroupsScreen(
                                         state = groupsState,
                                         onJoinInvite = { pasteOpen = true },
-                                        onRefresh = groupsViewModel::loadGroups,
+                                        onRefresh = groupsViewModel::refresh,
                                         onLoadMore = groupsViewModel::loadMore,
                                         onDismissConfirmation =
                                             groupsViewModel::dismissConfirmation,

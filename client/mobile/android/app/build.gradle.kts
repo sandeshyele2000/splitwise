@@ -8,6 +8,20 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val releaseSigningValues =
+    listOf(
+            "SPLITEASY_KEYSTORE_FILE",
+            "SPLITEASY_KEYSTORE_PASSWORD",
+            "SPLITEASY_KEY_ALIAS",
+            "SPLITEASY_KEY_PASSWORD",
+        )
+        .map { providers.environmentVariable(it).orNull }
+val hasReleaseSigning = releaseSigningValues.any { it != null }
+
+require(!hasReleaseSigning || releaseSigningValues.all { !it.isNullOrBlank() }) {
+    "All four SPLITEASY release signing environment variables must be set."
+}
+
 android {
     namespace = "com.sandesh.spliteasy"
     compileSdk {
@@ -35,8 +49,19 @@ android {
         )
     }
 
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("externalRelease") {
+                storeFile = file(requireNotNull(releaseSigningValues[0]))
+                storePassword = releaseSigningValues[1]
+                keyAlias = releaseSigningValues[2]
+                keyPassword = releaseSigningValues[3]
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("externalRelease")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

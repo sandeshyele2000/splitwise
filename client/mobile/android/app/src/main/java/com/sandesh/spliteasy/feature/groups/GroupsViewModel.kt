@@ -24,6 +24,7 @@ data class GroupsUiState(
     val loadMoreFailed: Boolean = false,
     val canLoadMore: Boolean = false,
     val createdGroup: GroupDTO? = null,
+    val isRefreshing: Boolean = false,
 )
 
 @HiltViewModel
@@ -98,12 +99,17 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
         _uiState.update { it.copy(createdGroup = null) }
     }
 
-    fun loadGroups() {
+    fun refresh() = loadGroups(refreshing = true)
+
+    fun loadGroups() = loadGroups(refreshing = false)
+
+    private fun loadGroups(refreshing: Boolean) {
         request?.cancel()
         dataGeneration++
         _uiState.update {
             it.copy(
                 isLoading = true,
+                isRefreshing = refreshing,
                 isLoadingMore = false,
                 hasError = false,
                 loadMoreFailed = false,
@@ -126,6 +132,7 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
                     it.copy(
                         groups = visibleGroups(),
                         isLoading = false,
+                        isRefreshing = false,
                         canLoadMore = page.size == PAGE_SIZE,
                     )
                 }
@@ -133,7 +140,9 @@ class GroupsViewModel @Inject constructor(private val groupsRepository: GroupsRe
                 throw error
             } catch (_: Exception) {
                 currentCoroutineContext().ensureActive()
-                _uiState.update { it.copy(isLoading = false, hasError = true) }
+                _uiState.update {
+                    it.copy(isLoading = false, isRefreshing = false, hasError = true)
+                }
             }
         }
     }

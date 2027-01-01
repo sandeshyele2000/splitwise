@@ -89,6 +89,8 @@ class NavigationLoadingTest {
     @Volatile private var analyticsGate: CountDownLatch? = null
     @Volatile private var personalAmount = "300"
     @Volatile private var transactionRows = emptyList<TransactionDTO>()
+    @Volatile private var transactionsGate: CountDownLatch? = null
+    @Volatile private var failTransactions = false
     @Volatile private var groupsRead: CountDownLatch? = null
     private lateinit var transactions: TransactionsRepository
     @Volatile private var friendsGate: CountDownLatch? = null
@@ -124,6 +126,8 @@ class NavigationLoadingTest {
                                     LoginResponse("fixture-token", "2099-01-01T00:00:00Z", user)
                                 )
                             path == "/api/transactions" -> {
+                                check(transactionsGate?.await(10, TimeUnit.SECONDS) != false)
+                                if (failTransactions) code = 503
                                 val offset = request.url.queryParameter("cursor")?.toInt() ?: 0
                                 val rows =
                                     transactionRows
@@ -289,6 +293,7 @@ class NavigationLoadingTest {
     fun cleanup() {
         friendsGate?.countDown()
         groupsGate?.countDown()
+        transactionsGate?.countDown()
         ledgerGate?.countDown()
         main { store.clear() }
         if (::directory.isInitialized) directory.deleteRecursively()
@@ -492,6 +497,49 @@ class NavigationLoadingTest {
         }
         withTimeout(5000) { vm.uiState.first { !it.isLoading } }
         assertEquals(2, calls("/api/groups"))
+    }
+
+    @Test
+    fun groupsRefreshIndicatorTracksOnlyUserRefreshAndClearsOnFailure() = runBlocking {
+        val initialGate = CountDownLatch(1)
+        groupsGate = initialGate
+        val vm = model { GroupsViewModel(groups) }
+        assertTrue(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.isRefreshing)
+        initialGate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+
+        val refreshGate = CountDownLatch(1)
+        groupsGate = refreshGate
+        failGroups = true
+        main { vm.refresh() }
+        assertTrue(vm.uiState.value.isRefreshing)
+        refreshGate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        assertFalse(vm.uiState.value.isRefreshing)
+        assertTrue(vm.uiState.value.hasError)
+        assertEquals(listOf(group.id), vm.uiState.value.groups.map { it.id })
+    }
+
+    @Test
+    fun activityRefreshIndicatorTracksUserRefreshAndClearsOnFailure() = runBlocking {
+        val initialGate = CountDownLatch(1)
+        transactionsGate = initialGate
+        val vm = model { HistoryViewModel(transactions, SavedStateHandle()) }
+        assertTrue(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.isRefreshing)
+        initialGate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+
+        val refreshGate = CountDownLatch(1)
+        transactionsGate = refreshGate
+        failTransactions = true
+        main { vm.refresh() }
+        assertTrue(vm.uiState.value.isRefreshing)
+        refreshGate.countDown()
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+        assertFalse(vm.uiState.value.isRefreshing)
+        assertTrue(vm.uiState.value.hasError)
     }
 
     @Test

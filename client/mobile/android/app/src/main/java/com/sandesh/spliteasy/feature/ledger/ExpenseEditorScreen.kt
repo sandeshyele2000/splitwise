@@ -643,39 +643,19 @@ private fun ExpenseForm(
                 }
             }
         }
-        Column(
-            Modifier.fillMaxWidth()
-                .background(SETheme.colors.surfaceContainerLowest)
-                .onSizeChanged { onFooterHeightChanged(it.height) }
-                .padding(SESpacing.large),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.small),
-        ) {
-            total?.let {
-                SEText(
-                    stringResource(R.string.expense_total, formatMoney(it, group.currency, locale)),
-                    style = SETheme.typography.titleMedium,
-                )
-            }
-            if (submitted && !valid) {
-                SEText(
-                    stringResource(R.string.expense_check_fields),
-                    color = SETheme.colors.error,
-                    style = SETheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            SEButton(
-                stringResource(R.string.expense_review),
-                onClick = {
-                    focus.clearFocus()
-                    submitted = true
-                    confirm = valid
-                },
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        ExpenseReviewFooter(
+            total = total,
+            currency = group.currency,
+            locale = locale,
+            showError = submitted && !valid,
+            enabled = enabled,
+            onHeightChanged = onFooterHeightChanged,
+            onReview = {
+                focus.clearFocus()
+                submitted = true
+                confirm = valid
+            },
+        )
     }
     if (showDatePicker) {
         SEDatePickerDialog(
@@ -742,6 +722,47 @@ private fun ExpenseForm(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ExpenseReviewFooter(
+    total: Long?,
+    currency: String,
+    locale: Locale,
+    showError: Boolean,
+    enabled: Boolean,
+    onHeightChanged: (Int) -> Unit,
+    onReview: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(SETheme.colors.surfaceContainerLowest)
+            .onSizeChanged { onHeightChanged(it.height) }
+            .padding(SESpacing.large),
+        verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+    ) {
+        total?.let {
+            SEText(
+                stringResource(R.string.expense_total, formatMoney(it, currency, locale)),
+                style = SETheme.typography.titleMedium,
+            )
+        }
+        if (showError) {
+            SEText(
+                stringResource(R.string.expense_check_fields),
+                color = SETheme.colors.error,
+                style = SETheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
+        SEButton(
+            stringResource(R.string.expense_review),
+            onClick = onReview,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

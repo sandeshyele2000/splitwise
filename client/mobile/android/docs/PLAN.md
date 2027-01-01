@@ -1,5 +1,35 @@
 # SplitEasy implementation plan
 
+## Activity loading and release checks, 2027-01-01
+
+- Separate Activity user refresh from initial, date/filter and invalidation loads;
+  show initial progress without the pull-to-refresh indicator. Extract the expense
+  review footer while preserving its state and callbacks.
+- Add Android CI for debug builds, unit tests, lint and an unsigned release bundle
+  using a fixture URL. Support optional external release signing and document setup.
+- Verification: debug builds, unit tests, all three lint tasks and release bundle
+  passed; 12 Activity/refresh and 3 expense-editor emulator tests passed. A release
+  APK signed with a disposable key passed signature verification; incomplete
+  signing configuration failed as intended. GitHub CI and a production-key device
+  smoke test remain unverified.
+
+## Groups loading and screen cleanup, 2027-01-01
+
+- Separate user refresh from initial/background loading, show initial progress,
+  and keep cached groups visible on refresh failure. Extract filter and status UI
+  and normalize the search query once per composition.
+- Added a refresh-state regression covering initial load and failed user refresh.
+  App compilation, lint, unit tests and the focused emulator test passed; source
+  line lengths and scoped diff review passed.
+
+## Groups invite button shine, 2026-12-31
+
+- Join from invite uses a flat blue filled button with the shared shine-on-press
+  effect. The filled style enables shine, which text buttons intentionally omit.
+- Verification passed: app debug Kotlin compilation/lint, source line lengths
+  and final diff review. Emulator tests were not rerun; existing shared-button
+  interaction coverage exercises the shine effect.
+
 ## Commit verification, 2026-12-31
 
 - Automatic approvals became available again. Full backend tests passed with
