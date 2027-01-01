@@ -97,3 +97,12 @@ assume a Play Store listing or automatic deferred deep linking exists.
 Android references: [App Link intent filters](https://developer.android.com/training/app-links/add-applinks),
 [website association](https://developer.android.com/training/app-links/configure-assetlinks),
 [verification](https://developer.android.com/training/app-links/verify-applinks).
+
+### Shared groups in member profiles
+
+`GET /api/profiles/{id}` also returns `sharedGroups` (id, name, currency) for the
+intersection of the viewer's and profile user's current group memberships.
+Private groups of either user are excluded. Results are ordered by group ID and
+capped at 100; `sharedGroupsMore` indicates truncation. Friendship/profile access
+rules remain unchanged. Friends-list responses omit these optional fields.
+No database migration is required; older mobile clients ignore the extra fields.

@@ -9,11 +9,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SEFTUJ
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitFTUJ
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 enum class FirstUseGuide(val id: String) {
     Home("home-v1"),
@@ -50,24 +50,24 @@ internal fun FirstUseTip(
                     Instruction(R.string.guide_members_title, R.string.guide_members_body),
                 )
         }
-    SEFTUJ(
+    PopKitFTUJ(
         visible = visible,
         instructions = pages,
         onDismissRequest = onDismiss,
         onFinish = onDismiss,
         modifier = modifier,
         instructionContent = { page ->
-            Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small)) {
-                SEText(
+            Column(verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small)) {
+                PopKitText(
                     stringResource(page.title),
                     modifier = Modifier.semantics { heading() },
-                    style = SETheme.typography.titleMedium,
+                    style = PopKitTheme.typography.titleMedium,
                 )
-                SEText(stringResource(page.body))
-                SEButton(
+                PopKitText(stringResource(page.body))
+                PopKitButton(
                     stringResource(R.string.guide_skip),
                     onDismiss,
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
             }
         },

@@ -5219,6 +5219,33 @@
           },
           "avatar": {
             "$ref": "#/components/schemas/Avatar"
+          },
+          "sharedGroups": {
+            "type": "array",
+            "description": "Profile detail only: up to 100 groups both the viewer and profile user currently belong to. Absent in friends lists.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "currency"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sharedGroupsMore": {
+            "type": "boolean",
+            "description": "True when sharedGroups is truncated to 100."
           }
         }
       },

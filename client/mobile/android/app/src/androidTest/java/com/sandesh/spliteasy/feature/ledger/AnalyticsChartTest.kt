@@ -15,7 +15,7 @@ import com.sandesh.spliteasy.data.remote.dto.CategorySpendingDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.LedgerAnalyticsDTO
 import com.sandesh.spliteasy.data.remote.dto.PersonalSpendingDTO
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -99,7 +99,7 @@ class AnalyticsChartTest {
 
     private fun chart(analytics: LedgerAnalyticsDTO) {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     GroupAnalytics(
                         GroupDTO(2, 1, "Trip", "USD", "2026-01-01T00:00:00Z"),

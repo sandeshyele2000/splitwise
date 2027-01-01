@@ -20,13 +20,13 @@ import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.components.avatar.SEAvatar
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
-import com.spliteasy.designsystem.components.avatar.SEAvatarStage
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatar
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarFraming
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarStage
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.format.DateTimeParseException
 
@@ -48,19 +48,22 @@ fun AccountScreen(
     onRetryFriends: () -> Unit = {},
     onOpenFriend: (Long) -> Unit = {},
     onAddFriend: () -> Unit = {},
+    onViewFriends: (() -> Unit)? = null,
     avatar: @Composable (Modifier) -> Unit = {
-        SEAvatar(
-            user.avatar?.toConfig() ?: SEAvatarConfig(),
+        PopKitAvatar(
+            user.avatar?.toConfig() ?: PopKitAvatarConfig(),
             it,
             null,
             RectangleShape,
             showBackground = false,
-            framing = SEAvatarFraming.Full,
+            framing = PopKitAvatarFraming.Full,
         )
     },
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    SEScreen(
+    val canEditAvatar =
+        !isSigningOut && !isRefreshing && !isLoadingProfile && user.avatar?.supported != false
+    PopKitScreen(
         title = stringResource(R.string.account_title),
         topBar = {},
         modifier = modifier,
@@ -70,54 +73,63 @@ fun AccountScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val heroHeight =
-                minOf(maxWidth, maxHeight * SETheme.appearance.avatarProfileHeightFraction)
+                minOf(
+                    PopKitTheme.dimensions.profileHeader,
+                    maxHeight * PopKitTheme.appearance.avatarProfileHeightFraction,
+                )
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                SEAvatarStage(
-                    user.avatar?.toConfig() ?: SEAvatarConfig(),
+                PopKitAvatarStage(
+                    user.avatar?.toConfig() ?: PopKitAvatarConfig(),
                     modifier = Modifier.fillMaxWidth().height(heroHeight),
                     onClick = onEditAvatar,
-                    enabled =
-                        !isSigningOut &&
-                            !isRefreshing &&
-                            !isLoadingProfile &&
-                            user.avatar?.supported != false,
+                    enabled = canEditAvatar,
                     avatar = avatar,
-                    framing = SEAvatarFraming.Full,
+                    framing = PopKitAvatarFraming.Full,
                     overlay = {
                         Row(
                             Modifier.align(Alignment.TopCenter)
                                 .fillMaxWidth()
-                                .padding(SESpacing.small),
+                                .padding(PopKitSpacing.small),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            onEditAvatar?.let { edit ->
+                                PopKitButton(
+                                    stringResource(R.string.profile_edit_avatar),
+                                    edit,
+                                    style = PopKitButtonStyle.Secondary,
+                                    color = PopKitButtonColor.Tertiary,
+                                    elevated = false,
+                                    enabled = canEditAvatar,
+                                )
+                            }
                             Spacer(Modifier.weight(1f))
-                            SEIconButton(
+                            PopKitIconButton(
                                 painterResource(R.drawable.ic_settings),
                                 stringResource(R.string.profile_settings),
                                 { settingsOpen = true },
                                 enabled = !isSigningOut,
                                 elevated = false,
                                 outlined = false,
-                                contentColor = SETheme.avatarColors.ink,
+                                contentColor = PopKitTheme.avatarColors.ink,
                             )
                         }
                     },
                 )
                 Column(
-                    Modifier.fillMaxWidth().padding(SESpacing.screenPadding),
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
+                    Modifier.fillMaxWidth().padding(PopKitSpacing.screenPadding),
+                    verticalArrangement = Arrangement.spacedBy(PopKitSpacing.sectionGap),
                 ) {
                     ProfileIdentity(user)
                     if (user.avatar?.supported == false) {
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.avatar_update_required),
-                            style = SETheme.typography.bodySmall,
+                            style = PopKitTheme.typography.bodySmall,
                         )
                     }
                     if (profileRefreshFailed) {
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.profile_refresh_failed),
-                            color = SETheme.colors.onSurfaceVariant,
+                            color = PopKitTheme.colors.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                         )
@@ -129,20 +141,21 @@ fun AccountScreen(
                         onRetryFriends,
                         onOpenFriend,
                         onAddFriend,
+                        onViewFriends,
                     )
                 }
             }
         }
     }
     if (settingsOpen) {
-        SEBottomSheet(stringResource(R.string.profile_settings), { settingsOpen = false }) {
+        PopKitBottomSheet(stringResource(R.string.profile_settings), { settingsOpen = false }) {
             Column(
-                Modifier.heightIn(max = SETheme.dimensions.profileSheetMaxHeight)
+                Modifier.heightIn(max = PopKitTheme.dimensions.profileSheetMaxHeight)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.large),
+                verticalArrangement = Arrangement.spacedBy(PopKitSpacing.large),
             ) {
-                SEText(user.name, style = SETheme.typography.titleLarge)
-                SEText(user.email, style = SETheme.typography.bodyMedium)
+                PopKitText(user.name, style = PopKitTheme.typography.titleLarge)
+                PopKitText(user.email, style = PopKitTheme.typography.bodyMedium)
                 AccountSignOut(isSigningOut, logoutFailed, onSignOut)
             }
         }
@@ -157,12 +170,12 @@ private fun ProfileIdentity(user: UserDTO) {
         } catch (_: DateTimeParseException) {
             null
         }
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-        SEText(user.name, style = SETheme.typography.titleMedium)
-        SEText(
+    Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.extraSmall)) {
+        PopKitText(user.name, style = PopKitTheme.typography.titleMedium)
+        PopKitText(
             user.email,
-            style = SETheme.typography.bodyMedium,
-            color = SETheme.colors.onSurfaceVariant,
+            style = PopKitTheme.typography.bodyMedium,
+            color = PopKitTheme.colors.onSurfaceVariant,
         )
         if (joinedAt != null) {
             val monthAndYear =
@@ -174,10 +187,10 @@ private fun ProfileIdentity(user: UserDTO) {
                         DateUtils.FORMAT_SHOW_YEAR or
                         DateUtils.FORMAT_UTC,
                 )
-            SEText(
+            PopKitText(
                 stringResource(R.string.profile_member_since, monthAndYear),
-                style = SETheme.typography.bodyMedium,
-                color = SETheme.colors.onSurfaceVariant,
+                style = PopKitTheme.typography.bodyMedium,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
         }
     }
@@ -185,20 +198,20 @@ private fun ProfileIdentity(user: UserDTO) {
 
 @Composable
 private fun AccountSignOut(isSigningOut: Boolean, logoutFailed: Boolean, onSignOut: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small)) {
         if (logoutFailed) {
-            SEText(
+            PopKitText(
                 stringResource(R.string.sign_out_failed),
-                color = SETheme.colors.error,
+                color = PopKitTheme.colors.error,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
         }
-        SEButton(
+        PopKitButton(
             text = stringResource(if (isSigningOut) R.string.signing_out else R.string.sign_out),
             onClick = onSignOut,
             loading = isSigningOut,
-            style = SEButtonStyle.Danger,
+            style = PopKitButtonStyle.Danger,
             elevated = false,
             modifier = Modifier.fillMaxWidth(),
         )

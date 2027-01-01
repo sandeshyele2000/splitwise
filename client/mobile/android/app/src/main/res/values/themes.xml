@@ -2,4 +2,9 @@
 <resources>
 
     <style name="Theme.Spliteasy" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Spliteasy.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mascot</item>
+        <item name="postSplashScreenTheme">@style/Theme.Spliteasy</item>
+    </style>
 </resources>

@@ -9,28 +9,35 @@ plugins {
 val checkDesignSystemUsage =
     tasks.register("checkDesignSystemUsage") {
         group = "verification"
-        description = "Requires app and Storybook UI primitives to come from :designsystem."
-        val sources =
-            files(
-                fileTree("app/src") { include("**/*.kt") },
-                fileTree("storybook/src") { include("**/*.kt") },
-            )
+        description = "Requires app UI primitives to come from PopKit."
+        val sources = files(fileTree("app/src") { include("**/*.kt") })
         val root = layout.projectDirectory.asFile
         val legacyComponents = file("app/src/main/java/com/sandesh/spliteasy/core/designsystem")
         inputs.files(sources)
         doLast {
             val material = Regex("""\bandroidx\.compose\.material(?:3)?\.""")
+            val themeImports =
+                setOf(
+                    "import androidx.compose.material3.ColorScheme",
+                    "import androidx.compose.material3.Typography",
+                    "import androidx.compose.material3.Shapes",
+                    "import androidx.compose.material3.lightColorScheme",
+                    "import androidx.compose.material3.darkColorScheme",
+                )
             val basicText = Regex("""\bandroidx\.compose\.foundation\.text\.BasicText""")
-            val localComponent = Regex("""\bfun\s+SE[A-Z]\w*\s*\(""")
+            val localComponent = Regex("""\bfun\s+PopKit[A-Z]\w*\s*\(""")
             val violations =
                 sources.files.filter { source ->
                     val text = source.readText()
-                    material.containsMatchIn(text) ||
+                    text
+                        .lineSequence()
+                        .filterNot { it in themeImports }
+                        .any(material::containsMatchIn) ||
                         basicText.containsMatchIn(text) ||
                         localComponent.containsMatchIn(text)
                 }
             check(violations.isEmpty()) {
-                "Use :designsystem components; define new SE primitives there:\n" +
+                "Use PopKit components; define new primitives in the PopKit repository:\n" +
                     violations.joinToString("\n") { it.relativeTo(root).path }
             }
             check(!legacyComponents.exists()) { "Remove app-local design-system copies." }

@@ -12,7 +12,7 @@ import com.sandesh.spliteasy.data.remote.dto.*
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
 import com.sandesh.spliteasy.feature.ledger.MemberIdentity
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +26,7 @@ class SocialUxTest {
     fun invitationRequiresExplicitAcceptance() {
         var accepted = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 IncomingInviteSheet(
                     IncomingInviteState(link = "fixture", preview = preview),
                     true,
@@ -48,7 +48,7 @@ class SocialUxTest {
         var signIns = 0
         var accepted = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 IncomingInviteSheet(
                     IncomingInviteState(link = "fixture", preview = preview.copy(kind = "friend")),
                     false,
@@ -70,7 +70,7 @@ class SocialUxTest {
     @Test
     fun expiredInviteCannotBeAccepted() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 IncomingInviteSheet(
                     IncomingInviteState(link = "fixture", error = 410),
                     true,
@@ -96,7 +96,7 @@ class SocialUxTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                SETheme(darkTheme = true) {
+                SplitEasyTheme(darkTheme = true) {
                     ShareInviteSheet(
                         SocialState(
                             sharing = true,
@@ -121,7 +121,7 @@ class SocialUxTest {
     fun memberIdentityOpensReadonlyProfile() {
         var member: Long? = null
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(LocalMemberProfile provides { member = it }) {
                     MemberIdentity(7, listOf(LedgerMember(7, "Morgan")))
                 }
@@ -136,7 +136,7 @@ class SocialUxTest {
         var selected by mutableStateOf(emptySet<Long>())
         var added = false
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 FriendsScreen(
                     SocialState(
                         friends =
@@ -171,7 +171,7 @@ class SocialUxTest {
     @Test
     fun profileHasNoFriendRequestOrEmailAction() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 MemberProfileScreen(
                     ProfileState(PublicProfileDTO(7, "Morgan", "2026-01-01T00:00:00Z", true)),
                     1,

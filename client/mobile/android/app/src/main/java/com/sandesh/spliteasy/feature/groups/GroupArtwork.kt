@@ -7,8 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 /** Shared cover treatment for cards and details; group media can replace this slot later. */
 @Composable
@@ -24,14 +24,14 @@ internal fun GroupArtwork(name: String, modifier: Modifier = Modifier) {
             .uppercase(locale)
     Box(
         modifier
-            .background(SETheme.colors.secondaryContainer, SETheme.shapes.medium)
+            .background(PopKitTheme.colors.secondaryContainer, PopKitTheme.shapes.medium)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        SEText(
+        PopKitText(
             initials,
-            style = SETheme.typography.headlineSmall,
-            color = SETheme.colors.onSecondaryContainer,
+            style = PopKitTheme.typography.headlineSmall,
+            color = PopKitTheme.colors.onSecondaryContainer,
         )
     }
 }

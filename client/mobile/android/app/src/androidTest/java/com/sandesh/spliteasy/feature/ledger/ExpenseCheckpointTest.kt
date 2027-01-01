@@ -29,7 +29,8 @@ import com.sandesh.spliteasy.data.remote.dto.SettlementCheckpointDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.data.repository.LedgerRepository
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.Retrofit
@@ -51,7 +52,7 @@ class ExpenseCheckpointTest {
                 LedgerRepository(retrofit.create(LedgerApi::class.java)),
             )
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 GroupLedgerScreen(
                     id = group.id,
                     viewer = 1,
@@ -126,12 +127,12 @@ class ExpenseCheckpointTest {
 
     @Composable
     private fun Content(state: GroupLedgerState) {
-        SETheme {
+        SplitEasyTheme {
             Column(
                 Modifier.fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(SETheme.spacing.screenPadding),
-                verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+                    .padding(PopKitTheme.spacing.screenPadding),
+                verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
             ) {
                 GroupExpenses(state, group, 1, {}, {}, {}, {}, {}, {}, { byteArrayOf() })
             }

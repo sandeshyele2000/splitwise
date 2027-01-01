@@ -70,3 +70,27 @@ func TestRemoveFriendIsScopedMutualIdempotentAndPreservesGroups(t *testing.T) {
 		t.Fatal("profile still shows removed friendship")
 	}
 }
+
+func TestProfileSharedGroupsExcludePrivateMemberships(t *testing.T) {
+	api := testAPI(t)
+	owner, token := fixtureUser(t, api, "SharedOwner")
+	member, memberToken := fixtureUser(t, api, "SharedMember")
+	_, outsiderToken := fixtureUser(t, api, "SharedOutsider")
+	common := fixtureGroup(t, api, token)
+	addMember(t, api, token, common.ID, member.ID, 201)
+	fixtureGroup(t, api, token)
+	fixtureGroup(t, api, memberToken)
+	path := fmt.Sprintf("/api/profiles/%d", member.ID)
+	request(t, api, "", "GET", path, "", 401)
+	request(t, api, outsiderToken, "GET", path, "", 403)
+	details := decode[publicProfileDetails](t, request(t, api, token, "GET", path, "", 200))
+	if len(details.SharedGroups) != 1 || details.SharedGroups[0].ID != common.ID || details.SharedGroupsMore {
+		t.Fatalf("unexpected shared groups: %+v", details.SharedGroups)
+	}
+	request(t, api, token, "POST", fmt.Sprintf("/api/friends/%d", member.ID), "", 204)
+	request(t, api, token, "DELETE", fmt.Sprintf("/api/groups/%d/members/%d", common.ID, member.ID), "", 204)
+	details = decode[publicProfileDetails](t, request(t, api, token, "GET", path, "", 200))
+	if len(details.SharedGroups) != 0 || details.ID != member.ID || !details.IsFriend {
+		t.Fatal("removed membership leaked into shared groups or friendship was lost", owner.ID)
+	}
+}

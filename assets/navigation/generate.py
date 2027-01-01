@@ -1,11 +1,15 @@
 """Export the original navigation SVG paths as Android VectorDrawable resources."""
 
 import argparse
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
-DRAWABLE = ROOT.parent.parent / "client/mobile/android/designsystem/src/main/res/drawable"
+POPKIT = Path(os.environ.get("POPKIT_DIR", ROOT.parents[2] / "popkit"))
+DRAWABLE = POPKIT / "popkit/src/main/res/drawable"
+if not DRAWABLE.is_dir():
+    raise SystemExit("PopKit drawable directory not found. Set POPKIT_DIR to its repository path.")
 ANDROID = "http://schemas.android.com/apk/res/android"
 SVG = "{http://www.w3.org/2000/svg}"
 ET.register_namespace("android", ANDROID)
@@ -15,7 +19,7 @@ def android(**attributes):
     return {f"{{{ANDROID}}}{name}": value for name, value in attributes.items()}
 
 
-def export(source, prefix="se_nav"):
+def export(source, prefix="popkit_nav"):
     svg = ET.parse(source).getroot()
     clips = {node.attrib["id"]: node.find(f"{SVG}path").attrib["d"] for node in svg.iter(f"{SVG}clipPath")}
     vector = ET.Element("vector", android(width="64dp", height="64dp", viewportWidth="64", viewportHeight="64"))
@@ -79,7 +83,7 @@ def preview(source_dir=ROOT, names=("home", "groups", "activity", "account")):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT)
-    parser.add_argument("--prefix", default="se_nav")
+    parser.add_argument("--prefix", default="popkit_nav")
     parser.add_argument("names", nargs="*", default=["home", "groups", "activity", "account"])
     options = parser.parse_args()
     for name in options.names:

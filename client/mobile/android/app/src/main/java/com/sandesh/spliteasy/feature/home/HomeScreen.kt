@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -24,20 +25,19 @@ import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.feature.analytics.SpendingAnalytics
 import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
 import com.sandesh.spliteasy.feature.guidance.FirstUseTip
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonColor
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIcon
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.avatar.SEAvatar
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarSize
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitIcon
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatar
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 internal fun HomeScreen(
@@ -50,7 +50,7 @@ internal fun HomeScreen(
     onAnalytics: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.home_title),
         isRefreshing = state.refreshing,
         onRefresh = onRefresh,
@@ -59,13 +59,13 @@ internal fun HomeScreen(
         Column(
             Modifier.fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(SESpacing.screenPadding)
+                .padding(PopKitSpacing.screenPadding)
                 .padding(
                     bottom =
-                        if (floatingActionButton == null) SESpacing.none
-                        else SETheme.dimensions.floatingActionsInset
+                        if (floatingActionButton == null) PopKitSpacing.none
+                        else PopKitTheme.dimensions.floatingActionsInset
                 ),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.sectionGap),
         ) {
             SpendingAnalytics(
                 state.analytics,
@@ -86,40 +86,40 @@ private fun RecentActivity(
     showFirstUse: Boolean,
     onDismissFirstUse: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.medium)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.medium)) {
         FirstUseTip(FirstUseGuide.Home, showFirstUse, onDismissFirstUse) {
-            SEText(
+            PopKitText(
                 stringResource(R.string.home_recent_activity),
                 modifier = Modifier.semantics { heading() },
-                style = SETheme.typography.titleLarge,
+                style = PopKitTheme.typography.titleLarge,
             )
         }
         if (state.isLoading && state.recentTransactions.isEmpty()) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                SEProgressIndicator()
+                PopKitProgressIndicator()
             }
         } else if (!state.hasError && state.recentTransactions.isEmpty()) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_empty_history),
                 null,
                 Modifier.fillMaxWidth(),
-                size = SETheme.dimensions.illustrationCompact,
+                size = PopKitTheme.dimensions.illustrationCompact,
             )
-            SEText(stringResource(R.string.home_recent_empty))
+            PopKitText(stringResource(R.string.home_recent_empty))
         }
 
         if (state.hasError) {
             if (state.recentTransactions.isEmpty())
-                SEIllustration(
+                PopKitIllustration(
                     painterResource(R.drawable.mascot_retry),
                     null,
                     Modifier.fillMaxWidth(),
-                    size = SETheme.dimensions.illustrationCompact,
+                    size = PopKitTheme.dimensions.illustrationCompact,
                 )
 
-            SEText(
+            PopKitText(
                 stringResource(R.string.home_activity_failed),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
@@ -128,34 +128,34 @@ private fun RecentActivity(
             val locale = LocalConfiguration.current.locales[0]
             state.recentTransactions.forEach { transaction ->
                 val expense = transaction.type == TransactionType.Expense
-                SECard(Modifier.fillMaxWidth(), shape = SETheme.shapes.small) {
+                PopKitCard(Modifier.fillMaxWidth(), shape = PopKitTheme.shapes.small) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
+                        horizontalArrangement = Arrangement.spacedBy(PopKitSpacing.medium),
                     ) {
                         Column(
                             Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+                            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
                         ) {
-                            SEText(
+                            PopKitText(
                                 transaction.groupName,
-                                style = SETheme.typography.labelMedium,
-                                color = SETheme.colors.onSurfaceVariant,
+                                style = PopKitTheme.typography.labelMedium,
+                                color = PopKitTheme.colors.onSurfaceVariant,
                             )
-                            SEText(
+                            PopKitText(
                                 if (expense)
                                     transaction.description
                                         ?: stringResource(R.string.history_expense)
                                 else stringResource(R.string.history_settlement),
-                                style = SETheme.typography.titleMedium,
+                                style = PopKitTheme.typography.titleMedium,
                             )
                             if (!expense) {
-                                SEText(
+                                PopKitText(
                                     stringResource(R.string.history_paid_by, transaction.payer.name)
                                 )
                             }
-                            SEText(
+                            PopKitText(
                                 if (expense && transaction.yourShare != null) {
                                     stringResource(
                                         R.string.history_your_share,
@@ -178,29 +178,29 @@ private fun RecentActivity(
                                 }
                             )
                         }
-                        SEAvatar(
+                        PopKitAvatar(
                             (transaction.actor ?: transaction.payer).avatar?.toConfig()
-                                ?: SEAvatarConfig(),
+                                ?: PopKitAvatarConfig(),
                             contentDescription =
                                 stringResource(
                                     if (transaction.actor == null) R.string.history_paid_by
                                     else R.string.history_recorded_by,
                                     (transaction.actor ?: transaction.payer).name,
                                 ),
-                            size = SEAvatarSize.Large,
+                            modifier = Modifier.size(PopKitTheme.dimensions.compactAvatar),
                         )
                     }
                 }
             }
         }
-        SEButton(
+        PopKitButton(
             stringResource(R.string.home_view_history),
             onHistory,
             modifier = Modifier.fillMaxWidth(),
-            color = SEButtonColor.Secondary,
-            style = SEButtonStyle.Secondary,
+            color = PopKitButtonColor.Secondary,
+            style = PopKitButtonStyle.Secondary,
             elevated = false,
-            trailingIcon = { SEIcon(painterResource(R.drawable.ic_arrow_right), null) },
+            trailingIcon = { PopKitIcon(painterResource(R.drawable.ic_arrow_right), null) },
         )
     }
 }

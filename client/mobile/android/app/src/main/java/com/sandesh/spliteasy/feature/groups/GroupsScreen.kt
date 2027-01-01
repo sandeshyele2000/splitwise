@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -32,23 +33,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.sandesh.spliteasy.R
+import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
 import com.sandesh.spliteasy.feature.guidance.FirstUseTip
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIcon
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.SETextField
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarGroup
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyFinanceColors
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitIcon
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.PopKitTextField
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarGroup
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -75,7 +79,7 @@ fun GroupsScreen(
             listState.scrollToItem(0)
         }
     }
-    SEScreen(
+    PopKitScreen(
         modifier = modifier,
         isRefreshing = state.isRefreshing,
         onRefresh = onRefresh,
@@ -94,11 +98,11 @@ fun GroupsScreen(
         },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val available = maxWidth - SESpacing.screenPadding * 2 - SESpacing.itemGap
+            val available = maxWidth - PopKitSpacing.screenPadding * 2 - PopKitSpacing.itemGap
             val columns =
                 if (
                     available / 2 / LocalDensity.current.fontScale >=
-                        SETheme.dimensions.groupCardMinimumWidth
+                        PopKitTheme.dimensions.groupCardMinimumWidth
                 )
                     2
                 else 1
@@ -108,16 +112,29 @@ fun GroupsScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
                     PaddingValues(
-                        start = SESpacing.screenPadding,
-                        top = SESpacing.screenPadding,
-                        end = SESpacing.screenPadding,
+                        start = PopKitSpacing.screenPadding,
+                        top = PopKitSpacing.screenPadding,
+                        end = PopKitSpacing.screenPadding,
                         bottom =
-                            if (floatingActionButton == null) SESpacing.screenPadding
-                            else SETheme.dimensions.floatingActionsInset,
+                            if (floatingActionButton == null) PopKitSpacing.screenPadding
+                            else PopKitTheme.dimensions.floatingActionsInset,
                     ),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
-                horizontalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
+                horizontalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
             ) {
+                onJoinInvite?.let { open ->
+                    item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
+                        PopKitButton(
+                            stringResource(R.string.invite_paste_title),
+                            open,
+                            Modifier.fillMaxWidth(),
+                            style = PopKitButtonStyle.Primary,
+                            elevated = false,
+                            shine = true,
+                            color = PopKitButtonColor.Tertiary,
+                        )
+                    }
+                }
                 if (state.groups.isNotEmpty()) {
                     item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
                         GroupsFilter(query, state.groups.size) {
@@ -135,7 +152,7 @@ fun GroupsScreen(
                     item(key = "load-status", span = { GridItemSpan(maxLineSpan) }) {
                         GroupsLoadStatus(
                             showIllustration =
-                                state.hasError && state.groups.isEmpty() && !state.isLoading,
+                                state.hasError && state.groups.isEmpty() && !state.isLoading
                         )
                     }
                 }
@@ -145,7 +162,7 @@ fun GroupsScreen(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            SEProgressIndicator()
+                            PopKitProgressIndicator()
                         }
                     }
                 }
@@ -173,18 +190,6 @@ fun GroupsScreen(
                         )
                     }
                 }
-                onJoinInvite?.let { open ->
-                    item(key = "join-invite", span = { GridItemSpan(maxLineSpan) }) {
-                        SEButton(
-                            stringResource(R.string.invite_paste_title),
-                            open,
-                            Modifier.fillMaxWidth(),
-                            style = SEButtonStyle.Primary,
-                            elevated = false,
-                            shine = true,
-                        )
-                    }
-                }
             }
         }
     }
@@ -192,21 +197,21 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsFilter(query: String, count: Int, onQueryChange: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-        SETextField(
+    Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small)) {
+        PopKitTextField(
             query,
             onQueryChange,
             labelText = stringResource(R.string.groups_filter_label),
             singleLine = true,
             leadingIcon = {
-                SEIcon(painterResource(R.drawable.ic_search), contentDescription = null)
+                PopKitIcon(painterResource(R.drawable.ic_search), contentDescription = null)
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        SEText(
+        PopKitText(
             stringResource(R.string.groups_loaded_count, count),
-            style = SETheme.typography.labelMedium,
-            color = SETheme.colors.onSurfaceVariant,
+            style = PopKitTheme.typography.labelMedium,
+            color = PopKitTheme.colors.onSurfaceVariant,
         )
     }
 }
@@ -216,18 +221,18 @@ private fun GroupsLoadStatus(showIllustration: Boolean) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
     ) {
         if (showIllustration) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_retry),
                 null,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        SEText(
+        PopKitText(
             stringResource(R.string.groups_pull_to_refresh),
-            color = SETheme.colors.onSurfaceVariant,
+            color = PopKitTheme.colors.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )
@@ -236,13 +241,13 @@ private fun GroupsLoadStatus(showIllustration: Boolean) {
 
 @Composable
 private fun GroupsNoMatches() {
-    SEIllustration(
+    PopKitIllustration(
         painterResource(R.drawable.mascot_empty_groups),
         null,
         Modifier.fillMaxWidth(),
-        size = SETheme.dimensions.illustrationCompact,
+        size = PopKitTheme.dimensions.illustrationCompact,
     )
-    SEText(
+    PopKitText(
         stringResource(R.string.groups_filter_empty),
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
@@ -251,24 +256,24 @@ private fun GroupsNoMatches() {
 
 @Composable
 private fun GroupsEmpty() {
-    SECard(Modifier.fillMaxWidth()) {
+    PopKitCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(SESpacing.small),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            Modifier.fillMaxWidth().padding(PopKitSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_empty_groups),
                 contentDescription = null,
             )
-            SEText(
+            PopKitText(
                 stringResource(R.string.groups_empty_title),
-                style = SETheme.typography.titleLarge,
+                style = PopKitTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
-            SEText(
+            PopKitText(
                 stringResource(R.string.groups_empty),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -278,29 +283,64 @@ private fun GroupsEmpty() {
 
 @Composable
 private fun GroupCard(group: GroupDTO, onClick: (() -> Unit)?) {
-    SECard(Modifier.fillMaxWidth(), onClick = onClick) {
+    PopKitCard(Modifier.fillMaxWidth(), onClick = onClick) {
         GroupArtwork(
             group.name,
-            Modifier.fillMaxWidth().height(SETheme.dimensions.groupCoverHeight),
+            Modifier.fillMaxWidth().height(PopKitTheme.dimensions.groupCoverCompact),
         )
-        SEText(
+        PopKitText(
             group.name,
-            style = SETheme.typography.titleMedium,
+            style = PopKitTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        PopKitText(
+            group.currency,
+            style = PopKitTheme.typography.labelMedium,
+            color = PopKitTheme.colors.onSurfaceVariant,
+        )
+        val locale = LocalConfiguration.current.locales[0]
+        val owed = group.owed?.toBigIntegerOrNull()?.takeIf { it.signum() >= 0 }?.toBigDecimal()
+        val receivable =
+            group.receivable?.toBigIntegerOrNull()?.takeIf { it.signum() >= 0 }?.toBigDecimal()
+        if (owed != null && receivable != null) {
+            if (owed.signum() > 0)
+                PopKitText(
+                    stringResource(
+                        R.string.groups_you_owe,
+                        formatMoney(owed, group.currency, locale),
+                    ),
+                    color = SplitEasyFinanceColors.moneyOwed,
+                )
+            if (receivable.signum() > 0)
+                PopKitText(
+                    stringResource(
+                        R.string.groups_you_receive,
+                        formatMoney(receivable, group.currency, locale),
+                    ),
+                    color = SplitEasyFinanceColors.moneyReceivable,
+                )
+            if (owed.signum() == 0 && receivable.signum() == 0)
+                PopKitText(
+                    stringResource(R.string.groups_settled),
+                    color = PopKitTheme.colors.onSurfaceVariant,
+                )
+        }
         GroupMemberAvatars(group)
     }
 }
 
 @Composable
 private fun GroupCreatedCard(name: String, onDismiss: () -> Unit) {
-    SECard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        SEText(stringResource(R.string.group_created, name), style = SETheme.typography.titleMedium)
-        SEButton(
+    PopKitCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        PopKitText(
+            stringResource(R.string.group_created, name),
+            style = PopKitTheme.typography.titleMedium,
+        )
+        PopKitButton(
             stringResource(R.string.dismiss),
             onDismiss,
-            style = SEButtonStyle.Text,
+            style = PopKitButtonStyle.Text,
             elevated = false,
         )
     }
@@ -308,11 +348,11 @@ private fun GroupCreatedCard(name: String, onDismiss: () -> Unit) {
 
 @Composable
 private fun GroupsPagination(isLoading: Boolean, onLoadMore: () -> Unit) {
-    SEButton(
+    PopKitButton(
         text = stringResource(R.string.load_more_groups),
         onClick = onLoadMore,
         loading = isLoading,
-        style = SEButtonStyle.Text,
+        style = PopKitButtonStyle.Text,
         elevated = false,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -323,8 +363,8 @@ internal fun GroupMemberAvatars(group: GroupDTO) {
     val count = group.memberCount ?: return
     if (count == 0) return
     val names = group.members.take(3).map { userLabel(it.userId, it.name) }.joinToString(", ")
-    SEAvatarGroup(
-        group.members.map { it.avatar?.toConfig() ?: SEAvatarConfig() },
+    PopKitAvatarGroup(
+        group.members.map { it.avatar?.toConfig() ?: PopKitAvatarConfig() },
         description = pluralStringResource(R.plurals.group_avatar_members, count, count, names),
         totalCount = count,
     )

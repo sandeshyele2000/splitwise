@@ -33,7 +33,7 @@ import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.ExpenseShareDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
@@ -60,7 +60,7 @@ class ExpensePhotoTest {
     @Test
     fun otherCategoryDetailRestoresAndOnlyShowsForOther() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 ExpenseEditorScreen(
                     state =
                         ExpenseEditorState(
@@ -114,7 +114,7 @@ class ExpensePhotoTest {
         var removed: String? = null
         var opened = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 ExpensePhotoGallery(
                     listOf("first", "second", "third"),
                     loadPhoto = { bytes },
@@ -133,7 +133,7 @@ class ExpensePhotoTest {
     @Test
     fun notesCountCharactersAndEditorHasNoScrollToTopAction() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 ExpenseEditorScreen(
                     state =
                         ExpenseEditorState(
@@ -182,7 +182,7 @@ class ExpensePhotoTest {
             }
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                SETheme {
+                SplitEasyTheme {
                     ExpenseEditorScreen(
                         state =
                             ExpenseEditorState(
@@ -240,7 +240,7 @@ class ExpensePhotoTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                SETheme(darkTheme = true) {
+                SplitEasyTheme(darkTheme = true) {
                     ExpensePhotoPreview(
                         "saved-photo",
                         "View photo 1",

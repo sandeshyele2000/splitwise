@@ -4,7 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 
 @Preview(name = "Account", showBackground = true)
 @Preview(
@@ -16,7 +16,7 @@ import com.spliteasy.designsystem.theme.SETheme
 )
 @Composable
 private fun AccountPreview() {
-    SETheme {
+    SplitEasyTheme {
         AccountScreen(
             user = UserDTO(1, "Morgan Avery", "morgan@example.test", "2025-04-17T12:00:00Z"),
             isSigningOut = false,

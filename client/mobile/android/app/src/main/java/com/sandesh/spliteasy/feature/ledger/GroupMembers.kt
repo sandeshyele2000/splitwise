@@ -8,9 +8,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.R as DSR
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.R as DSR
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 internal fun GroupMembers(
@@ -27,7 +27,7 @@ internal fun GroupMembers(
                 .thenBy { it.id }
         )
     members.forEach { member ->
-        SECard(Modifier.fillMaxWidth()) {
+        PopKitCard(Modifier.fillMaxWidth()) {
             MemberIdentity(
                 member.id,
                 state.members,
@@ -38,8 +38,8 @@ internal fun GroupMembers(
                     ),
                 trailing = {
                     if (owner && member.id != state.group?.ownerId) {
-                        SEIconButton(
-                            painterResource(DSR.drawable.se_ic_close),
+                        PopKitIconButton(
+                            painterResource(DSR.drawable.popkit_ic_close),
                             stringResource(
                                 R.string.group_remove_person,
                                 memberLabel(member.id, state.members),
@@ -48,8 +48,8 @@ internal fun GroupMembers(
                             enabled = !state.busy,
                             elevated = false,
                             outlined = false,
-                            size = SETheme.dimensions.iconButtonSmall,
-                            iconSize = SETheme.dimensions.iconSmall,
+                            size = PopKitTheme.dimensions.iconButtonSmall,
+                            iconSize = PopKitTheme.dimensions.iconSmall,
                         )
                     }
                 },

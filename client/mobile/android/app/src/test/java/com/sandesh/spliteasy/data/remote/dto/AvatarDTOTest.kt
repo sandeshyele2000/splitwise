@@ -1,12 +1,12 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
-import com.spliteasy.designsystem.components.avatar.SEAvatarBody
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
-import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
-import com.spliteasy.designsystem.components.avatar.SEAvatarHair
-import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarAccessory
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarBody
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarExpression
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarEyeColor
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarHair
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarOutfit
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
@@ -14,8 +14,8 @@ import org.junit.Test
 class AvatarDTOTest {
     @Test
     fun savedConfigurationRoundTripsAndUsesStableIds() {
-        for (hair in SEAvatarHair.entries) {
-            val config = SEAvatarConfig(hair = hair)
+        for (hair in PopKitAvatarHair.entries) {
+            val config = PopKitAvatarConfig(hair = hair)
             val dto = AvatarDTO.fromConfig(config)
             assertEquals(hair.id, dto.hair)
             assertEquals(
@@ -35,21 +35,22 @@ class AvatarDTOTest {
             )
         assertNull(user.avatar)
         assertEquals(0L, user.avatarVersion)
-        val future = AvatarDTO.fromConfig(SEAvatarConfig()).copy(hair = "future_style")
+        val future = AvatarDTO.fromConfig(PopKitAvatarConfig()).copy(hair = "future_style")
         assertFalse(future.supported)
-        assertEquals(SEAvatarConfig().hair, future.toConfig().hair)
+        assertEquals(PopKitAvatarConfig().hair, future.toConfig().hair)
         assertFalse(future.copy(version = 2).supported)
     }
 
     @Test
     fun expandedChoicesAndCustomColorsRoundTrip() {
-        val base = SEAvatarConfig(hairColorHex = "#7B3FC4", expression = SEAvatarExpression.Wink)
+        val base =
+            PopKitAvatarConfig(hairColorHex = "#7B3FC4", expression = PopKitAvatarExpression.Wink)
         val configs =
-            SEAvatarBody.entries.map { base.copy(body = it) } +
-                SEAvatarExpression.entries.map { base.copy(expression = it) } +
-                SEAvatarOutfit.entries.map { base.copy(outfit = it) } +
-                SEAvatarEyeColor.entries.map { base.copy(eyeColor = it) } +
-                SEAvatarAccessory.entries.map { base.copy(accessory = it) }
+            PopKitAvatarBody.entries.map { base.copy(body = it) } +
+                PopKitAvatarExpression.entries.map { base.copy(expression = it) } +
+                PopKitAvatarOutfit.entries.map { base.copy(outfit = it) } +
+                PopKitAvatarEyeColor.entries.map { base.copy(eyeColor = it) } +
+                PopKitAvatarAccessory.entries.map { base.copy(accessory = it) }
         configs.forEach { config ->
             val dto = AvatarDTO.fromConfig(config)
             assertEquals(4, dto.version)
@@ -75,11 +76,11 @@ class AvatarDTOTest {
                     """"background":"sky"}""")
             )
         assertTrue(legacy.supported)
-        assertEquals(SEAvatarExpression.SoftSmile, legacy.toConfig().expression)
+        assertEquals(PopKitAvatarExpression.SoftSmile, legacy.toConfig().expression)
         assertNull(legacy.toConfig().hairColorHex)
         assertEquals("coral", legacy.toConfig().hairColor.id)
-        val default = SEAvatarConfig()
-        assertEquals(default, SEAvatarConfig.fromIds(default.toIds().take(10)))
+        val default = PopKitAvatarConfig()
+        assertEquals(default, PopKitAvatarConfig.fromIds(default.toIds().take(10)))
     }
 
     @Test
@@ -103,10 +104,10 @@ class AvatarDTOTest {
             )
         assertTrue(legacy.supported)
         val config = legacy.toConfig()
-        assertEquals(SEAvatarExpression.Starstruck, config.expression)
-        assertEquals(SEAvatarBody.Broad, config.body)
+        assertEquals(PopKitAvatarExpression.Starstruck, config.expression)
+        assertEquals(PopKitAvatarBody.Broad, config.body)
         assertEquals("#7B3FC4", config.hairColorHex)
-        assertEquals(SEAvatarOutfit.Sari, config.outfit)
+        assertEquals(PopKitAvatarOutfit.Sari, config.outfit)
         val modern = AvatarDTO.fromConfig(config)
         assertEquals(4, modern.version)
         assertEquals("starstruck", modern.expression)
@@ -115,7 +116,7 @@ class AvatarDTOTest {
         assertTrue(modern.supported)
         assertFalse(modern.copy(expression = "future").supported)
         assertFalse(modern.copy(eyes = "round").supported)
-        assertEquals(config, SEAvatarConfig.fromIds(config.toIds()))
+        assertEquals(config, PopKitAvatarConfig.fromIds(config.toIds()))
         val oldDraft =
             listOf(
                 "round",
@@ -134,8 +135,8 @@ class AvatarDTOTest {
                 "teal",
             )
         assertEquals(
-            config.copy(expression = SEAvatarExpression.Wink),
-            SEAvatarConfig.fromIds(oldDraft),
+            config.copy(expression = PopKitAvatarExpression.Wink),
+            PopKitAvatarConfig.fromIds(oldDraft),
         )
     }
 }

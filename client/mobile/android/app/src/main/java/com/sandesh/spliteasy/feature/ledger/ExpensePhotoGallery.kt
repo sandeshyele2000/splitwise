@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 internal fun ExpensePhotoGallery(
@@ -24,7 +24,7 @@ internal fun ExpensePhotoGallery(
     val description = stringResource(R.string.expense_photos)
     LazyRow(
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.medium),
     ) {
         itemsIndexed(photos, key = { _, id -> id }) { index, id ->
             ExpensePhotoPreview(
@@ -32,7 +32,7 @@ internal fun ExpensePhotoGallery(
                 stringResource(R.string.expense_view_photo, index + 1),
                 load = { loadPhoto(id) },
                 onOpen = { onOpen(id) },
-                modifier = Modifier.width(SETheme.dimensions.expensePhotoCardWidth),
+                modifier = Modifier.width(PopKitTheme.dimensions.expensePhotoCardWidth),
                 onRemove = onRemove?.let { remove -> { remove(id) } },
                 removeDescription = stringResource(R.string.expense_remove_photo, index + 1),
                 enabled = enabled,

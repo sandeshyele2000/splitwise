@@ -20,10 +20,10 @@ import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.BudgetDTO
 import com.sandesh.spliteasy.data.remote.dto.BudgetRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.components.SEAccordion
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.components.PopKitAccordion
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -40,27 +40,32 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
     if (analytics == null) {
         if (state.busy)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                SEProgressIndicator()
+                PopKitProgressIndicator()
             }
-        else LedgerButton(R.string.ledger_show_analytics, onLoad, style = SEButtonStyle.Secondary)
+        else
+            LedgerButton(
+                R.string.ledger_show_analytics,
+                onLoad,
+                style = PopKitButtonStyle.Secondary,
+            )
         return
     }
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    SECard(Modifier.fillMaxWidth()) {
-        SEText(
+    PopKitCard(Modifier.fillMaxWidth()) {
+        PopKitText(
             stringResource(
                 R.string.analytics_period,
                 LocalDate.parse(analytics.from).format(dates),
                 LocalDate.parse(analytics.to).minusDays(1).format(dates),
             )
         )
-        SEText(
+        PopKitText(
             stringResource(
                 R.string.ledger_total_spent,
                 formatMoney(analytics.totalSpent.toBigDecimal(), group.currency, locale),
             )
         )
-        SEText(
+        PopKitText(
             stringResource(
                 R.string.ledger_your_spending,
                 formatMoney(
@@ -70,13 +75,13 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
                 ),
             )
         )
-        SEText(stringResource(R.string.ledger_expense_count, analytics.expenseCount))
+        PopKitText(stringResource(R.string.ledger_expense_count, analytics.expenseCount))
     }
-    SETabs(
+    PopKitTabs(
         items =
             listOf(
-                SETabItem(false, stringResource(R.string.analytics_group_spending)),
-                SETabItem(true, stringResource(R.string.analytics_your_share)),
+                PopKitTabItem(false, stringResource(R.string.analytics_group_spending)),
+                PopKitTabItem(true, stringResource(R.string.analytics_your_share)),
             ),
         selected = personal,
         onSelect = { personal = it },
@@ -90,37 +95,37 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
             .toBigDecimal()
     val percent = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
     var categoriesExpanded by rememberSaveable(group.id) { mutableStateOf(true) }
-    SEAccordion(
+    PopKitAccordion(
         stringResource(R.string.analytics_categories),
         categoriesExpanded,
         { categoriesExpanded = it },
         Modifier.fillMaxWidth(),
     ) {
         if (total.signum() <= 0) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_empty_history),
                 null,
                 Modifier.fillMaxWidth(),
-                size = SETheme.dimensions.illustrationCompact,
+                size = PopKitTheme.dimensions.illustrationCompact,
             )
 
-            SEText(
+            PopKitText(
                 stringResource(R.string.analytics_empty),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
         } else if (categories.isEmpty()) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_retry),
                 null,
                 Modifier.fillMaxWidth(),
-                size = SETheme.dimensions.illustrationCompact,
+                size = PopKitTheme.dimensions.illustrationCompact,
             )
 
-            SEText(
+            PopKitText(
                 stringResource(R.string.analytics_unavailable),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
@@ -134,7 +139,7 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
                                 .toBigDecimal()
                                 .divide(total, 8, RoundingMode.HALF_UP)
                                 .coerceIn(BigDecimal.ZERO, BigDecimal.ONE)
-                        SEBarChartItem(
+                        PopKitBarChartItem(
                             label = categoryLabel(category.category),
                             fraction = fraction.toFloat(),
                             valueLabel =
@@ -149,7 +154,7 @@ internal fun GroupAnalytics(group: GroupDTO, state: GroupLedgerState, onLoad: ()
                                 ),
                         )
                     }
-            SEBarChart(bars, modifier = Modifier.fillMaxWidth())
+            PopKitBarChart(bars, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -171,7 +176,7 @@ internal fun GroupBudgets(
             R.string.ledger_show_budgets,
             { viewModel.loadBudgets(group.id, reset = true) },
             !state.busy,
-            style = SEButtonStyle.Secondary,
+            style = PopKitButtonStyle.Secondary,
         )
         return
     }
@@ -180,16 +185,16 @@ internal fun GroupBudgets(
             R.string.ledger_add_budget,
             { editorId = 0L },
             !state.busy,
-            style = SEButtonStyle.Primary,
+            style = PopKitButtonStyle.Primary,
             elevated = true,
-            color = SEButtonColor.Secondary,
+            color = PopKitButtonColor.Secondary,
         )
-    if (budgets.isEmpty()) SEText(stringResource(R.string.ledger_no_budgets))
+    if (budgets.isEmpty()) PopKitText(stringResource(R.string.ledger_no_budgets))
     budgets.forEach { budget ->
-        SECard(Modifier.fillMaxWidth()) {
-            SEText(categoryLabel(budget.category), style = SETheme.typography.titleMedium)
-            SEText(stringResource(R.string.ledger_analytics_range, budget.from, budget.to))
-            SEText(
+        PopKitCard(Modifier.fillMaxWidth()) {
+            PopKitText(categoryLabel(budget.category), style = PopKitTheme.typography.titleMedium)
+            PopKitText(stringResource(R.string.ledger_analytics_range, budget.from, budget.to))
+            PopKitText(
                 stringResource(
                     R.string.ledger_budget_progress,
                     formatMoney(budget.spent.toBigDecimal(), group.currency, locale),
@@ -203,7 +208,7 @@ internal fun GroupBudgets(
                     R.string.ledger_delete_budget,
                     { deleteId = budget.id },
                     !state.busy,
-                    color = SEButtonColor.Danger,
+                    color = PopKitButtonColor.Danger,
                 )
             }
         }
@@ -226,21 +231,21 @@ internal fun GroupBudgets(
     budgets
         .firstOrNull { it.id == deleteId }
         ?.let { budget ->
-            SEModal(
+            PopKitModal(
                 title = stringResource(R.string.ledger_delete_budget),
                 onDismissRequest = { deleteId = null },
                 actions = {
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.ledger_delete_budget),
                         {
                             deleteId = null
                             viewModel.deleteBudget(group.id, budget)
                         },
-                        style = SEButtonStyle.Danger,
+                        style = PopKitButtonStyle.Danger,
                     )
                 },
             ) {
-                SEText(categoryLabel(budget.category))
+                PopKitText(categoryLabel(budget.category))
             }
         }
 }
@@ -281,7 +286,7 @@ private fun BudgetEditor(
         start.year in 1..9999 && end.year in 1..9999 && end > start && end <= start.plusDays(366)
     }
         .getOrDefault(false)
-    SEModal(
+    PopKitModal(
         title =
             stringResource(
                 if (budget == null) R.string.ledger_add_budget else R.string.ledger_edit_budget
@@ -292,12 +297,12 @@ private fun BudgetEditor(
                 R.string.ledger_confirm,
                 { amount?.let { onSave(BudgetRequest(category.value, from, to, it)) } },
                 amount != null && validDates,
-                style = SEButtonStyle.Primary,
+                style = PopKitButtonStyle.Primary,
                 elevated = true,
             )
         },
     ) {
-        SESelect(
+        PopKitSelect(
             stringResource(R.string.ledger_category),
             LedgerCategory.entries,
             category,
@@ -307,7 +312,7 @@ private fun BudgetEditor(
         )
         LedgerField(R.string.ledger_date_from, from, { from = it }, true)
         LedgerField(R.string.ledger_date_to, to, { to = it }, true)
-        SETextField(
+        PopKitTextField(
             input,
             { input = it },
             Modifier.fillMaxWidth(),

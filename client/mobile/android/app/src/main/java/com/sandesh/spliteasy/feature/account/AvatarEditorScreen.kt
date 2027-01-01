@@ -18,34 +18,34 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.R as DSR
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.components.avatar.SEAvatarBuilder
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.R as DSR
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarBuilder
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 fun AvatarEditorScreen(
     user: UserDTO,
     state: AvatarEditorState,
-    onSave: (SEAvatarConfig, Long) -> Unit,
+    onSave: (PopKitAvatarConfig, Long) -> Unit,
     onBack: () -> Unit,
 ) {
     var draft by
-        rememberSaveable(user.id, stateSaver = SEAvatarConfig.Saver) {
-            mutableStateOf(user.avatar?.toConfig() ?: SEAvatarConfig())
+        rememberSaveable(user.id, stateSaver = PopKitAvatarConfig.Saver) {
+            mutableStateOf(user.avatar?.toConfig() ?: PopKitAvatarConfig())
         }
     val version = rememberSaveable(user.id) { user.avatarVersion }
     val supported = user.avatar?.supported != false
     BackHandler(enabled = state.saving) {}
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.avatar_title),
         topBar = {
-            SETopBar(
+            PopKitTopBar(
                 left = {
-                    SEIconButton(
-                        painterResource(DSR.drawable.se_ic_close),
+                    PopKitIconButton(
+                        painterResource(DSR.drawable.popkit_ic_close),
                         stringResource(R.string.avatar_close),
                         onBack,
                         enabled = !state.saving,
@@ -54,22 +54,22 @@ fun AvatarEditorScreen(
                     )
                 },
                 center = {
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.avatar_title),
-                        style = SETheme.typography.titleMedium,
+                        style = PopKitTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                     )
                 },
                 right = {
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.avatar_done),
                         { onSave(draft, version) },
-                        style = SEButtonStyle.Text,
-                        color = SEButtonColor.Secondary,
+                        style = PopKitButtonStyle.Text,
+                        color = PopKitButtonColor.Secondary,
                         elevated = false,
                         loading = state.saving,
                         enabled = supported && !state.conflict && !state.saved,
-                        contentPadding = PaddingValues(SETheme.spacing.small),
+                        contentPadding = PaddingValues(PopKitTheme.spacing.small),
                     )
                 },
             )
@@ -77,7 +77,7 @@ fun AvatarEditorScreen(
     ) {
         Column(Modifier.fillMaxSize()) {
             if (state.failed || state.conflict || !supported) {
-                SEText(
+                PopKitText(
                     stringResource(
                         when {
                             !supported -> R.string.avatar_update_required
@@ -85,13 +85,13 @@ fun AvatarEditorScreen(
                             else -> R.string.avatar_save_failed
                         }
                     ),
-                    modifier = Modifier.padding(SETheme.spacing.large).fillMaxWidth(),
-                    color = SETheme.colors.error,
-                    style = SETheme.typography.bodySmall,
+                    modifier = Modifier.padding(PopKitTheme.spacing.large).fillMaxWidth(),
+                    color = PopKitTheme.colors.error,
+                    style = PopKitTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                 )
             }
-            SEAvatarBuilder(
+            PopKitAvatarBuilder(
                 draft,
                 { draft = it },
                 Modifier.weight(1f),

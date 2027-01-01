@@ -18,15 +18,15 @@ extracted Duolingo production assets.
 - Large close eyes, with a connected white notch at the upper-left of each open
   pupil. Closed lids stay ink; open pupils support six eye colors.
 - One fixed teardrop nose. Six skin/nose pairs are defined explicitly in
-  `SEAvatarColors`; no dynamic light/dark mixing. No eyebrows or nose/mouth tabs.
+  `PopKitAvatarColors`; no dynamic light/dark mixing. No eyebrows or nose/mouth tabs.
 - Three body widths, fourteen softly rounded hairstyles with an HSV/hex picker,
   ten selectable outfits (plus two legacy outfits), six clothing colors, five accessories and six backgrounds.
 - Six icon categories: Body, Hair, Expression, Outfit, Accessories, Background.
 
-The app and Storybook consume `:designsystem` resources directly, so Android APKs
+The app and embedded Storybook consume the published PopKit resources, so Android APKs
 include all artwork without downloads or access to this source directory.
-`SEAvatarStage` frames the waist-up character in the profile and editor;
-`SEAvatarFraming.Head` provides enlarged feature thumbnails.
+`PopKitAvatarStage` frames the waist-up character in the profile and editor;
+`PopKitAvatarFraming.Head` provides enlarged feature thumbnails.
 
 Schema **V4** saves a coordinated expression and omits eyes, mouth and nose.
 Backend validation and OpenAPI retain V1–V3. Android maps their independent facial
@@ -68,12 +68,16 @@ alternate hairstyles and clothing.
 
 The builder offers ten outfits. Sari and Sherwani are retired from selection;
 their stable IDs and render masks remain readable for previously saved profiles.
-`SEAvatarOutfit.selectableEntries` is the active picker/catalog list.
+`PopKitAvatarOutfit.selectableEntries` is the active picker/catalog list.
 
-Builder and Account use `SEAvatarStage` at `avatarStageScale = 0.85`. The character
+Builder and Account use `PopKitAvatarStage` at `avatarStageScale = 0.85`. The character
 is bottom-aligned to keep the waist at the stage edge. The full-width background,
 settings overlay and touch area keep their original sizes.
 
 Mouth endpoints use rounded cubic contours and Neutral has a very slight smile, authored in `smooth_expressions.py`. The eyes, pupil notches and widths
 remain those of the approved study. The generator applies the shared join-rounding
 audit and regenerates matching SVG/runtime assets and the preview together.
+
+The exporter writes Android assets into the sibling PopKit checkout. Set
+`POPKIT_DIR=/absolute/path/to/popkit` for another location. Review and release
+those changes in PopKit, then update SplitEasy’s pinned library version.

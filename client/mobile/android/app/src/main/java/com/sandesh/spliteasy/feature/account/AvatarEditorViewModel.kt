@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
 import com.sandesh.spliteasy.data.repository.AuthRepository
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +28,7 @@ class AvatarEditorViewModel @Inject constructor(private val repository: AuthRepo
     private val _uiState = MutableStateFlow(AvatarEditorState())
     val uiState = _uiState.asStateFlow()
 
-    fun save(config: SEAvatarConfig, version: Long) {
+    fun save(config: PopKitAvatarConfig, version: Long) {
         if (_uiState.value.saving || _uiState.value.saved || _uiState.value.conflict) return
         val token = repository.session.value?.token ?: return
         _uiState.value = AvatarEditorState(saving = true)

@@ -20,7 +20,7 @@
     <string name="friend_remove_body">Remove %1$s from your friends? Shared groups and recorded expenses will stay.</string>
     <string name="history_recorded_by">Recorded by %1$s</string>
     <string name="analytics_explore">Explore analytics</string>
-    <string name="analytics_scope">Your expense shares across your current groups for the applied dates. Currencies are shown separately.</string>
+    <string name="analytics_scope">Your share of group expenses. Currencies stay separate.</string>
     <string name="personal_analytics_range">Date range</string>
     <string name="analytics_last_30">Last 30 days</string>
     <string name="analytics_last_90">Last 90 days</string>
@@ -46,7 +46,7 @@
     <string name="guide_groups_title">Create your shared space</string>
     <string name="guide_groups_body">Tap Add, then Create group. Choose a name and currency, and add friends or share an invitation.</string>
     <string name="guide_join_title">Already have an invitation?</string>
-    <string name="guide_join_body">Use Join from invite below the group list to paste a link. Review the group before confirming.</string>
+    <string name="guide_join_body">Use Join from invite above the group list to paste a link. Review the group before confirming.</string>
     <string name="guide_expenses_title">Add your first expense</string>
     <string name="guide_expenses_body">In Expenses, tap Add expense. Enter who paid, the amount and how to split it. Notes and photos are optional.</string>
     <string name="guide_balances_title">See who owes what</string>
@@ -61,7 +61,7 @@
     <string name="sign_in_title">Welcome back</string>
     <string name="sign_in_description">Sign in to manage shared expenses and settle up with your groups.</string>
     <string name="sign_in_new_account">New to SplitEasy?</string>
-    <string name="email_placeholder">you@example.com</string>
+    <string name="email_placeholder">you@spliteasy.com</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="email_label">Email</string>
@@ -169,6 +169,19 @@
     <string name="expense_retry_same">Retry same expense</string>
     <string name="expense_conflict">This expense changed or is locked by a settlement. Pull down to refresh and review it before editing again.</string>
     <string name="register_title">CREATE ACCOUNT</string>
+    <string name="register_email_domain" translatable="false">\@spliteasy.com</string>
+    <string name="register_email_placeholder">your.name</string>
+    <string name="register_email_hint">Enter a username. Your email ends in @spliteasy.com.</string>
+    <string name="register_email_error">Enter a valid email username, such as alex.</string>
+    <string name="register_heading">Create your account</string>
+    <string name="register_description">Start sharing expenses with your group.</string>
+    <string name="register_name_error">Enter a name of up to 100 characters.</string>
+    <string name="register_password_hint">Use at least 12 characters. Some symbols take more space.</string>
+    <string name="register_password_short">Use a longer password, such as a phrase of 12 or more characters.</string>
+    <string name="register_password_long">This password is too long. Shorten it or use fewer symbols.</string>
+    <string name="register_creating">Creating account…</string>
+    <string name="register_sign_in">Already have an account? Sign in</string>
+    <string name="register_success">Account created. Sign in to continue.</string>
     <string name="register_name">Name</string>
     <string name="register_validation">Enter a name, a valid email, and a password of 12–128 bytes.</string>
     <string name="register_failed">Couldn’t create your account. Check your details or try signing in if you already registered.</string>
@@ -348,4 +361,24 @@
     <string name="expense_photo">Expense photo</string>
     <string name="expense_photo_close">Close</string>
     <string name="expense_photo_failed">Couldn’t load this photo. Try again.</string>
+    <string name="analytics_partial_week">The last point covers fewer than seven days.</string>
+    <string name="analytics_applied_filters">%1$s – %2$s · %3$s · %4$s</string>
+    <string name="analytics_all_currencies">Default currency</string>
+    <string name="groups_you_owe">You owe %1$s</string>
+    <string name="groups_you_receive">You’re owed %1$s</string>
+    <string name="groups_settled">Settled up</string>
+    <string name="expense_list_metadata">%1$s · %2$s</string>
+    <string name="view_all">View all</string>
+    <string name="friends_search_label">Find in loaded friends</string>
+    <string name="friends_search_empty">No matching friends in this list.</string>
+    <string name="friend_manage">Manage friendship</string>
+    <string name="shared_groups_title">Shared groups</string>
+    <string name="shared_groups_empty">You have no groups in common.</string>
+    <string name="profile_edit_avatar">Edit avatar</string>
+    <string name="shared_groups_more">More shared groups are available in Groups.</string>
+    <plurals name="friends_loaded_count">
+        <item quantity="one">%1$d of %2$d loaded friend</item>
+        <item quantity="other">%1$d of %2$d loaded friends</item>
+    </plurals>
+    <string name="friend_removing">Removing friend…</string>
 </resources>

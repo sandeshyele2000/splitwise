@@ -43,10 +43,10 @@ import com.sandesh.spliteasy.data.remote.dto.ExpenseParticipant
 import com.sandesh.spliteasy.data.remote.dto.ExpenseRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -80,11 +80,11 @@ internal fun ExpenseEditorScreen(
     BackHandler(enabled = state.busy || state.pendingCreate || hasDraft) {
         if (!state.busy) leave()
     }
-    SEScreen(
+    PopKitScreen(
         title = stringResource(if (editing) R.string.edit_expense else R.string.add_expense),
         floatingActionsBottomPadding =
             if (state.group != null && !state.pendingCreate) with(density) { footerHeight.toDp() }
-            else SESpacing.none,
+            else PopKitSpacing.none,
         onBack = leave.takeUnless { state.busy },
         isRefreshing = state.refreshing,
         refreshEnabled = !state.busy,
@@ -92,21 +92,21 @@ internal fun ExpenseEditorScreen(
     ) {
         Column(
             Modifier.fillMaxSize().imePadding(),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
         ) {
             if (state.busy && state.group == null)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    SEProgressIndicator(Modifier.padding(SESpacing.screenPadding))
+                    PopKitProgressIndicator(Modifier.padding(PopKitSpacing.screenPadding))
                 }
             if (state.failed) {
                 if (state.group == null && !state.pendingCreate)
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_retry),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
-                SEText(
+                PopKitText(
                     stringResource(
                         when {
                             state.pendingCreate -> R.string.expense_pending
@@ -114,8 +114,8 @@ internal fun ExpenseEditorScreen(
                             else -> R.string.ledger_request_failed
                         }
                     ),
-                    color = SETheme.colors.error,
-                    modifier = Modifier.padding(SESpacing.screenPadding).fillMaxWidth(),
+                    color = PopKitTheme.colors.error,
+                    modifier = Modifier.padding(PopKitSpacing.screenPadding).fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -125,47 +125,47 @@ internal fun ExpenseEditorScreen(
                     Column(
                         Modifier.weight(1f)
                             .verticalScroll(scrollState)
-                            .padding(SESpacing.screenPadding),
-                        verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                            .padding(PopKitSpacing.screenPadding),
+                        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
                     ) {
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.expense_select_group),
-                            style = SETheme.typography.titleLarge,
+                            style = PopKitTheme.typography.titleLarge,
                         )
                         state.groups.forEach { item ->
-                            SECard(
+                            PopKitCard(
                                 Modifier.fillMaxWidth(),
                                 onClick = { onGroup(item.id) },
                                 enabled = !state.busy,
                             ) {
-                                SEText(item.name, style = SETheme.typography.titleMedium)
+                                PopKitText(item.name, style = PopKitTheme.typography.titleMedium)
                             }
                         }
                         if (state.moreGroups)
                             LedgerButton(R.string.load_more_groups, onLoadMore, !state.busy)
                         if (state.groups.isEmpty() && !state.busy && !state.failed) {
-                            SEIllustration(
+                            PopKitIllustration(
                                 painterResource(R.drawable.mascot_empty_groups),
                                 null,
                                 Modifier.fillMaxWidth(),
-                                size = SETheme.dimensions.illustrationCompact,
+                                size = PopKitTheme.dimensions.illustrationCompact,
                             )
 
-                            SEText(stringResource(R.string.expense_no_group))
+                            PopKitText(stringResource(R.string.expense_no_group))
                         }
                     }
                 group != null && state.pendingCreate ->
-                    Column(Modifier.padding(SESpacing.screenPadding)) {
+                    Column(Modifier.padding(PopKitSpacing.screenPadding)) {
                         if (state.busy) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                SEProgressIndicator()
+                                PopKitProgressIndicator()
                             }
-                            SEText(stringResource(R.string.expense_saving))
+                            PopKitText(stringResource(R.string.expense_saving))
                         } else {
                             LedgerButton(
                                 R.string.expense_retry_same,
                                 { onSave(null) },
-                                style = SEButtonStyle.Primary,
+                                style = PopKitButtonStyle.Primary,
                                 elevated = true,
                             )
                         }
@@ -188,7 +188,7 @@ internal fun ExpenseEditorScreen(
         }
     }
     if (confirmLeave) {
-        SEModal(
+        PopKitModal(
             title =
                 stringResource(
                     if (state.pendingCreate) R.string.expense_leave_pending
@@ -196,22 +196,22 @@ internal fun ExpenseEditorScreen(
                 ),
             onDismissRequest = { confirmLeave = false },
             actions = {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.expense_keep_editing),
                     { confirmLeave = false },
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(
                         if (state.pendingCreate) R.string.expense_leave_pending
                         else R.string.expense_discard
                     ),
                     onBack,
-                    style = SEButtonStyle.Danger,
+                    style = PopKitButtonStyle.Danger,
                 )
             },
         ) {
-            SEText(
+            PopKitText(
                 stringResource(
                     if (state.pendingCreate) R.string.expense_leave_pending_message
                     else R.string.expense_discard_message
@@ -357,20 +357,20 @@ private fun ExpenseForm(
 
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(scrollState).padding(SESpacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
+            Modifier.weight(1f).verticalScroll(scrollState).padding(PopKitSpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.sectionGap),
         ) {
-            SEText(
+            PopKitText(
                 group.name,
-                style = SETheme.typography.bodyMedium,
-                color = SETheme.colors.onSurfaceVariant,
+                style = PopKitTheme.typography.bodyMedium,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
-                SEText(
+            Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap)) {
+                PopKitText(
                     stringResource(R.string.expense_details),
-                    style = SETheme.typography.titleLarge,
+                    style = PopKitTheme.typography.titleLarge,
                 )
-                SETextField(
+                PopKitTextField(
                     value = description,
                     onValueChange = {
                         description = it
@@ -381,11 +381,11 @@ private fun ExpenseForm(
                     isError = submitted && !descriptionValid,
                     supportingText =
                         if (submitted && !descriptionValid) {
-                            { SEText(stringResource(R.string.expense_description_error)) }
+                            { PopKitText(stringResource(R.string.expense_description_error)) }
                         } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SETextField(
+                PopKitTextField(
                     value = amount,
                     onValueChange = {
                         amount = it
@@ -393,10 +393,10 @@ private fun ExpenseForm(
                     },
                     labelText = stringResource(R.string.expense_amount),
                     trailingIcon = {
-                        SEText(
+                        PopKitText(
                             group.currency,
-                            style = SETheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = SESpacing.medium),
+                            style = PopKitTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = PopKitSpacing.medium),
                         )
                     },
                     keyboardOptions =
@@ -409,11 +409,11 @@ private fun ExpenseForm(
                     isError = submitted && total == null,
                     supportingText =
                         if (submitted && total == null) {
-                            { SEText(stringResource(R.string.expense_amount_error)) }
+                            { PopKitText(stringResource(R.string.expense_amount_error)) }
                         } else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SETextArea(
+                PopKitTextArea(
                     notes,
                     {
                         notes = it
@@ -424,19 +424,19 @@ private fun ExpenseForm(
                     enabled = enabled,
                     isError = notes.codePointCount(0, notes.length) > 5000,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.expense_add_photo),
                     {
                         picker.launch(arrayOf("image/jpeg", "image/png"))
                     },
                     enabled = enabled && photos.size < 3,
-                    style = SEButtonStyle.Secondary,
+                    style = PopKitButtonStyle.Secondary,
                     elevated = false,
                 )
-                SEText(
+                PopKitText(
                     stringResource(R.string.expense_photo_hint),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.onSurfaceVariant,
+                    style = PopKitTheme.typography.bodySmall,
+                    color = PopKitTheme.colors.onSurfaceVariant,
                 )
                 if (photos.isNotEmpty()) {
                     ExpensePhotoGallery(
@@ -457,15 +457,15 @@ private fun ExpenseForm(
                         )
                 }
                     .getOrDefault(date)
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.expense_date_action, dateLabel),
                     onClick = { showDatePicker = true },
                     enabled = enabled,
-                    style = SEButtonStyle.Secondary,
+                    style = PopKitButtonStyle.Secondary,
                     modifier = Modifier.fillMaxWidth(),
                     elevated = false,
                 )
-                SESelect(
+                PopKitSelect(
                     stringResource(R.string.ledger_category),
                     LedgerCategory.entries.drop(1),
                     category,
@@ -478,7 +478,7 @@ private fun ExpenseForm(
                     leadingContent = { CategoryIcon(it) },
                 )
                 if (category == LedgerCategory.Other) {
-                    SETextField(
+                    PopKitTextField(
                         categoryDetail,
                         {
                             categoryDetail = it
@@ -489,16 +489,16 @@ private fun ExpenseForm(
                         enabled = enabled,
                         isError = categoryDetail.codePointCount(0, categoryDetail.length) > 80,
                     )
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.expense_category_detail_help),
-                        style = SETheme.typography.bodySmall,
-                        color = SETheme.colors.onSurfaceVariant,
+                        style = PopKitTheme.typography.bodySmall,
+                        color = PopKitTheme.colors.onSurfaceVariant,
                     )
                 }
                 members
                     .firstOrNull { it.id == payerId }
                     ?.let { payer ->
-                        SESelect(
+                        PopKitSelect(
                             label = stringResource(R.string.expense_payer),
                             options = members,
                             selected = payer,
@@ -512,13 +512,14 @@ private fun ExpenseForm(
                         )
                     }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
-                SEText(
+            Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap)) {
+                PopKitText(
                     stringResource(R.string.expense_split),
-                    style = SETheme.typography.titleLarge,
+                    style = PopKitTheme.typography.titleLarge,
                 )
-                SETabs(
-                    items = ExpenseSplit.entries.map { SETabItem(it, stringResource(it.label)) },
+                PopKitTabs(
+                    items =
+                        ExpenseSplit.entries.map { PopKitTabItem(it, stringResource(it.label)) },
                     selected = split,
                     onSelect = {
                         split = it
@@ -528,7 +529,7 @@ private fun ExpenseForm(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (original?.splitType == "percentage")
-                    SEText(stringResource(R.string.expense_edit_percentage))
+                    PopKitText(stringResource(R.string.expense_edit_percentage))
                 if (split != ExpenseSplit.Equal) {
                     val remaining =
                         if (split == ExpenseSplit.Exact) {
@@ -544,21 +545,22 @@ private fun ExpenseForm(
                                 .stripTrailingZeros()
                                 .toPlainString() + "%"
                         }
-                    SEText(
+                    PopKitText(
                         stringResource(
                             if (remaining < 0) R.string.expense_split_over
                             else R.string.expense_split_remaining,
                             remainingLabel,
                         ),
                         color =
-                            if (remaining < 0 || (submitted && !validSplit)) SETheme.colors.error
-                            else SETheme.colors.onSurfaceVariant,
+                            if (remaining < 0 || (submitted && !validSplit))
+                                PopKitTheme.colors.error
+                            else PopKitTheme.colors.onSurfaceVariant,
                     )
                 }
-                SEText(
+                PopKitText(
                     stringResource(R.string.expense_selected_count, participants.size),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.onSurfaceVariant,
+                    style = PopKitTheme.typography.bodySmall,
+                    color = PopKitTheme.colors.onSurfaceVariant,
                 )
                 val equalShares =
                     if (split == ExpenseSplit.Equal && total != null && participants.isNotEmpty()) {
@@ -569,8 +571,8 @@ private fun ExpenseForm(
                 members.forEachIndexed { index, member ->
                     val label = memberLabel(member.id, members)
                     val checked = member.id in selectedIds
-                    Column(verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall)) {
-                        SECheckbox(
+                    Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.extraSmall)) {
+                        PopKitCheckbox(
                             checked,
                             { include ->
                                 selectedIds =
@@ -592,7 +594,7 @@ private fun ExpenseForm(
                             leadingContent = { MemberAvatar(member) },
                         )
                         if (checked && split == ExpenseSplit.Exact) {
-                            SETextField(
+                            PopKitTextField(
                                 value = shareAmounts.getOrElse(index) { "" },
                                 onValueChange = { value ->
                                     shareAmounts =
@@ -612,7 +614,7 @@ private fun ExpenseForm(
                             )
                         }
                         if (checked && split == ExpenseSplit.Percentage) {
-                            SETextField(
+                            PopKitTextField(
                                 value = percentages.getOrElse(index) { "" },
                                 onValueChange = { value ->
                                     percentages =
@@ -634,9 +636,9 @@ private fun ExpenseForm(
                     }
                 }
                 if (submitted && participants.isEmpty()) {
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.expense_participants_error),
-                        color = SETheme.colors.error,
+                        color = PopKitTheme.colors.error,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                     )
@@ -658,7 +660,7 @@ private fun ExpenseForm(
         )
     }
     if (showDatePicker) {
-        SEDatePickerDialog(
+        PopKitDatePickerDialog(
             selectedDateMillis = runCatching {
                     LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
                 }
@@ -691,7 +693,7 @@ private fun ExpenseForm(
                 categoryDetail =
                     if (category == LedgerCategory.Other) categoryDetail.trim() else "",
             )
-        SEModal(
+        PopKitModal(
             title = stringResource(R.string.expense_review),
             onDismissRequest = { confirm = false },
             actions = {
@@ -702,13 +704,13 @@ private fun ExpenseForm(
                         onSave(payload)
                     },
                     enabled,
-                    style = SEButtonStyle.Primary,
+                    style = PopKitButtonStyle.Primary,
                     elevated = true,
                 )
             },
         ) {
-            SEText(payload.description, style = SETheme.typography.titleMedium)
-            SEText(formatMoney(total, group.currency, locale))
+            PopKitText(payload.description, style = PopKitTheme.typography.titleMedium)
+            PopKitText(formatMoney(total, group.currency, locale))
             MemberIdentity(
                 checkNotNull(payerId),
                 members,
@@ -718,7 +720,7 @@ private fun ExpenseForm(
                 MemberIdentity(
                     participant.userId,
                     members,
-                    trailing = { SEText(formatMoney(share, group.currency, locale)) },
+                    trailing = { PopKitText(formatMoney(share, group.currency, locale)) },
                 )
             }
         }
@@ -737,27 +739,27 @@ private fun ExpenseReviewFooter(
 ) {
     Column(
         Modifier.fillMaxWidth()
-            .background(SETheme.colors.surfaceContainerLowest)
+            .background(PopKitTheme.colors.surfaceContainerLowest)
             .onSizeChanged { onHeightChanged(it.height) }
-            .padding(SESpacing.large),
-        verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+            .padding(PopKitSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
     ) {
         total?.let {
-            SEText(
+            PopKitText(
                 stringResource(R.string.expense_total, formatMoney(it, currency, locale)),
-                style = SETheme.typography.titleMedium,
+                style = PopKitTheme.typography.titleMedium,
             )
         }
         if (showError) {
-            SEText(
+            PopKitText(
                 stringResource(R.string.expense_check_fields),
-                color = SETheme.colors.error,
-                style = SETheme.typography.bodySmall,
+                color = PopKitTheme.colors.error,
+                style = PopKitTheme.typography.bodySmall,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
         }
-        SEButton(
+        PopKitButton(
             stringResource(R.string.expense_review),
             onClick = onReview,
             enabled = enabled,
@@ -820,7 +822,7 @@ internal fun LedgerField(
     enabled: Boolean,
     keyboard: KeyboardType = KeyboardType.Text,
 ) {
-    SETextField(
+    PopKitTextField(
         value,
         onChange,
         modifier = Modifier.fillMaxWidth(),
@@ -835,12 +837,13 @@ internal fun LedgerButton(
     label: Int,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    style: SEButtonStyle = SEButtonStyle.Text,
+    style: PopKitButtonStyle = PopKitButtonStyle.Text,
     elevated: Boolean = false,
-    color: SEButtonColor =
-        if (style == SEButtonStyle.Primary) SEButtonColor.Secondary else SEButtonColor.Neutral,
+    color: PopKitButtonColor =
+        if (style == PopKitButtonStyle.Primary) PopKitButtonColor.Secondary
+        else PopKitButtonColor.Neutral,
 ) {
-    SEButton(
+    PopKitButton(
         stringResource(label),
         onClick,
         enabled = enabled,

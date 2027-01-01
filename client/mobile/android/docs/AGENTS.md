@@ -38,7 +38,7 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 
 ## Android design and implementation rules
 
-- Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in the standalone `:designsystem` module.
+- Build the design system before feature screens: tokens, light/dark themes, typography, and reusable UI primitives in the independent PopKit Android library (`../popkit`).
 - Use the custom Figtree font throughout the app. Bundle licensed font assets locally, retain their license, and define weights through shared typography tokens. Do not substitute Roboto as the app font.
 - Never hardcode styling in screens or components. Define colors, typography, spacing, dimensions, shapes, elevation, and motion centrally as named tokens; consume them through the theme/design system. Literal token values belong only in their definitions.
 - Always use tokenized colors, including semantic roles for money owed, money receivable, pending sync, success, warning, and errors. Define light and dark variants; do not use raw hex colors or ad hoc Color values in feature code. Pair semantic colors with text/icons rather than relying on color alone.
@@ -60,9 +60,13 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 
 ## Post-login button colors
 
-- Do not use green action buttons after login. Green (`SEButtonColor.Primary`) is an explicit opt-in only for Welcome, sign-in and registration.
-- Filled create/save/confirm/continue/apply actions use blue (`SEButtonColor.Secondary`). Preserve the existing raised/flat hierarchy and uppercase primary-style labels.
-- Routine, cancel, dismiss and supporting picker actions use neutral text or neutral outlines (`SEButtonColor.Neutral`). Prominent navigation may use blue fills or outlines; destructive actions use red. Use tertiary accents only for a deliberate feature-specific highlight, never random color rotation.
+- Reserve `PopKitButtonColor.Primary` for authentication. SplitEasy maps this role
+  to purple; PopKit requires a host-provided palette. Do not introduce green
+  action buttons after login.
+- SplitEasy uses purple for identity, invitations and brand selections through its
+  app theme. Keep the reusable library palette independent.
+- Filled financial create/save/confirm/continue/apply actions use blue (`PopKitButtonColor.Secondary`). Preserve the existing raised/flat hierarchy and uppercase primary-style labels.
+- Routine, cancel, dismiss and supporting picker actions use neutral text or neutral outlines (`PopKitButtonColor.Neutral`). Prominent navigation may use blue fills or outlines; destructive actions use red. Use purple tertiary accents for identity/invitations and neutral supporting actions; avoid random color rotation.
 - Shared button defaults and form helpers must preserve this rule so post-login sheets, date pickers and new screens do not inherit green fills. Keep the theme's semantic feedback colors configurable.
 
 ## Component style and teaching workflow
@@ -70,23 +74,23 @@ Use MVVM only: Compose screen -> ViewModel -> concrete repository -> API/local s
 - Use Duolingo-inspired UI components: friendly bold typography, generous spacing, rounded outlines, solid fills, and a tactile raised appearance. Buttons should have a darker lower edge and visibly depress when pressed; cards and inputs should use clear borders and consistent corner treatment.
 - Preserve SplitEasy's Figtree typography and tokenized palette. This style direction does not select a new brand color; express it through shared component tokens for fills, borders, corners, depth and motion.
 - Define readable default, pressed, focused, disabled, loading and error states where applicable. Preserve Material/Compose accessibility semantics, keyboard interaction, large-text support and touch-target sizing when customizing components.
-- Use short shared-component names with the `SE` prefix, such as `SEButton` and `SETextField`. Implement the shared design system before composing feature screens.
+- Use shared-component names with the `PopKit` prefix, such as `PopKitButton` and `PopKitTextField`. Implement the shared design system before composing feature screens.
 - The user is learning Android and pastes code manually. Give small, ordered lessons with exact file paths, complete pasteable code, brief explanations and verification steps. Change application code directly only when the user asks for direct implementation.
 - Standalone semantic-color, custom-shape and catalog lessons are deferred at the user's request. Introduce necessary component tokens when implementing a component; do not require these deferred lessons before continuing.
 
 ## Standalone design system and Storybook
 
-- Shared UI primitives must live in `:designsystem` (`com.spliteasy.designsystem`). Use its SE components, theme and tokens in app screens; do not import Material components or recreate SE primitives in consumers. Foundation layout primitives remain available.
-- Keep the library independent of :app and :storybook, feature DTOs, Hilt, Retrofit, and navigation. It owns Figtree/font licensing and configurable, system-respecting haptics.
-- `:storybook` is a separate launcher app with a searchable component catalog, interactive previews, and a controls bottom sheet. Add a story and relevant controls when adding a reusable component.
+- Shared UI primitives live in PopKit (`io.github.sandeshyele2000.popkit`). Use its PopKit components, theme and tokens in app screens; do not import Material components or recreate PopKit primitives in consumers. Foundation layout primitives remain available.
+- Keep the library independent of consuming apps, feature DTOs, Hilt, Retrofit, and navigation. It owns Figtree/font licensing and configurable, system-respecting haptics.
+- PopKit includes an embeddable `PopKitStorybook` catalog with search, interactive previews and controls. Its sample app is only a host. Add a story and controls when adding a reusable component.
 - Preserve cancellation, keyboard/assistive activation, disabled/loading behavior, touch targets and the fast-tap visual press guarantee. Verify interaction changes with the design-system emulator tests.
 - Handle HTTP 401 for the current bearer session in the shared network interceptor. Keep login failures in the sign-in flow and ignore late responses from an older session.
 
-- Theme colors and token values must support runtime overrides through SETheme; local defaults remain functional without a backend. Future /api/ui fetching/DTO mapping belongs in the app, never in :designsystem. Keep touch-target validation and use the active theme inside drawing/animation callbacks.
+- PopKitTheme requires the complete app color palette. Structural tokens retain overridable defaults. Future /api/ui fetching/DTO mapping belongs in the app, never in PopKit. Keep touch-target validation and use the active theme inside drawing/animation callbacks.
 
-- SEBottomSheet uses square corners (RectangleShape); do not apply rounded card/modal shapes to the sheet container.
+- PopKitBottomSheet uses square corners (RectangleShape); do not apply rounded card/modal shapes to the sheet container.
 
-- Use SEScreen for feature screen chrome, insets and optional pull-to-refresh. Keep refresh out of the top bar and use flat styling for routine actions and selected bottom tabs. It never owns fetching or triggers refresh on entry/resume. Keep loaded Groups state in its navigation-entry ViewModel across tab visits. Returning from Create Group refreshes only if a valid create request was actually sent (including uncertain failures), never for opening/canceling or local validation alone. Explicit user refresh remains available.
+- Use PopKitScreen for feature screen chrome, insets and optional pull-to-refresh. Keep refresh out of the top bar and use flat styling for routine actions and selected bottom tabs. It never owns fetching or triggers refresh on entry/resume. Keep loaded Groups state in its navigation-entry ViewModel across tab visits. Returning from Create Group refreshes only if a valid create request was actually sent (including uncertain failures), never for opening/canceling or local validation alone. Explicit user refresh remains available.
 
 ## Navigation and refresh
 

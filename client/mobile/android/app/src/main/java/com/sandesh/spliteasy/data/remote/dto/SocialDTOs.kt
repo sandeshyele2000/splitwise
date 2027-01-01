@@ -9,6 +9,8 @@ data class PublicProfileDTO(
     val createdAt: String,
     val isFriend: Boolean = false,
     val avatar: AvatarDTO? = null,
+    val sharedGroups: List<SharedGroupDTO>? = null,
+    val sharedGroupsMore: Boolean = false,
 )
 
 @Serializable
@@ -34,3 +36,5 @@ data class InvitePreviewDTO(
 @Serializable data class InviteTokenRequest(val token: String)
 
 @Serializable data class AddFriendsRequest(val userIds: List<Long>)
+
+@Serializable data class SharedGroupDTO(val id: Long, val name: String, val currency: String)

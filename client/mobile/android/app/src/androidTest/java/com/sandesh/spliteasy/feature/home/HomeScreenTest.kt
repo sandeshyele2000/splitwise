@@ -21,7 +21,7 @@ import com.sandesh.spliteasy.data.remote.dto.TransactionPersonDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.feature.analytics.AnalyticsScreen
 import com.sandesh.spliteasy.feature.analytics.AnalyticsUiState
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,7 +51,7 @@ class HomeScreenTest {
                 ),
             )
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 AnalyticsScreen(
                     AnalyticsUiState(
                         from = LocalDate.of(2026, 12, 1),
@@ -90,7 +90,7 @@ class HomeScreenTest {
                 "2026-12-31",
                 listOf(CurrencyAnalyticsDTO("USD", "unknown", "unknown")),
             )
-        compose.setContent { SETheme { HomeScreen(HomeUiState(analytics = data), {}, {}) } }
+        compose.setContent { SplitEasyTheme { HomeScreen(HomeUiState(analytics = data), {}, {}) } }
         compose
             .onNodeWithText("Spending summary is unavailable. Pull down to refresh.")
             .assertExists()
@@ -99,7 +99,7 @@ class HomeScreenTest {
 
     @Test
     fun homeShowsOnlyRecentActivityAndAnalytics() {
-        compose.setContent { SETheme { HomeScreen(HomeUiState(), {}, {}) } }
+        compose.setContent { SplitEasyTheme { HomeScreen(HomeUiState(), {}, {}) } }
         compose.onNodeWithText("Recent activity").assertExists()
         compose.onNodeWithText("Analytics").assertExists()
         compose.onNodeWithText("Your group balances").assertDoesNotExist()
@@ -123,7 +123,7 @@ class HomeScreenTest {
                 actor = TransactionPersonDTO(9, "Sam"),
             )
         compose.setContent {
-            SETheme { HomeScreen(HomeUiState(recentTransactions = listOf(payment)), {}, {}) }
+            SplitEasyTheme { HomeScreen(HomeUiState(recentTransactions = listOf(payment)), {}, {}) }
         }
         compose.onNodeWithText("Paid by Alex").assertIsDisplayed()
         compose.onNodeWithContentDescription("Recorded by Sam").assertIsDisplayed()
@@ -141,7 +141,7 @@ class HomeScreenTest {
                 listOf(CurrencyAnalyticsDTO("USD", "0", "0")),
             )
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 HomeScreen(
                     HomeUiState(analytics = data),
                     {},
@@ -175,7 +175,7 @@ class HomeScreenTest {
                     )
                 ),
             )
-        compose.setContent { SETheme { HomeScreen(HomeUiState(analytics = data), {}, {}) } }
+        compose.setContent { SplitEasyTheme { HomeScreen(HomeUiState(analytics = data), {}, {}) } }
         compose.onNodeWithText("Expenditure this month").assertExists()
         compose
             .onNodeWithText("Your expense shares across your current groups", substring = true)
@@ -198,7 +198,7 @@ class HomeScreenTest {
     fun detailedAnalyticsAppliesDatePreset() {
         var applied: Pair<LocalDate, LocalDate>? = null
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 AnalyticsScreen(
                     AnalyticsUiState(),
                     { from, through -> applied = from to through },
@@ -221,7 +221,7 @@ class HomeScreenTest {
     fun dismissingTheFilterSheetDoesNotApplyTheDraft() {
         var applies = 0
         compose.setContent {
-            SETheme { AnalyticsScreen(AnalyticsUiState(), { _, _ -> applies++ }, {}, {}) }
+            SplitEasyTheme { AnalyticsScreen(AnalyticsUiState(), { _, _ -> applies++ }, {}, {}) }
         }
         compose.onNodeWithContentDescription("Analytics filters").performClick()
         compose.onNodeWithContentDescription("Date range").performClick()
@@ -256,7 +256,9 @@ class HomeScreenTest {
                 ),
             )
         compose.setContent {
-            SETheme { AnalyticsScreen(AnalyticsUiState(analytics = data), { _, _ -> }, {}, {}) }
+            SplitEasyTheme {
+                AnalyticsScreen(AnalyticsUiState(analytics = data), { _, _ -> }, {}, {})
+            }
         }
         compose.onAllNodesWithText("$3.00").assertCountEquals(2)
         compose.onNodeWithText("Spending by category").performScrollTo().assertIsDisplayed()

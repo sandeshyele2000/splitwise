@@ -12,9 +12,9 @@ import androidx.compose.ui.test.performTextInput
 import com.sandesh.spliteasy.data.remote.dto.ExpenseRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.components.SEFab
-import com.spliteasy.designsystem.components.SEFabAction
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitFab
+import io.github.sandeshyele2000.popkit.components.PopKitFabAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,13 +27,13 @@ class ExpenseFabTest {
     fun actionSheetUsesTwoColumnsAndKeepsAnOddFinalActionInOneColumn() {
         var chosen: String? = null
         compose.setContent {
-            SETheme {
-                SEFab(
+            SplitEasyTheme {
+                PopKitFab(
                     "Add",
                     listOf(
-                        SEFabAction("New group") { chosen = "group" },
-                        SEFabAction("Add expense") { chosen = "expense" },
-                        SEFabAction("Settle up") { chosen = "settlement" },
+                        PopKitFabAction("New group") { chosen = "group" },
+                        PopKitFabAction("Add expense") { chosen = "expense" },
+                        PopKitFabAction("Settle up") { chosen = "settlement" },
                     ),
                 )
             }
@@ -58,7 +58,7 @@ class ExpenseFabTest {
         compose.setContent {
             var editor by remember { mutableStateOf(false) }
             var selected by remember { mutableStateOf<GroupDTO?>(null) }
-            SETheme {
+            SplitEasyTheme {
                 if (editor) {
                     ExpenseEditorScreen(
                         state =
@@ -77,11 +77,11 @@ class ExpenseFabTest {
                         onSave = { request = it },
                     )
                 } else {
-                    SEFab(
+                    PopKitFab(
                         "Add",
                         listOf(
-                            SEFabAction("New group") {},
-                            SEFabAction("Add expense") { editor = true },
+                            PopKitFabAction("New group") {},
+                            PopKitFabAction("Add expense") { editor = true },
                         ),
                     )
                 }

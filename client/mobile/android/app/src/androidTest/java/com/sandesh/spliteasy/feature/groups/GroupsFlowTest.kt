@@ -27,10 +27,10 @@ import com.sandesh.spliteasy.data.remote.dto.CreateGroupRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
-import com.spliteasy.designsystem.components.SEFab
-import com.spliteasy.designsystem.components.SEFabAction
-import com.spliteasy.designsystem.components.SEScaffold
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitFab
+import io.github.sandeshyele2000.popkit.components.PopKitFabAction
+import io.github.sandeshyele2000.popkit.components.PopKitScaffold
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -244,8 +244,8 @@ class GroupsFlowTest {
         var creates = 0
         var refreshes = 0
         compose.setContent {
-            SETheme {
-                SEScaffold { padding ->
+            SplitEasyTheme {
+                PopKitScaffold { padding ->
                     GroupsScreen(
                         state = GroupsUiState(),
                         onRefresh = { refreshes++ },
@@ -253,11 +253,11 @@ class GroupsFlowTest {
                         onDismissConfirmation = {},
                         modifier = Modifier.padding(padding),
                         floatingActionButton = {
-                            SEFab(
+                            PopKitFab(
                                 "Add",
                                 listOf(
-                                    SEFabAction("Create group") { creates++ },
-                                    SEFabAction("Add expense") {},
+                                    PopKitFabAction("Create group") { creates++ },
+                                    PopKitFabAction("Add expense") {},
                                 ),
                             )
                         },
@@ -281,8 +281,8 @@ class GroupsFlowTest {
         var cancels = 0
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
-            SETheme {
-                SEScaffold { padding ->
+            SplitEasyTheme {
+                PopKitScaffold { padding ->
                     CreateGroupScreen(
                         state,
                         vm::onNameChange,

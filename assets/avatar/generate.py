@@ -6,6 +6,7 @@ The source directory contains generated tint masks; icons and references are sep
 
 from pathlib import Path
 import math
+import os
 import re
 import json
 from math import degrees
@@ -14,7 +15,10 @@ from smooth_expressions import refine_expressions
 
 root = Path(__file__).resolve().parents[2]
 src = root / "assets/avatar"
-res = root / "client/mobile/android/designsystem/src/main/res/drawable"
+popkit = Path(os.environ.get("POPKIT_DIR", root.parent / "popkit"))
+res = popkit / "popkit/src/main/res/drawable"
+if not res.is_dir():
+    raise SystemExit("PopKit drawable directory not found. Set POPKIT_DIR to its repository path.")
 art = {}
 
 
@@ -332,7 +336,7 @@ assert max(v["maximumJoinAngleDegrees"] for v in audit.values()) < 4.1
 # Remove replaced masks, retaining source/runtime parity.
 for f in src.glob("*.svg"):
     f.unlink()
-for f in res.glob("se_avatar_*.xml"):
+for f in res.glob("popkit_avatar_*.xml"):
     f.unlink()
 for name, path in art.items():
     even = name.startswith("accessory_")
@@ -351,7 +355,7 @@ for name, path in art.items():
     (src / (name + ".svg")).write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 182">{svg_paths}</svg>\n'
     )
-    (res / ("se_avatar_" + name + ".xml")).write_text(
+    (res / ("popkit_avatar_" + name + ".xml")).write_text(
         (
             f'<vector xmlns:android="http://schemas.android.com/apk/res/android" '
             f'android:width="200dp" android:height="182dp" android:viewportWidth="200" '

@@ -11,9 +11,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -36,12 +36,12 @@ internal fun ActivityFiltersSheet(
         (start == null && end == null) || (start != null && end != null && !end.isBefore(start))
     val locale = LocalConfiguration.current.locales[0]
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    SEBottomSheet(stringResource(R.string.activity_filter), onDismiss) { dismiss ->
+    PopKitBottomSheet(stringResource(R.string.activity_filter), onDismiss) { dismiss ->
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.medium),
         ) {
-            SESelect(
+            PopKitSelect(
                 stringResource(R.string.activity_filter_type),
                 HistoryFilter.entries,
                 type,
@@ -57,40 +57,40 @@ internal fun ActivityFiltersSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            SEText(
+            PopKitText(
                 stringResource(R.string.activity_range_hint),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
-            SEButton(
+            PopKitButton(
                 stringResource(
                     R.string.activity_date_button,
                     stringResource(R.string.activity_range_start),
                     start?.format(dates) ?: stringResource(R.string.activity_choose_date),
                 ),
                 { picker = "start" },
-                style = SEButtonStyle.Secondary,
+                style = PopKitButtonStyle.Secondary,
                 elevated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
-            SEButton(
+            PopKitButton(
                 stringResource(
                     R.string.activity_date_button,
                     stringResource(R.string.activity_range_end),
                     end?.format(dates) ?: stringResource(R.string.activity_choose_date),
                 ),
                 { picker = "end" },
-                style = SEButtonStyle.Secondary,
+                style = PopKitButtonStyle.Secondary,
                 elevated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!valid)
-                SEText(
+                PopKitText(
                     stringResource(R.string.activity_invalid_range),
-                    color = SETheme.colors.error,
+                    color = PopKitTheme.colors.error,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
-            SEButton(
+            PopKitButton(
                 stringResource(R.string.activity_apply_filters),
                 {
                     onApply(type, start, end)
@@ -99,14 +99,14 @@ internal fun ActivityFiltersSheet(
                 enabled = valid,
                 modifier = Modifier.fillMaxWidth(),
             )
-            SEButton(
+            PopKitButton(
                 stringResource(R.string.activity_reset_filters),
                 {
                     type = HistoryFilter.All
                     from = null
                     to = null
                 },
-                style = SEButtonStyle.Text,
+                style = PopKitButtonStyle.Text,
                 elevated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -114,7 +114,7 @@ internal fun ActivityFiltersSheet(
     }
     picker?.let { field ->
         val selected = (if (field == "start") start else end) ?: state.selectedDate
-        SEDatePickerDialog(
+        PopKitDatePickerDialog(
             selectedDateMillis = selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
             onConfirm = { millis ->
                 val date =

@@ -5,6 +5,7 @@ Runtime and regular generation require none of these packages.
 """
 
 from pathlib import Path
+import os
 from PIL import Image
 import numpy as np, cv2, json, math
 
@@ -199,7 +200,10 @@ M = np.float32([[scale, 0, 50 - left * scale], [0, scale, 129 - bottom * scale]]
 golden = cv2.warpAffine(
     v, M, (200, 182), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(251, 244, 229)
 )
-assets = root / "client/mobile/android/designsystem/src/androidTest/assets"
+popkit = Path(os.environ.get("POPKIT_DIR", root.parent / "popkit"))
+if not (popkit / "popkit/src/main/res/drawable").is_dir():
+    raise SystemExit("PopKit drawable directory not found. Set POPKIT_DIR to its repository path.")
+assets = popkit / "popkit/src/androidTest/assets"
 assets.mkdir(parents=True, exist_ok=True)
 Image.fromarray(golden).save(assets / "avatar-approved-soft-smile.png")
 palette.update(

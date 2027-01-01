@@ -16,9 +16,9 @@ import com.sandesh.spliteasy.feature.groups.GroupsScreen
 import com.sandesh.spliteasy.feature.groups.GroupsUiState
 import com.sandesh.spliteasy.feature.home.HomeScreen
 import com.sandesh.spliteasy.feature.home.HomeUiState
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +32,7 @@ class FirstUseJourneyTest {
         var navigation = 0
         compose.setContent {
             var visible by remember { mutableStateOf(true) }
-            SETheme {
+            SplitEasyTheme {
                 HomeScreen(
                     HomeUiState(),
                     {},
@@ -61,13 +61,13 @@ class FirstUseJourneyTest {
         var tapped = 0
         compose.setContent {
             var visible by remember { mutableStateOf(true) }
-            SETheme {
+            SplitEasyTheme {
                 GroupsScreen(
                     GroupsUiState(),
                     {},
                     {},
                     {},
-                    floatingActionButton = { SEButton("Add", { tapped++ }) },
+                    floatingActionButton = { PopKitButton("Add", { tapped++ }) },
                     showFirstUse = visible,
                     onDismissFirstUse = { visible = false },
                 )
@@ -86,9 +86,9 @@ class FirstUseJourneyTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                SETheme(darkTheme = true) {
+                SplitEasyTheme(darkTheme = true) {
                     FirstUseTip(FirstUseGuide.Ledger, true, { dismissed++ }) {
-                        SEText("Group sections")
+                        PopKitText("Group sections")
                     }
                 }
             }

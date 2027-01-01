@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sandesh.spliteasy.data.remote.dto.*
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,7 +86,7 @@ class ExpenseDetailsUxTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                SETheme {
+                SplitEasyTheme {
                     Box {
                         ExpenseDetailsSheet(
                             expense =

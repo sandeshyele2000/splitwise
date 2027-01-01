@@ -16,8 +16,8 @@ import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -40,40 +40,40 @@ internal fun ExpenseDetailsSheet(
             .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     }
         .getOrDefault(expense.expenseDate)
-    SEBottomSheet(stringResource(R.string.expense_details), onDismiss) { _ ->
+    PopKitBottomSheet(stringResource(R.string.expense_details), onDismiss) { _ ->
         LazyColumn(
             Modifier.weight(1f, fill = false).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large),
         ) {
             item(key = "summary") {
                 Column(
                     Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
                 ) {
-                    SEText(expense.description, style = SETheme.typography.titleLarge)
-                    SEText(
+                    PopKitText(expense.description, style = PopKitTheme.typography.titleLarge)
+                    PopKitText(
                         formatMoney(expense.amount, group.currency, locale),
-                        style = SETheme.typography.headlineMedium,
+                        style = PopKitTheme.typography.headlineMedium,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+                        horizontalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
                     ) {
                         CategoryIcon(
                             LedgerCategory.entries.firstOrNull {
                                 it.value.equals(expense.category, ignoreCase = true)
                             } ?: LedgerCategory.Other
                         )
-                        SEText(
+                        PopKitText(
                             categoryLabel(expense.category),
-                            style = SETheme.typography.labelMedium,
-                            color = SETheme.colors.secondary,
+                            style = PopKitTheme.typography.labelMedium,
+                            color = PopKitTheme.colors.secondary,
                         )
                     }
-                    SEText(
+                    PopKitText(
                         date,
-                        style = SETheme.typography.bodySmall,
-                        color = SETheme.colors.onSurfaceVariant,
+                        style = PopKitTheme.typography.bodySmall,
+                        color = PopKitTheme.colors.onSurfaceVariant,
                     )
                 }
             }
@@ -82,7 +82,7 @@ internal fun ExpenseDetailsSheet(
                     expense.categoryDetail.isNotBlank()
             )
                 item(key = "category-detail") {
-                    SEText(
+                    PopKitText(
                         stringResource(
                             R.string.expense_category_detail_value,
                             expense.categoryDetail,
@@ -92,11 +92,11 @@ internal fun ExpenseDetailsSheet(
             if (expense.notes.isNotBlank())
                 item(key = "notes") {
                     Column(Modifier.fillMaxWidth()) {
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.expense_notes),
-                            style = SETheme.typography.titleSmall,
+                            style = PopKitTheme.typography.titleSmall,
                         )
-                        SEText(expense.notes)
+                        PopKitText(expense.notes)
                     }
                 }
             if (expense.photos.isNotEmpty()) {
@@ -123,8 +123,8 @@ internal fun ExpenseDetailsSheet(
                 }
             }
             item(key = "split") {
-                Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large)) {
-                    SEDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large)) {
+                    PopKitDivider()
                     val split =
                         stringResource(
                             when (expense.splitType) {
@@ -133,9 +133,9 @@ internal fun ExpenseDetailsSheet(
                                 else -> R.string.expense_equal
                             }
                         )
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.expense_split_summary, expense.shares.size, split),
-                        style = SETheme.typography.titleSmall,
+                        style = PopKitTheme.typography.titleSmall,
                     )
                 }
             }
@@ -147,9 +147,9 @@ internal fun ExpenseDetailsSheet(
                     supportingText =
                         if (share.userId == viewer) stringResource(R.string.group_you) else null,
                     trailing = {
-                        SEText(
+                        PopKitText(
                             formatMoney(share.amount, group.currency, locale),
-                            style = SETheme.typography.labelLarge,
+                            style = PopKitTheme.typography.labelLarge,
                         )
                     },
                 )
@@ -158,18 +158,18 @@ internal fun ExpenseDetailsSheet(
         if (viewer == expense.createdBy || viewer == group.ownerId) {
             Column(
                 Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(SETheme.spacing.extraSmall),
+                verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.extraSmall),
             ) {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.edit_expense),
                     onEdit,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.ledger_delete_expense),
                     onDelete,
-                    style = SEButtonStyle.Text,
-                    color = SEButtonColor.Danger,
+                    style = PopKitButtonStyle.Text,
+                    color = PopKitButtonColor.Danger,
                     elevated = false,
                     modifier = Modifier.fillMaxWidth(),
                 )

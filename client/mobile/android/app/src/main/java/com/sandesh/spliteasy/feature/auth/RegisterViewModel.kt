@@ -22,6 +22,10 @@ class RegisterViewModel @Inject constructor(private val repository: AuthReposito
     private val _state = MutableStateFlow(RegisterState())
     val state = _state.asStateFlow()
 
+    fun clearError() {
+        if (_state.value.failed) _state.value = _state.value.copy(failed = false)
+    }
+
     fun register(request: RegisterRequest) {
         if (_state.value.busy || _state.value.email != null) return
         _state.value = RegisterState(busy = true)

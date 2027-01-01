@@ -1,5 +1,6 @@
 package com.sandesh.spliteasy.feature.analytics
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,19 +19,18 @@ import com.sandesh.spliteasy.data.remote.dto.CurrencyAnalyticsDTO
 import com.sandesh.spliteasy.data.remote.dto.DailySpendingDTO
 import com.sandesh.spliteasy.feature.ledger.LedgerCategory
 import com.sandesh.spliteasy.feature.ledger.normalizeCategoryDetail
-import com.spliteasy.designsystem.components.SEAccordion
-import com.spliteasy.designsystem.components.SEBarChart
-import com.spliteasy.designsystem.components.SEBarChartItem
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SELineChart
-import com.spliteasy.designsystem.components.SELineChartItem
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitAccordion
+import io.github.sandeshyele2000.popkit.components.PopKitBarChart
+import io.github.sandeshyele2000.popkit.components.PopKitBarChartItem
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitLineChart
+import io.github.sandeshyele2000.popkit.components.PopKitLineChartItem
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 internal fun categoryTrendDays(
     days: List<CategoryDayDTO>,
@@ -55,9 +55,10 @@ internal fun SpendingTrend(
     category: LedgerCategory,
     detail: String?,
 ) {
-    var expanded by rememberSaveable(summary.currency) { mutableStateOf(true) }
+    var expanded by rememberSaveable(summary.currency, detailed) { mutableStateOf(detailed) }
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val formatter =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
     val activeDetail = detail.takeIf { category == LedgerCategory.Other }
     val weeks =
         remember(summary, from, to, category, activeDetail) {
@@ -79,7 +80,7 @@ internal fun SpendingTrend(
             }
                 .getOrNull()
         }
-    SEAccordion(
+    PopKitAccordion(
         stringResource(R.string.home_analytics_trend),
         expanded,
         { expanded = it },
@@ -91,23 +92,23 @@ internal fun SpendingTrend(
             ),
     ) {
         if (weeks == null) {
-            SEText(stringResource(R.string.analytics_trend_unavailable))
+            PopKitText(stringResource(R.string.analytics_trend_unavailable))
         } else if (weeks.all { it.second.signum() == 0 }) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_empty_history),
                 null,
                 Modifier.fillMaxWidth(),
-                size = SETheme.dimensions.illustrationCompact,
+                size = PopKitTheme.dimensions.illustrationCompact,
             )
-            SEText(stringResource(R.string.analytics_empty))
+            PopKitText(stringResource(R.string.analytics_empty))
         } else {
             val max = weeks.maxOf { it.second }.max(BigDecimal.ONE)
             fun fraction(amount: BigDecimal) =
                 amount.divide(max, 8, RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
             if (detailed) {
-                SELineChart(
+                PopKitLineChart(
                     weeks.map { (date, amount) ->
-                        SELineChartItem(
+                        PopKitLineChartItem(
                             formatter.format(date),
                             fraction(amount),
                             formatMoney(amount, summary.currency, locale),
@@ -117,9 +118,9 @@ internal fun SpendingTrend(
                     minimumLabel = formatMoney(BigDecimal.ZERO, summary.currency, locale),
                 )
             } else {
-                SEBarChart(
+                PopKitBarChart(
                     weeks.map { (date, amount) ->
-                        SEBarChartItem(
+                        PopKitBarChartItem(
                             stringResource(
                                 R.string.home_analytics_week,
                                 formatter.format(date),
@@ -128,7 +129,15 @@ internal fun SpendingTrend(
                             fraction(amount),
                             formatMoney(amount, summary.currency, locale),
                         )
-                    }
+                    },
+                    color = PopKitTheme.colors.secondary,
+                )
+            }
+            if (weeks.last().first.plusDays(7) > to) {
+                PopKitText(
+                    stringResource(R.string.analytics_partial_week),
+                    style = PopKitTheme.typography.bodySmall,
+                    color = PopKitTheme.colors.onSurfaceVariant,
                 )
             }
         }

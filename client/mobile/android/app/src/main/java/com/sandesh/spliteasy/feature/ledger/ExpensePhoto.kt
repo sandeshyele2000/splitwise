@@ -26,14 +26,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIconButton
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitIconButton
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,17 +49,17 @@ internal fun ExpensePhotoPreview(
     removeDescription: String? = null,
     enabled: Boolean = true,
 ) {
-    SECard(
+    PopKitCard(
         modifier,
         onClick = onOpen,
         enabled = enabled,
-        shape = SETheme.shapes.small,
-        contentPadding = PaddingValues(SETheme.spacing.small),
+        shape = PopKitTheme.shapes.small,
+        contentPadding = PaddingValues(PopKitTheme.spacing.small),
         header = {
             ExpensePhoto(
                 id,
                 load,
-                Modifier.fillMaxWidth().aspectRatio(SETheme.appearance.photoPreviewAspectRatio),
+                Modifier.fillMaxWidth().aspectRatio(PopKitTheme.appearance.photoPreviewAspectRatio),
                 description = stringResource(R.string.expense_photo),
                 preview = true,
             )
@@ -68,18 +68,18 @@ internal fun ExpensePhotoPreview(
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
         ) {
-            SEText(label, Modifier.weight(1f), style = SETheme.typography.labelMedium)
+            PopKitText(label, Modifier.weight(1f), style = PopKitTheme.typography.labelMedium)
             onRemove?.let { remove ->
-                SEIconButton(
+                PopKitIconButton(
                     painterResource(R.drawable.ic_delete),
                     removeDescription ?: stringResource(R.string.expense_remove_photo, 1),
                     remove,
                     enabled = enabled,
                     elevated = false,
                     outlined = false,
-                    contentColor = SETheme.colors.error,
+                    contentColor = PopKitTheme.colors.error,
                 )
             }
         }
@@ -135,23 +135,23 @@ internal fun ExpensePhoto(
         } else if (failed) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+                verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
             ) {
                 if (!preview)
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_retry),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
-                SEText(stringResource(R.string.expense_photo_failed))
-                SEButton(
+                PopKitText(stringResource(R.string.expense_photo_failed))
+                PopKitButton(
                     stringResource(R.string.invite_retry),
                     { attempt++ },
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
             }
-        } else SEProgressIndicator()
+        } else PopKitProgressIndicator()
     }
 }
 

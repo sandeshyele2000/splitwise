@@ -36,9 +36,10 @@ import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
 import com.sandesh.spliteasy.feature.groups.GroupArtwork
 import com.sandesh.spliteasy.feature.guidance.FirstUseGuide
 import com.sandesh.spliteasy.feature.guidance.FirstUseTip
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyFinanceColors
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.math.BigDecimal
 import java.util.Currency
 
@@ -78,23 +79,23 @@ internal fun GroupLedgerScreen(
     BackHandler(enabled = state.busy) {}
     sections.SaveableStateProvider(section) {
         val scrollState = rememberScrollState()
-        SEScreen(
+        PopKitScreen(
             scrollToTop =
-                if (section == GroupSection.Expenses) rememberSEScrollToTopAction(scrollState)
+                if (section == GroupSection.Expenses) rememberPopKitScrollToTopAction(scrollState)
                 else null,
             title = stringResource(R.string.ledger_group),
             onBack = onBack.takeUnless { state.busy },
             actions = {
                 if (owner) {
-                    SEIconButton(
+                    PopKitIconButton(
                         painter = painterResource(R.drawable.ic_settings),
                         contentDescription = stringResource(R.string.ledger_settings),
                         onClick = { settingsOpen = true },
                         enabled = !state.busy,
                         elevated = false,
                         outlined = false,
-                        size = SETheme.dimensions.iconButtonSmall,
-                        iconSize = SETheme.dimensions.iconSmall,
+                        size = PopKitTheme.dimensions.iconButtonSmall,
+                        iconSize = PopKitTheme.dimensions.iconSmall,
                     )
                 }
             },
@@ -103,7 +104,7 @@ internal fun GroupLedgerScreen(
             onRefresh = { viewModel.refresh(id) },
             floatingActionButton = {
                 if (group != null && !state.busy && section == GroupSection.Expenses) {
-                    SEFab(addLabel, listOf(SEFabAction(addLabel, onAddExpense)))
+                    PopKitFab(addLabel, listOf(PopKitFabAction(addLabel, onAddExpense)))
                 }
             },
         ) {
@@ -114,36 +115,36 @@ internal fun GroupLedgerScreen(
                             .then(if (group == null) Modifier.weight(1f) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
-                        SEProgressIndicator(Modifier.padding(SESpacing.sectionGap))
+                        PopKitProgressIndicator(Modifier.padding(PopKitSpacing.sectionGap))
                     }
                 }
                 if (group != null) {
                     Row(
                         Modifier.fillMaxWidth()
                             .padding(
-                                horizontal = SESpacing.screenPadding,
-                                vertical = SESpacing.large,
+                                horizontal = PopKitSpacing.screenPadding,
+                                vertical = PopKitSpacing.large,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
+                        horizontalArrangement = Arrangement.spacedBy(PopKitSpacing.medium),
                     ) {
                         GroupArtwork(
                             group.name,
-                            Modifier.size(SETheme.dimensions.groupCoverCompact),
+                            Modifier.size(PopKitTheme.dimensions.groupCoverCompact),
                         )
                         Column(
                             Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall),
+                            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.extraSmall),
                         ) {
-                            SEText(group.name, style = SETheme.typography.titleLarge)
-                            SEText(
+                            PopKitText(group.name, style = PopKitTheme.typography.titleLarge)
+                            PopKitText(
                                 pluralStringResource(
                                     R.plurals.group_member_count,
                                     state.members.size,
                                     state.members.size,
                                 ),
-                                style = SETheme.typography.bodySmall,
-                                color = SETheme.colors.onSurfaceVariant,
+                                style = PopKitTheme.typography.bodySmall,
+                                color = PopKitTheme.colors.onSurfaceVariant,
                             )
                         }
                     }
@@ -153,10 +154,10 @@ internal fun GroupLedgerScreen(
                         onDismiss = onDismissFirstUse,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        SETabs(
+                        PopKitTabs(
                             items =
                                 GroupSection.entries.map {
-                                    SETabItem(it, stringResource(it.label))
+                                    PopKitTabItem(it, stringResource(it.label))
                                 },
                             selected = section,
                             onSelect = { section = it },
@@ -168,24 +169,25 @@ internal fun GroupLedgerScreen(
                         Modifier.weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
-                            .padding(SESpacing.screenPadding)
+                            .padding(PopKitSpacing.screenPadding)
                             .padding(
                                 bottom =
                                     if (section == GroupSection.Expenses)
-                                        SETheme.dimensions.floatingActionsInset
-                                    else SESpacing.none
+                                        PopKitTheme.dimensions.floatingActionsInset
+                                    else PopKitSpacing.none
                             ),
-                        verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
                     ) {
                         if (state.failed) {
-                            SEText(
+                            PopKitText(
                                 stringResource(R.string.ledger_group_request_failed),
-                                color = SETheme.colors.error,
+                                color = PopKitTheme.colors.error,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
                             )
                         }
-                        if (savedBalances) SEText(stringResource(R.string.offline_saved_balances))
+                        if (savedBalances)
+                            PopKitText(stringResource(R.string.offline_saved_balances))
                         when (section) {
                             GroupSection.Expenses -> {
                                 pending.forEach { change ->
@@ -196,7 +198,7 @@ internal fun GroupLedgerScreen(
                                                 R.string.offline_delete_pending
                                             else -> R.string.offline_create_pending
                                         }
-                                    SEText(stringResource(message, change.description))
+                                    PopKitText(stringResource(message, change.description))
                                     if (
                                         change.expenseId == null &&
                                             !change.removalRequested &&
@@ -248,7 +250,7 @@ internal fun GroupLedgerScreen(
                                 GroupMembers(state, owner, viewModel, id)
                                 if (owner) {
                                     onInvite?.let {
-                                        SEButton(
+                                        PopKitButton(
                                             stringResource(R.string.invite_group),
                                             it,
                                             Modifier.fillMaxWidth(),
@@ -256,12 +258,12 @@ internal fun GroupLedgerScreen(
                                         )
                                     }
                                     onAddFriends?.let {
-                                        SEButton(
+                                        PopKitButton(
                                             stringResource(R.string.friends_add),
                                             it,
                                             Modifier.fillMaxWidth(),
                                             enabled = !state.busy,
-                                            style = SEButtonStyle.Secondary,
+                                            style = PopKitButtonStyle.Secondary,
                                         )
                                     }
                                 }
@@ -275,17 +277,17 @@ internal fun GroupLedgerScreen(
                     Column(
                         Modifier.fillMaxWidth()
                             .verticalScroll(scrollState)
-                            .padding(SESpacing.screenPadding),
+                            .padding(PopKitSpacing.screenPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
                     ) {
-                        SEIllustration(
+                        PopKitIllustration(
                             painterResource(R.drawable.mascot_retry),
                             contentDescription = null,
                         )
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.ledger_group_request_failed),
-                            color = SETheme.colors.error,
+                            color = PopKitTheme.colors.error,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                         )
@@ -295,7 +297,7 @@ internal fun GroupLedgerScreen(
         }
     }
     if (settingsOpen && group != null && owner) {
-        SEBottomSheet(
+        PopKitBottomSheet(
             title = stringResource(R.string.ledger_settings),
             onDismissRequest = { settingsOpen = false },
         ) { _ ->
@@ -303,7 +305,7 @@ internal fun GroupLedgerScreen(
                 Modifier.weight(1f, fill = false)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.sectionGap),
+                verticalArrangement = Arrangement.spacedBy(PopKitSpacing.sectionGap),
             ) {
                 GroupSettings(
                     group,
@@ -336,15 +338,15 @@ private fun GroupBalances(
     val locale = LocalConfiguration.current.locales[0]
     val balance = state.balances ?: return
     var paymentIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    SEText(stringResource(R.string.ledger_balances), style = SETheme.typography.titleLarge)
+    PopKitText(stringResource(R.string.ledger_balances), style = PopKitTheme.typography.titleLarge)
     balance.balances.forEach { row ->
         val color =
             when {
-                row.net < 0 -> SETheme.feedback.moneyOwed
-                row.net > 0 -> SETheme.feedback.moneyReceivable
-                else -> SETheme.colors.onSurfaceVariant
+                row.net < 0 -> SplitEasyFinanceColors.moneyOwed
+                row.net > 0 -> SplitEasyFinanceColors.moneyReceivable
+                else -> PopKitTheme.colors.onSurfaceVariant
             }
-        SECard(Modifier.fillMaxWidth()) {
+        PopKitCard(Modifier.fillMaxWidth()) {
             MemberIdentity(
                 row.userId,
                 state.members,
@@ -357,43 +359,46 @@ private fun GroupBalances(
                         }
                     ),
                 trailing = {
-                    SEText(
+                    PopKitText(
                         formatMoney(kotlin.math.abs(row.net), group.currency, locale),
                         color = color,
-                        style = SETheme.typography.labelLarge,
+                        style = PopKitTheme.typography.labelLarge,
                     )
                 },
             )
         }
     }
-    SEText(
+    PopKitText(
         stringResource(R.string.ledger_suggested_payments),
-        style = SETheme.typography.titleLarge,
+        style = PopKitTheme.typography.titleLarge,
     )
     GroupSettlementStatus(state)
     balance.suggestedPayments.forEachIndexed { index, payment ->
-        SECard(Modifier.fillMaxWidth()) {
+        PopKitCard(Modifier.fillMaxWidth()) {
             SettlementPayment(payment, group.currency, state.members)
             if (viewer == payment.fromUserId || viewer == group.ownerId) {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.ledger_record_settlement),
                     { paymentIndex = index },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.busy,
-                    style = SEButtonStyle.Secondary,
+                    style = PopKitButtonStyle.Secondary,
                     elevated = false,
                 )
             }
         }
     }
-    SEText(stringResource(R.string.ledger_settlements), style = SETheme.typography.titleLarge)
+    PopKitText(
+        stringResource(R.string.ledger_settlements),
+        style = PopKitTheme.typography.titleLarge,
+    )
     if (state.settlements.isEmpty() && !state.busy && !state.failed) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             // The no-suggestions state already has an illustration immediately above.
             if (balance.suggestedPayments.isNotEmpty()) {
-                SEIllustration(painterResource(R.drawable.mascot_empty_history), null)
+                PopKitIllustration(painterResource(R.drawable.mascot_empty_history), null)
             }
-            SEText(
+            PopKitText(
                 stringResource(R.string.ledger_no_recorded_settlements),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
@@ -401,7 +406,7 @@ private fun GroupBalances(
         }
     }
     state.settlements.forEach { row ->
-        SECard(Modifier.fillMaxWidth()) {
+        PopKitCard(Modifier.fillMaxWidth()) {
             SettlementPayment(
                 PaymentDTO(row.fromUserId, row.toUserId, row.amount),
                 group.currency,
@@ -439,10 +444,10 @@ internal fun GroupSettlementStatus(state: GroupLedgerState) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(SESpacing.small),
+        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
     ) {
         if (!state.busy && !state.failed) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(
                     if (state.showSettledIllustration) R.drawable.mascot_settled_up
                     else R.drawable.mascot_empty_history
@@ -450,7 +455,7 @@ internal fun GroupSettlementStatus(state: GroupLedgerState) {
                 contentDescription = null,
             )
         }
-        SEText(
+        PopKitText(
             stringResource(R.string.ledger_no_payments),
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
@@ -477,12 +482,12 @@ private fun SettlementConfirm(
         }
     val amount = parseMinorUnits(input, currency, locale)?.takeIf { it in 1..maxAmount }
     val payment = suggestion.copy(amount = amount ?: maxAmount)
-    SEModal(
+    PopKitModal(
         title = stringResource(R.string.ledger_record_settlement),
         onDismissRequest = onCancel,
         actions = {
             key(amount) {
-                SESlideButton(
+                PopKitSlideButton(
                     label = stringResource(R.string.ledger_slide_record_settlement),
                     onConfirm = { onConfirm(payment) },
                     enabled = amount != null,
@@ -507,18 +512,21 @@ private fun GroupSettings(
     var deleting by rememberSaveable(group.id) { mutableStateOf(false) }
     val trimmed = name.trim()
     val canDelete = state.expenses.isEmpty() && state.settlements.isEmpty()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap)) {
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
+    ) {
         MemberIdentity(
             group.ownerId,
             state.members,
             supportingText = stringResource(R.string.group_role_owner),
         )
-        SEText(
+        PopKitText(
             stringResource(R.string.ledger_currency_fixed, group.currency),
-            style = SETheme.typography.bodySmall,
+            style = PopKitTheme.typography.bodySmall,
         )
         LedgerField(R.string.ledger_group_name, name, { name = it }, !state.busy)
-        SEButton(
+        PopKitButton(
             stringResource(R.string.ledger_save_group),
             onClick = { viewModel.rename(group.id, trimmed) },
             enabled =
@@ -527,74 +535,77 @@ private fun GroupSettings(
                     trimmed.codePointCount(0, trimmed.length) in 1..100,
             modifier = Modifier.fillMaxWidth(),
         )
-        SEButton(
+        PopKitButton(
             stringResource(R.string.ledger_manage_members),
             onMembers,
             enabled = !state.busy,
-            style = SEButtonStyle.Text,
-            color = SEButtonColor.Secondary,
+            style = PopKitButtonStyle.Text,
+            color = PopKitButtonColor.Secondary,
             modifier = Modifier.fillMaxWidth(),
         )
         onInvite?.let { invite ->
-            SEButton(
+            PopKitButton(
                 stringResource(R.string.invite_group),
                 invite,
                 Modifier.fillMaxWidth(),
                 enabled = !state.busy,
-                style = SEButtonStyle.Text,
+                style = PopKitButtonStyle.Text,
             )
         }
         if (state.failed) {
-            SEText(
+            PopKitText(
                 stringResource(R.string.ledger_request_failed),
-                color = SETheme.colors.error,
+                color = PopKitTheme.colors.error,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
         }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-        SEText(
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
+    ) {
+        PopKitText(
             stringResource(R.string.ledger_delete_group),
-            style = SETheme.typography.titleMedium,
-            color = SETheme.colors.error,
+            style = PopKitTheme.typography.titleMedium,
+            color = PopKitTheme.colors.error,
         )
-        SEText(
+        PopKitText(
             stringResource(R.string.ledger_delete_group_help),
-            style = SETheme.typography.bodySmall,
-            color = SETheme.colors.onSurfaceVariant,
+            style = PopKitTheme.typography.bodySmall,
+            color = PopKitTheme.colors.onSurfaceVariant,
         )
-        SEButton(
+        PopKitButton(
             stringResource(R.string.ledger_delete_group),
             onClick = { deleting = true },
             enabled = !state.busy && canDelete,
-            style = SEButtonStyle.Text,
-            color = SEButtonColor.Danger,
+            style = PopKitButtonStyle.Text,
+            color = PopKitButtonColor.Danger,
             modifier = Modifier.fillMaxWidth(),
         )
     }
     if (deleting) {
-        SEModal(
+        PopKitModal(
             title = stringResource(R.string.ledger_delete_group),
             onDismissRequest = { deleting = false },
             actions = {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.ledger_cancel),
                     { deleting = false },
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.ledger_delete_group),
                     {
                         deleting = false
                         viewModel.deleteGroup(group.id)
                     },
                     enabled = !state.busy && canDelete,
-                    style = SEButtonStyle.Danger,
+                    style = PopKitButtonStyle.Danger,
                 )
             },
         ) {
-            SEText(stringResource(R.string.ledger_confirm_delete_group, group.name))
+            PopKitText(stringResource(R.string.ledger_confirm_delete_group, group.name))
         }
     }
 }
@@ -606,14 +617,14 @@ internal fun LedgerDestructiveConfirm(
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    SEModal(
+    PopKitModal(
         title = stringResource(label),
         onDismissRequest = onCancel,
         actions = {
-            SEButton(stringResource(label), onConfirm, style = SEButtonStyle.Danger)
+            PopKitButton(stringResource(label), onConfirm, style = PopKitButtonStyle.Danger)
         },
     ) {
-        SEText(message)
+        PopKitText(message)
     }
 }
 
@@ -631,10 +642,10 @@ private fun GroupInsightsSection(
             else if (!budgets && state.analytics == null) model.loadAnalytics(group.id)
         }
     }
-    SETabs(
+    PopKitTabs(
         listOf(
-            SETabItem(false, stringResource(R.string.ledger_analytics)),
-            SETabItem(true, stringResource(R.string.ledger_budgets)),
+            PopKitTabItem(false, stringResource(R.string.ledger_analytics)),
+            PopKitTabItem(true, stringResource(R.string.ledger_budgets)),
         ),
         budgets,
         { budgets = it },

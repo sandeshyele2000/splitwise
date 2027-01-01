@@ -18,7 +18,6 @@ jobs:
         run: python3 ../../../scripts/check-line-length.py
       - name: Build and test Android
         run: >-
-          ./gradlew :app:assembleDebug :storybook:assembleDebug
-          :app:testDebugUnitTest :app:lintDebug :designsystem:lintDebug
-          :storybook:lintDebug :app:bundleRelease
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest
+          :app:lintDebug :app:bundleRelease
           -PAPI_BASE_URL=https://example.com/

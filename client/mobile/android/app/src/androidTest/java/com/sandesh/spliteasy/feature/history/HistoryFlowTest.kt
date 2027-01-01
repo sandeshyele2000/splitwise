@@ -26,8 +26,8 @@ import com.sandesh.spliteasy.data.remote.dto.TransactionPageDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionPersonDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
 import com.sandesh.spliteasy.data.repository.TransactionsRepository
-import com.spliteasy.designsystem.components.SEScaffold
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitScaffold
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
@@ -200,7 +200,7 @@ class HistoryFlowTest {
         val vm = viewModel(SavedStateHandle(mapOf("activity_date" to date.toString())))
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
-            SETheme {
+            SplitEasyTheme {
                 ActivityScreen(
                     state,
                     vm::onDateSelected,
@@ -227,8 +227,8 @@ class HistoryFlowTest {
         val vm = viewModel()
         compose.setContent {
             val state by vm.uiState.collectAsStateWithLifecycle()
-            SETheme {
-                SEScaffold { padding ->
+            SplitEasyTheme {
+                PopKitScaffold { padding ->
                     ActivityScreen(
                         state,
                         vm::onDateSelected,
@@ -264,8 +264,8 @@ class HistoryFlowTest {
     @Test
     fun cardsDistinguishExpenseTotalShareAndPaymentDirection() {
         compose.setContent {
-            SETheme {
-                SEScaffold { padding ->
+            SplitEasyTheme {
+                PopKitScaffold { padding ->
                     ActivityScreen(
                         HistoryUiState(
                             userId = 7,
@@ -302,8 +302,8 @@ class HistoryFlowTest {
                     payee = TransactionPersonDTO(7, "Viewer"),
                 )
         compose.setContent {
-            SETheme {
-                SEScaffold { padding ->
+            SplitEasyTheme {
+                PopKitScaffold { padding ->
                     ActivityScreen(
                         HistoryUiState(
                             userId = 7,

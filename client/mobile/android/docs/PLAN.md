@@ -1,5 +1,156 @@
 # SplitEasy implementation plan
 
+## Pre-push verification, 2027-01-02
+
+- Review and submit the combined SplitEasy UI, shared-profile and PopKit migration.
+  Keep unrelated TODO notes, scratch credentials and generated reference images local.
+- Restore the tracked API endpoint to the local emulator. Keep the developer
+  endpoint only in user Gradle configuration; document property precedence.
+- Repair avatar/navigation exporters to target the independent PopKit checkout,
+  use PopKit resource prefixes and fail clearly when that checkout is missing.
+  Temporary-workspace verification exported and parsed all 101 vectors; the
+  missing-checkout check passed. Reference-tracing path changes were reviewed
+  and syntax-checked; the optional image-processing pipeline was not rerun.
+- Backend: all 186 test cases passed with race detection against a fresh local
+  PostgreSQL database, including migration/schema tests. Go vet passed.
+- Android: debug/release builds, all 28 JVM tests and lint passed (46 warnings,
+  zero errors). All 146 existing Android tests passed across the full run and
+  configured reruns: 139 initially passed; five lifecycle cases needed an HTTPS
+  fixture and two live journeys needed explicit ports. Those seven then passed
+  against the fixture/disposable migrated local API. No app flow failures remain.
+- Saved 132 emulator screenshots: 33 screens/states in light/dark and normal/2x
+  text, including every navigation destination and key sheets/dialogs. A local
+  Desktop gallery and verification manifest accompany the originals. The temporary
+  capture fixture was removed before submission; screenshots stay outside Git.
+- Device coverage is Android 15/API 35. Signed production builds, production
+  services and a physical-device/OS matrix are outside this verification.
+- Kotlin formatting, Go formatting, line lengths and scoped source review passed.
+
+## Published PopKit consumption, 2027-01-02
+
+- PopKit 0.1.0 is publicly available on Maven Central. SplitEasy keeps its pinned
+  version-catalog dependency and now resolves the published package by default,
+  even when the sibling source checkout exists.
+- Local source substitution is explicit through useLocalPopKit=true or
+  popkitSourceDir. Invalid opt-in paths fail clearly; useLocalPopKit=false forces
+  the public artifact. Remove the PopKit source checkout from Android CI.
+- Document version upgrades and local development in RELEASE.md. Preserve existing
+  SplitEasy staging and unrelated backend/app changes.
+- Verification passed: dependency insight selects the external release AAR by
+  default and the source project for explicit local opt-in. A clean run passed
+  debug build, Android-test assembly, release bundle, all 28 JVM tests, lint
+  (zero errors, existing advisories) and all 11 account/auth/splash emulator tests.
+  Cleaning generated app outputs resolved a KSP snapshot inconsistency during
+  the transition. Formatting, line lengths and scoped diff review passed.
+- The workflow change is verified locally; it has not been pushed/run as a
+  SplitEasy GitHub workflow. Existing staged app/backend work remains intact.
+
+## PopKit component extraction, 2027-01-02
+
+- Continue in the independent sibling PopKit repository: transfer current components,
+  resources, fonts/OFL notice, tests and catalog; rename SE APIs/resources to PopKit.
+- Require a complete host color palette while retaining overridable structural
+  tokens. SplitEasy owns its full purple/blue palettes and financial color roles.
+- Embed PopKitStorybook in the AAR. A small sample app supplies an explicit theme
+  and verifies catalog controls/recreation. SplitEasy consumes Maven coordinates,
+  with an optional sibling composite build before the first public release.
+- Public Maven Central publishing is selected, group io.github.sandeshyele2000,
+  artifact popkit, MIT license. Configure metadata, local artifact verification
+  and signing opt-in; Central owner setup/upload remains pending.
+- Verification passed: debug/release builds, app release bundle, 28 JVM tests,
+  app/library/sample lint and final published-AAR consumer build. All 11 focused
+  app UI tests and four embedded-catalog tests passed. Component coverage reused
+  90 passes from a 91-case run, with all four Chrome tests passing after fixing
+  a modal-test readiness race; two navigation palette tests also passed after
+  centralizing vector source keys. Source formatting, line lengths and scoped
+  review passed. Lint advisories remain, including two skipped Lifecycle checks.
+- Actual Maven Central upload/signing/namespace validation and GitHub CI execution
+  remain unverified. Owner credentials are not configured. Public release 0.1.0
+  and switching off the local-source substitution remain pending. No commit,
+  push or remote package upload was performed; existing staging was preserved.
+
+## PopKit extraction: repository scaffold, 2027-01-02
+
+- Created an independent sibling repository at `../popkit` connected to
+  `https://github.com/sandeshyele2000/popkit.git`. It contains a Compose-enabled
+  Android library, Gradle wrapper and version catalog using the existing build
+  versions. Namespace: `io.github.sandeshyele2000.popkit`; resource prefix: `popkit_`.
+- Step 1 only: components, tests, assets and Storybook remain here. The next step
+  extracts/renames them; PopKit will require a complete app-provided theme and
+  include an embedded catalog. Private publishing follows local integration.
+- PopKit debug/release assembly, lint, Kotlin-script formatting, line lengths and
+  scoped review passed. Lint reports update advisories and skips two checks from
+  an incompatible transitive Lifecycle lint registry. Reassess dependency versions
+  before publication. The scaffold has no component sources or runtime tests.
+  No commit, push or package publication was performed.
+
+## Octopus brand and screen UX pass, 2027-01-02
+
+- SplitEasy's app theme uses purple for identity, invitation and selected states;
+  blue remains the financial-action accent, neutral supporting controls and red
+  destructive actions retain their roles. Shared library palettes remain reusable.
+- Label bottom navigation, shorten profile headers, expose avatar editing and
+  Friends View all. Move friendship removal into management with confirmation
+  and progress feedback; retain explicit recovery and cached screen state.
+- Home defaults to a collapsed trend summary with shorter weekly labels and a
+  single series color. Analytics exposes applied filters, compact pie legends
+  and partial-week guidance. Activity uses compact cards and calendar controls;
+  group expenses label totals and shares. Groups shows currency/balance summaries
+  and moves Join from invite above the list, clear of the creation FAB.
+- Add loaded-friend search without dropping hidden selections or pagination.
+  Profile details add optional sharedGroups/sharedGroupsMore: the backend returns
+  only current membership intersections, capped at 100. Existing clients ignore
+  the additive fields; older backends omit the section. Deploy the API to enable
+  shared groups; no database migration is needed.
+- Extend Storybook with compact identity/chart controls. Backend tests including
+  PostgreSQL authorization coverage passed with race detection; go vet passed.
+  Android debug builds, 28 unit/contrast/compatibility tests and app/library/catalog
+  lint passed (existing advisory warnings remain). Screen regression tests passed,
+  including search, removal, profile navigation and invitation/FAB separation;
+  shared-component interaction, calendar, chart and theme tests passed. Reviewed
+  32 captures across all eight screens in light/dark modes and at 2x text; prevent
+  bottom labels wrapping mid-word. Temporary screenshot fixtures were removed.
+  Final diff, Kotlin formatting and repository line-length checks passed.
+
+## Launch splash and direct sign-in, 2027-01-01
+
+- Replace the Welcome action screen with button-free launch artwork during session
+  restoration. Signed-out navigation starts at Signin; restored sessions still
+  enter Home and failures retain explicit recovery. Redirect saved Welcome routes.
+- Configure the AndroidX stable splash API with the existing welcome mascot and
+  light/dark launch colors. No timer, extra Activity or Get started action.
+- Verification passed: app debug build, lint, unit tests and both splash
+  emulator tests (small screen/light and large text/dark). A cold-launch UI dump
+  confirmed the sign-in heading/action and absence of Get started. XML parsing,
+  formatting, line lengths and final scoped review passed. Existing signed-in
+  routing and restore-failure recovery were preserved and reviewed in code.
+
+## Fixed registration email domain, 2027-01-01
+
+- Registration accepts an email username and renders @spliteasy.com as a fixed
+  suffix through SETextField's optional Material suffix slot. Submission builds
+  the full address; pasting a full address retains only its username. Sign-in
+  and backend registration contracts remain unchanged.
+- Updated field guidance and regression coverage for blank usernames, fixed-domain
+  submission/paste behavior and retained drafts at large text sizes.
+- Verification passed: app debug build, Storybook Kotlin compilation,
+  app/design-system lint and all four registration emulator tests. Formatting,
+  source line lengths and final scoped diff review passed.
+
+## Create-account form UX, 2027-01-01
+
+- Add field-specific validation, first-error focus, Next/Done keyboard flow,
+  password visibility and readable guidance without changing backend limits.
+  Use a constrained tokenized form width, heading, introduction, sign-in link,
+  busy label and accessible server-error feedback. Preserve drafts on failure;
+  clear server errors when editing and show a success snackbar after navigation.
+- Added emulator coverage for validation/focus, keyboard submission, password
+  visibility/UTF-8 limits and failed/busy states in dark mode with large text.
+- Verification passed: app debug build, unit tests, app/design-system lint and
+  all three registration emulator tests. Formatting, line lengths and scoped
+  final diff review passed. Success navigation feedback was reviewed in code;
+  no live account was created during verification.
+
 ## Activity loading and release checks, 2027-01-01
 
 - Separate Activity user refresh from initial, date/filter and invalidation loads;

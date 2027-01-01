@@ -27,17 +27,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.invites.InviteLinks
-import com.spliteasy.designsystem.components.SEBottomSheet
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonColor
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEModal
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEQrCode
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.SETextField
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitBottomSheet
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitModal
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitQrCode
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.PopKitTextField
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 internal fun ShareInviteSheet(
@@ -53,57 +53,57 @@ internal fun ShareInviteSheet(
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     var copied by remember(state.link) { mutableStateOf(false) }
     val chooser = stringResource(R.string.invite_share)
-    SEBottomSheet(title, { if (!state.busy) onDismiss() }) {
+    PopKitBottomSheet(title, { if (!state.busy) onDismiss() }) {
         Column(
             Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large),
         ) {
-            SEText(
+            PopKitText(
                 stringResource(
                     if (state.group == null) R.string.invite_friend_help
                     else R.string.invite_group_help
                 )
             )
             if (!InviteLinks.configured())
-                SEText(
+                PopKitText(
                     stringResource(
                         R.string.invite_sharing_unavailable,
                         stringResource(R.string.error_code_invite_configuration),
                     ),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.onSurfaceVariant,
+                    style = PopKitTheme.typography.bodySmall,
+                    color = PopKitTheme.colors.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
             if (state.busy)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    SEProgressIndicator()
+                    PopKitProgressIndicator()
                 }
             if (state.failed) {
                 if (state.invitation == null)
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_retry),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
-                SEText(
+                PopKitText(
                     stringResource(R.string.invite_failed),
-                    color = SETheme.colors.error,
+                    color = PopKitTheme.colors.error,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.invite_retry),
                     onRetry,
                     enabled = !state.busy,
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
             }
             state.invitation?.let { invite ->
-                SEText(
+                PopKitText(
                     stringResource(R.string.invite_expires, displayInviteDate(invite.expiresAt)),
-                    style = SETheme.typography.bodySmall,
+                    style = PopKitTheme.typography.bodySmall,
                 )
             }
             state.link?.let { link ->
@@ -111,9 +111,9 @@ internal fun ShareInviteSheet(
                     Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    SEQrCode(link, stringResource(R.string.invite_qr))
+                    PopKitQrCode(link, stringResource(R.string.invite_qr))
                 }
-                SEButton(
+                PopKitButton(
                     chooser,
                     {
                         context.startActivity(
@@ -129,7 +129,7 @@ internal fun ShareInviteSheet(
                     Modifier.fillMaxWidth(),
                     enabled = !state.busy,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(if (copied) R.string.invite_copied else R.string.invite_copy),
                     {
                         val clip = ClipData.newPlainText(title, link)
@@ -143,17 +143,17 @@ internal fun ShareInviteSheet(
                     },
                     Modifier.fillMaxWidth(),
                     enabled = !state.busy,
-                    style = SEButtonStyle.Secondary,
+                    style = PopKitButtonStyle.Secondary,
                 )
             }
             if (state.invitation != null && state.link == null && !state.busy && !state.failed) {
-                SEText(
+                PopKitText(
                     stringResource(R.string.invite_other_device),
-                    style = SETheme.typography.bodySmall,
+                    style = PopKitTheme.typography.bodySmall,
                 )
             }
             if (!state.failed)
-                SEButton(
+                PopKitButton(
                     stringResource(
                         if (state.invitation == null) R.string.invite_create
                         else R.string.invite_regenerate
@@ -163,43 +163,46 @@ internal fun ShareInviteSheet(
                     },
                     Modifier.fillMaxWidth(),
                     enabled = !state.busy && InviteLinks.configured(),
-                    style = if (state.link == null) SEButtonStyle.Primary else SEButtonStyle.Text,
+                    style =
+                        if (state.link == null) PopKitButtonStyle.Primary
+                        else PopKitButtonStyle.Text,
                 )
             if (state.invitation != null)
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.invite_revoke),
                     { confirm = "revoke" },
                     Modifier.fillMaxWidth(),
                     enabled = !state.busy,
-                    style = SEButtonStyle.Text,
-                    color = SEButtonColor.Danger,
+                    style = PopKitButtonStyle.Text,
+                    color = PopKitButtonColor.Danger,
                 )
         }
     }
     confirm?.let { action ->
-        SEModal(
+        PopKitModal(
             stringResource(
                 if (action == "replace") R.string.invite_regenerate else R.string.invite_revoke
             ),
             onDismissRequest = { confirm = null },
             actions = {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.cancel),
                     { confirm = null },
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.invite_confirm),
                     {
                         confirm = null
                         if (action == "replace") onIssue() else onRevoke()
                     },
                     color =
-                        if (action == "revoke") SEButtonColor.Danger else SEButtonColor.Secondary,
+                        if (action == "revoke") PopKitButtonColor.Danger
+                        else PopKitButtonColor.Secondary,
                 )
             },
         ) {
-            SEText(stringResource(R.string.invite_replace_help))
+            PopKitText(stringResource(R.string.invite_replace_help))
         }
     }
 }
@@ -213,47 +216,47 @@ internal fun IncomingInviteSheet(
     onAccept: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    SEBottomSheet(stringResource(R.string.invite_preview), { if (!state.busy) onDismiss() }) {
+    PopKitBottomSheet(stringResource(R.string.invite_preview), { if (!state.busy) onDismiss() }) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large),
         ) {
             if (state.busy)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    SEProgressIndicator()
+                    PopKitProgressIndicator()
                 }
             state.preview?.let { preview ->
                 if (preview.ownInvite && preview.kind == "friend")
-                    SEText(stringResource(R.string.invite_own_friend))
-                SEText(preview.name, style = SETheme.typography.headlineSmall)
+                    PopKitText(stringResource(R.string.invite_own_friend))
+                PopKitText(preview.name, style = PopKitTheme.typography.headlineSmall)
                 if (preview.kind == "group")
-                    SEText(
+                    PopKitText(
                         pluralStringResource(
                             R.plurals.group_member_count,
                             preview.memberCount.toInt(),
                             preview.memberCount,
                         )
                     )
-                SEText(
+                PopKitText(
                     stringResource(
                         if (preview.kind == "group") R.string.invite_group_help
                         else R.string.invite_friend_help
                     )
                 )
-                SEText(
+                PopKitText(
                     stringResource(R.string.invite_expires, displayInviteDate(preview.expiresAt)),
-                    style = SETheme.typography.bodySmall,
+                    style = PopKitTheme.typography.bodySmall,
                 )
             }
             state.error?.let { code ->
                 if (state.preview == null)
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_retry),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
-                SEText(
+                PopKitText(
                     stringResource(
                         when (code) {
                             400 -> R.string.invite_invalid
@@ -265,16 +268,16 @@ internal fun IncomingInviteSheet(
                             else -> R.string.invite_failed
                         }
                     ),
-                    color = SETheme.colors.error,
+                    color = PopKitTheme.colors.error,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
                 if (code !in listOf(400, 404, 410))
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.invite_retry),
                         onRetry,
                         enabled = !state.busy,
-                        style = SEButtonStyle.Text,
+                        style = PopKitButtonStyle.Text,
                     )
             }
         }
@@ -283,7 +286,7 @@ internal fun IncomingInviteSheet(
                 state.error !in listOf(400, 404, 410) &&
                 !(state.preview.ownInvite && state.preview.kind == "friend")
         ) {
-            SEButton(
+            PopKitButton(
                 stringResource(
                     when {
                         !signedIn -> R.string.invite_signin
@@ -306,8 +309,8 @@ internal fun IncomingInviteSheet(
 internal fun PasteInviteSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
     var value by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf(false) }
-    SEBottomSheet(stringResource(R.string.invite_paste_title), onDismiss) {
-        SETextField(
+    PopKitBottomSheet(stringResource(R.string.invite_paste_title), onDismiss) {
+        PopKitTextField(
             value,
             {
                 value = it
@@ -318,13 +321,13 @@ internal fun PasteInviteSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (submitted && InviteLinks.parse(value) == null)
-            SEText(
+            PopKitText(
                 stringResource(R.string.invite_invalid),
-                color = SETheme.colors.error,
+                color = PopKitTheme.colors.error,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
-        SEButton(
+        PopKitButton(
             stringResource(R.string.invite_preview),
             {
                 submitted = true

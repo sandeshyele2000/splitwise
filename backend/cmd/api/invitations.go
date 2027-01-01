@@ -25,6 +25,16 @@ type publicProfile struct {
 	CreatedAt time.Time      `json:"createdAt"`
 	IsFriend  bool           `json:"isFriend"`
 }
+type sharedProfileGroup struct {
+	ID       uint   `json:"id"`
+	Name     string `json:"name"`
+	Currency string `json:"currency"`
+}
+type publicProfileDetails struct {
+	publicProfile
+	SharedGroups     []sharedProfileGroup `json:"sharedGroups"`
+	SharedGroupsMore bool                 `json:"sharedGroupsMore"`
+}
 type invitePreview struct {
 	OwnInvite     bool      `json:"ownInvite"`
 	Kind          string    `json:"kind"`
@@ -398,5 +408,21 @@ func (api *API) getPublicProfile(res http.ResponseWriter, req *http.Request) {
 		writeAPIError(res, err)
 		return
 	}
-	httputil.WriteJSON(res, 200, publicProfile{p.ID, p.Name, p.Avatar, p.CreatedAt, friends > 0})
+	// Return only the intersection of current memberships. Never expose either user's private groups.
+	groups := make([]sharedProfileGroup, 0)
+	mine := tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", currentUser(req))
+	theirs := tx.Model(&group.GroupMember{}).Select("group_id").Where("user_id = ?", id)
+	if err := tx.Model(&group.Group{}).Select("id", "name", "currency").
+		Where("id IN (?) AND id IN (?)", mine, theirs).Order("id ASC").Limit(101).Find(&groups).Error; err != nil {
+		writeAPIError(res, err)
+		return
+	}
+	more := len(groups) > 100
+	if more {
+		groups = groups[:100]
+	}
+	httputil.WriteJSON(res, 200, publicProfileDetails{
+		publicProfile: publicProfile{p.ID, p.Name, p.Avatar, p.CreatedAt, friends > 0},
+		SharedGroups:  groups, SharedGroupsMore: more,
+	})
 }

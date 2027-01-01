@@ -23,8 +23,8 @@ import com.sandesh.spliteasy.feature.ledger.LocalViewerId
 import com.sandesh.spliteasy.feature.ledger.MemberIdentity
 import com.sandesh.spliteasy.feature.ledger.SettlementPayment
 import com.sandesh.spliteasy.feature.ledger.memberLabel
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitText
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,7 +48,7 @@ class MemberExperienceTest {
     fun settlementPortraitsAreLargerAndOpenTheCorrectMember() {
         var opened = 0L
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(LocalMemberProfile provides { id -> opened = id }) {
                     SettlementPayment(
                         PaymentDTO(7, 8, 100),
@@ -74,7 +74,7 @@ class MemberExperienceTest {
     @Test
     fun memberAvatarsAnnounceYouAndTheRealMemberCount() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(LocalViewerId provides 7L) {
                     GroupMemberAvatars(group)
                 }
@@ -88,11 +88,11 @@ class MemberExperienceTest {
     fun identityRowsAndPickerLabelsUseYouOnlyForTheViewer() {
         val members = listOf(LedgerMember(7, "Morgan"), LedgerMember(8, "Alex"))
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(LocalViewerId provides 7L) {
                     Column {
                         MemberIdentity(7, members)
-                        SEText(memberLabel(8, members))
+                        PopKitText(memberLabel(8, members))
                     }
                 }
             }
@@ -105,7 +105,7 @@ class MemberExperienceTest {
     @Test
     fun overflowCountStaysOnOneLineWithLargeText() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                     GroupMemberAvatars(group.copy(memberCount = 100))
@@ -123,7 +123,7 @@ class MemberExperienceTest {
     @Test
     fun oneMemberUsesSingularAccessibleCopy() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(LocalViewerId provides 7L) {
                     GroupMemberAvatars(group.copy(members = group.members.take(1), memberCount = 1))
                 }

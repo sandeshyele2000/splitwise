@@ -11,17 +11,21 @@ python3 assets/navigation/generate.py
 ```
 
 Generated resources live in
-`client/mobile/android/designsystem/src/main/res/drawable/se_nav_*.xml`.
+`../popkit/popkit/src/main/res/drawable/popkit_nav_*.xml`.
 The exporter supports paths and groups with path clipping; no bitmap, runtime
 SVG parser or additional dependency is needed. Keep source paints within the
-four colors defined by `SENavigationColors`; use opacity for highlights/shading.
+four colors defined by `PopKitNavigationColors`; use opacity for highlights/shading.
 
-`seNavigationIcon()` loads the resources with AndroidX ImageVector and applies
+`popKitNavigationIcon()` loads the resources with AndroidX ImageVector and applies
 runtime palette overrides while retaining path curves, strokes and clipping.
-The default palette stays identical in light/dark mode and selected tabs.
+SplitEasy supplies the same navigation palette in light/dark mode and selected tabs.
 Account has an explicit circular clip, so shoulders never escape its boundary.
 
 Open `preview.svg` to compare all four icons against light and dark backgrounds.
 The Android bottom bar continues to use the existing navigation icon size and
 selected-tab container. Native rendering tests cover both themes/selection,
-account clipping and runtime palette overrides; running them is still pending.
+account clipping and runtime palette overrides in the PopKit repository.
+
+The exporter writes Android assets into the sibling PopKit checkout. Set
+`POPKIT_DIR=/absolute/path/to/popkit` for another location. Review and release
+those changes in PopKit, then update SplitEasy’s pinned library version.

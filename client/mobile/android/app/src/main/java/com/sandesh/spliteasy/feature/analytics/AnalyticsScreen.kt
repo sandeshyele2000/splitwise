@@ -20,16 +20,17 @@ import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.feature.ledger.CategoryIcon
 import com.sandesh.spliteasy.feature.ledger.LedgerCategory
 import com.sandesh.spliteasy.feature.ledger.normalizeCategoryDetail
-import com.spliteasy.designsystem.components.SEBottomSheet
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SEDatePickerDialog
-import com.spliteasy.designsystem.components.SEIconButton
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SESelect
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitBottomSheet
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitDatePickerDialog
+import io.github.sandeshyele2000.popkit.components.PopKitIconButton
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitSelect
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -51,17 +52,20 @@ internal fun AnalyticsScreen(
     onBack: () -> Unit,
 ) {
     val scroll = rememberScrollState()
+    val dateFormatter =
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(LocalConfiguration.current.locales[0])
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     var category by rememberSaveable { mutableStateOf(LedgerCategory.All) }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     var currency by rememberSaveable { mutableStateOf<String?>(null) }
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.home_analytics),
         onBack = onBack,
         onRefresh = onRefresh,
         isRefreshing = state.refreshing,
         actions = {
-            SEIconButton(
+            PopKitIconButton(
                 painterResource(R.drawable.ic_filter),
                 stringResource(R.string.analytics_filters),
                 { filtersOpen = true },
@@ -71,10 +75,28 @@ internal fun AnalyticsScreen(
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).padding(SETheme.spacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
+            Modifier.fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(PopKitTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large),
         ) {
-            if (state.loading) SEProgressIndicator()
+            if (state.loading) PopKitProgressIndicator()
+            PopKitButton(
+                stringResource(
+                    R.string.analytics_applied_filters,
+                    state.from.format(dateFormatter),
+                    state.through.format(dateFormatter),
+                    currency
+                        ?: state.analytics?.currencies?.firstOrNull()?.currency
+                        ?: stringResource(R.string.analytics_all_currencies),
+                    detail ?: stringResource(category.label),
+                ),
+                { filtersOpen = true },
+                style = PopKitButtonStyle.Secondary,
+                color = PopKitButtonColor.Tertiary,
+                elevated = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
             SpendingAnalytics(
                 state.analytics,
                 state.failed,
@@ -89,13 +111,13 @@ internal fun AnalyticsScreen(
         }
     }
     if (filtersOpen) {
-        SEBottomSheet(stringResource(R.string.analytics_filters), { filtersOpen = false }) { dismiss
-            ->
+        PopKitBottomSheet(stringResource(R.string.analytics_filters), { filtersOpen = false }) {
+            dismiss ->
             Column(
                 Modifier.weight(1f, fill = false)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.medium),
             ) {
                 AnalyticsFilters(
                     state.from,
@@ -160,7 +182,7 @@ private fun AnalyticsFilters(
     val valid = validAnalyticsRange(start, end)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    SESelect(
+    PopKitSelect(
         stringResource(R.string.personal_analytics_range),
         AnalyticsPeriod.entries,
         period,
@@ -181,7 +203,7 @@ private fun AnalyticsFilters(
         modifier = Modifier.fillMaxWidth(),
     )
     if (currencies.size > 1) {
-        SESelect(
+        PopKitSelect(
             stringResource(R.string.home_analytics_currency),
             currencies,
             draftCurrency?.takeIf { it in currencies } ?: currencies.first(),
@@ -190,7 +212,7 @@ private fun AnalyticsFilters(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    SESelect(
+    PopKitSelect(
         stringResource(R.string.analytics_trend_category),
         LedgerCategory.entries,
         draftCategory,
@@ -203,7 +225,7 @@ private fun AnalyticsFilters(
         leadingContent = { CategoryIcon(it) },
     )
     if (draftCategory == LedgerCategory.Other && otherDetails.isNotEmpty()) {
-        SESelect(
+        PopKitSelect(
             stringResource(R.string.analytics_other_detail),
             listOf("") + otherDetails,
             draftDetail.orEmpty(),
@@ -213,32 +235,35 @@ private fun AnalyticsFilters(
         )
     }
     if (period == AnalyticsPeriod.Custom) {
-        SEButton(
+        PopKitButton(
             stringResource(
                 R.string.activity_date_button,
                 stringResource(R.string.activity_range_start),
                 start.format(formatter),
             ),
             { picker = "from" },
-            style = SEButtonStyle.Secondary,
+            style = PopKitButtonStyle.Secondary,
             elevated = false,
             modifier = Modifier.fillMaxWidth(),
         )
-        SEButton(
+        PopKitButton(
             stringResource(
                 R.string.activity_date_button,
                 stringResource(R.string.activity_range_end),
                 end.format(formatter),
             ),
             { picker = "through" },
-            style = SEButtonStyle.Secondary,
+            style = PopKitButtonStyle.Secondary,
             elevated = false,
             modifier = Modifier.fillMaxWidth(),
         )
     }
     if (!valid)
-        SEText(stringResource(R.string.analytics_invalid_range), color = SETheme.colors.error)
-    SEButton(
+        PopKitText(
+            stringResource(R.string.analytics_invalid_range),
+            color = PopKitTheme.colors.error,
+        )
+    PopKitButton(
         stringResource(R.string.activity_apply_filters),
         {
             onApply(
@@ -254,7 +279,7 @@ private fun AnalyticsFilters(
     )
     picker?.let { field ->
         val selected = if (field == "from") start else end
-        SEDatePickerDialog(
+        PopKitDatePickerDialog(
             selectedDateMillis = selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
             onConfirm = { millis ->
                 val date =

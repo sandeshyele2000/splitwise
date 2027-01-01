@@ -11,13 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.sandesh.spliteasy.data.remote.dto.AvatarDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.components.avatar.SEAvatarBody
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
-import com.spliteasy.designsystem.components.avatar.SEAvatarEyeColor
-import com.spliteasy.designsystem.components.avatar.SEAvatarOutfit
-import com.spliteasy.designsystem.components.avatar.SEAvatarSkin
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarBody
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarExpression
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarEyeColor
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarOutfit
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarSkin
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -29,21 +29,21 @@ class AvatarEditorTest {
 
     @Test
     fun closeDiscardsAndDoneUsesDraftAndInitialRevision() {
-        var saved: SEAvatarConfig? = null
+        var saved: PopKitAvatarConfig? = null
         var revision: Long? = null
         var backs = 0
         compose.setContent {
-            SETheme(darkTheme = false) {
+            SplitEasyTheme(darkTheme = false) {
                 AvatarEditorScreen(
                     user.copy(
                         avatar =
                             AvatarDTO.fromConfig(
-                                SEAvatarConfig(
-                                    body = SEAvatarBody.Broad,
-                                    expression = SEAvatarExpression.Curious,
-                                    eyeColor = SEAvatarEyeColor.Blue,
+                                PopKitAvatarConfig(
+                                    body = PopKitAvatarBody.Broad,
+                                    expression = PopKitAvatarExpression.Curious,
+                                    eyeColor = PopKitAvatarEyeColor.Blue,
                                     hairColorHex = "#2A4C77",
-                                    outfit = SEAvatarOutfit.Hanbok,
+                                    outfit = PopKitAvatarOutfit.Hanbok,
                                 )
                             )
                     ),
@@ -71,14 +71,14 @@ class AvatarEditorTest {
         }
         compose.onNodeWithText("DONE").performClick()
         compose.runOnIdle {
-            assertEquals(SEAvatarSkin.Tan, saved?.skin)
+            assertEquals(PopKitAvatarSkin.Tan, saved?.skin)
             assertEquals(4L, revision)
             assertEquals(1, backs)
-            assertEquals(SEAvatarExpression.Curious, saved?.expression)
-            assertEquals(SEAvatarBody.Broad, saved?.body)
-            assertEquals(SEAvatarEyeColor.Blue, saved?.eyeColor)
+            assertEquals(PopKitAvatarExpression.Curious, saved?.expression)
+            assertEquals(PopKitAvatarBody.Broad, saved?.body)
+            assertEquals(PopKitAvatarEyeColor.Blue, saved?.eyeColor)
             assertEquals("#2A4C77", saved?.hairColorHex)
-            assertEquals(SEAvatarOutfit.Hanbok, saved?.outfit)
+            assertEquals(PopKitAvatarOutfit.Hanbok, saved?.outfit)
         }
     }
 
@@ -87,7 +87,7 @@ class AvatarEditorTest {
         var state by mutableStateOf(AvatarEditorState())
         var backs = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 AvatarEditorScreen(
                     user,
                     state,

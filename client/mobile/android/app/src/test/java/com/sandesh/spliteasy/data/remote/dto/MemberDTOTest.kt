@@ -1,6 +1,6 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.avatar.SEAvatarAccessory
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarAccessory
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
@@ -22,7 +22,7 @@ class MemberDTOTest {
         assertEquals(7L, member.userId)
         assertEquals("Morgan", member.name)
         assertEquals(3L, member.avatarVersion)
-        assertEquals(SEAvatarAccessory.Sunglasses, member.avatar?.toConfig()?.accessory)
+        assertEquals(PopKitAvatarAccessory.Sunglasses, member.avatar?.toConfig()?.accessory)
     }
 
     @Test

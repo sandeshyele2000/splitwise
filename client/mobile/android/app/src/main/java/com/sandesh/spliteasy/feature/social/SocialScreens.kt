@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,27 +23,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonColor
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SECheckbox
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEModal
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.avatar.SEAvatar
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
-import com.spliteasy.designsystem.components.avatar.SEAvatarLabel
-import com.spliteasy.designsystem.components.avatar.SEAvatarStage
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitBottomSheet
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitCheckbox
+import io.github.sandeshyele2000.popkit.components.PopKitIconButton
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitModal
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.PopKitTextField
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatar
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarFraming
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarLabel
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarStage
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -74,8 +79,10 @@ internal fun FriendsScreen(
     onToggle: (Long) -> Unit = {},
     onAdd: () -> Unit = {},
 ) {
+    var query by rememberSaveable(group) { mutableStateOf("") }
+    val visibleFriends = state.friends.filter { it.name.contains(query.trim(), ignoreCase = true) }
     BackHandler(enabled = group != null && state.busy) {}
-    SEScreen(
+    PopKitScreen(
         title = stringResource(if (group == null) R.string.friends_title else R.string.friends_add),
         onBack = onBack.takeUnless { group != null && state.busy },
         isRefreshing = state.refreshing,
@@ -84,56 +91,84 @@ internal fun FriendsScreen(
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(SETheme.spacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.itemGap),
+            contentPadding = PaddingValues(PopKitTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.itemGap),
         ) {
+            if (state.friends.isNotEmpty())
+                item(key = "friend-search") {
+                    PopKitTextField(
+                        query,
+                        { query = it },
+                        labelText = stringResource(R.string.friends_search_label),
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    PopKitText(
+                        pluralStringResource(
+                            R.plurals.friends_loaded_count,
+                            state.friends.size,
+                            visibleFriends.size,
+                            state.friends.size,
+                        ),
+                        style = PopKitTheme.typography.bodySmall,
+                        color = PopKitTheme.colors.onSurfaceVariant,
+                    )
+                }
+            if (query.isNotBlank() && visibleFriends.isEmpty() && state.friends.isNotEmpty())
+                item { PopKitText(stringResource(R.string.friends_search_empty)) }
             if (group == null)
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small)) {
-                        SEButton(
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PopKitButton(
                             stringResource(R.string.invite_friend),
                             onInvite,
-                            Modifier.fillMaxWidth(),
+                            Modifier.weight(1f),
                             enabled = !state.busy,
+                            color = PopKitButtonColor.Tertiary,
+                            elevated = false,
                         )
-                        SEButton(
+                        PopKitButton(
                             stringResource(R.string.invite_paste_title),
                             onPaste,
-                            Modifier.fillMaxWidth(),
-                            style = SEButtonStyle.Text,
+                            Modifier.weight(1f),
+                            style = PopKitButtonStyle.Secondary,
+                            elevated = false,
                         )
                     }
                 }
             if (state.busy && state.friends.isEmpty())
                 item {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        SEProgressIndicator()
+                        PopKitProgressIndicator()
                     }
                 }
             if (state.friendsFailed || (group != null && state.failed))
                 item {
                     if (state.friends.isEmpty())
-                        SEIllustration(
+                        PopKitIllustration(
                             painterResource(R.drawable.mascot_retry),
                             null,
                             Modifier.fillMaxWidth(),
-                            size = SETheme.dimensions.illustrationCompact,
+                            size = PopKitTheme.dimensions.illustrationCompact,
                         )
-                    SEText(
+                    PopKitText(
                         stringResource(
                             if (group != null && state.failed && state.errorCode == 409)
                                 R.string.invite_group_full
                             else R.string.invite_failed
                         ),
-                        color = SETheme.colors.error,
+                        color = PopKitTheme.colors.error,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                     )
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.invite_retry),
                         onRefresh,
                         enabled = !state.busy,
-                        style = SEButtonStyle.Text,
+                        style = PopKitButtonStyle.Text,
                     )
                 }
             if (
@@ -143,38 +178,38 @@ internal fun FriendsScreen(
                     !(group != null && state.failed)
             )
                 item {
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_empty_history),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
 
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.friends_empty),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                     )
                 }
-            items(state.friends, key = { it.id }) { friend ->
-                SECard(
+            items(visibleFriends, key = { it.id }) { friend ->
+                PopKitCard(
                     Modifier.fillMaxWidth(),
                     onClick = if (group == null) ({ onProfile(friend.id) }) else null,
                 ) {
                     if (group == null) FriendIdentity(friend)
                     else {
-                        SECheckbox(
+                        PopKitCheckbox(
                             friend.id in selected,
                             { onToggle(friend.id) },
                             label = userLabel(friend.id, friend.name),
                             enabled = !state.busy && (friend.id in selected || selected.size < 99),
                             leadingContent = {
-                                SEAvatar(
-                                    friend.avatar?.toConfig() ?: SEAvatarConfig(),
-                                    Modifier.size(SETheme.dimensions.memberAvatar),
+                                PopKitAvatar(
+                                    friend.avatar?.toConfig() ?: PopKitAvatarConfig(),
+                                    Modifier.size(PopKitTheme.dimensions.memberAvatar),
                                     null,
                                     shape = CircleShape,
-                                    framing = SEAvatarFraming.Full,
+                                    framing = PopKitAvatarFraming.Full,
                                     showBackground = false,
                                 )
                             },
@@ -184,23 +219,23 @@ internal fun FriendsScreen(
             }
             if (group != null && selected.isNotEmpty())
                 item {
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.friends_selected_count, selected.size),
-                        style = SETheme.typography.bodySmall,
+                        style = PopKitTheme.typography.bodySmall,
                     )
                 }
             if (state.more)
                 item {
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.friends_more),
                         onMore,
                         enabled = !state.busy,
-                        style = SEButtonStyle.Text,
+                        style = PopKitButtonStyle.Text,
                     )
                 }
             if (group != null)
                 item {
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.friends_add),
                         onAdd,
                         Modifier.fillMaxWidth(),
@@ -214,10 +249,10 @@ internal fun FriendsScreen(
 
 @Composable
 private fun FriendIdentity(profile: PublicProfileDTO) {
-    SEAvatarLabel(
+    PopKitAvatarLabel(
         userLabel(profile.id, profile.name),
-        profile.avatar?.toConfig() ?: SEAvatarConfig(),
-        supportingText = stringResource(R.string.friend_connected),
+        profile.avatar?.toConfig() ?: PopKitAvatarConfig(),
+        compact = true,
     )
 }
 
@@ -229,34 +264,63 @@ internal fun MemberProfileScreen(
     onRefresh: () -> Unit,
     onAddFriend: () -> Unit = {},
     onRemoveFriend: () -> Unit = {},
+    onOpenGroup: ((Long) -> Unit)? = null,
 ) {
-    var confirmingRemoval by rememberSaveable(state.profile?.id) { mutableStateOf(false) }
+    var confirmingRemoval by
+        rememberSaveable(state.profile?.id, state.profile?.isFriend) { mutableStateOf(false) }
+    var managing by
+        rememberSaveable(state.profile?.id, state.profile?.isFriend) { mutableStateOf(false) }
+    if (managing && state.profile?.isFriend == true) {
+        PopKitBottomSheet(stringResource(R.string.friend_manage), { managing = false }) {
+            PopKitButton(
+                stringResource(R.string.friend_remove),
+                {
+                    managing = false
+                    confirmingRemoval = true
+                },
+                color = PopKitButtonColor.Danger,
+                style = PopKitButtonStyle.Secondary,
+                enabled = !state.busy && !state.removingFriend,
+            )
+        }
+    }
     BackHandler(enabled = state.removingFriend) {}
     if (confirmingRemoval && state.profile?.isFriend == true) {
-        SEModal(
+        PopKitModal(
             stringResource(R.string.friend_remove_title),
             { confirmingRemoval = false },
             actions = {
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.ledger_cancel),
                     { confirmingRemoval = false },
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.friend_remove),
                     {
                         confirmingRemoval = false
                         onRemoveFriend()
                     },
-                    color = SEButtonColor.Danger,
+                    color = PopKitButtonColor.Danger,
                 )
             },
         ) {
-            SEText(stringResource(R.string.friend_remove_body, state.profile.name))
+            PopKitText(stringResource(R.string.friend_remove_body, state.profile.name))
         }
     }
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.member_profile),
+        actions = {
+            if (state.profile?.isFriend == true)
+                PopKitIconButton(
+                    painterResource(R.drawable.ic_settings),
+                    stringResource(R.string.friend_manage),
+                    { managing = true },
+                    enabled = !state.busy && !state.removingFriend,
+                    elevated = false,
+                    outlined = false,
+                )
+        },
         onBack = onBack.takeUnless { state.removingFriend },
         onRefresh = onRefresh,
         isRefreshing = state.refreshing,
@@ -264,95 +328,131 @@ internal fun MemberProfileScreen(
     ) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.large),
         ) {
             if (state.busy && state.profile == null)
                 item {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        SEProgressIndicator()
+                        PopKitProgressIndicator()
+                    }
+                }
+            if (state.removingFriend)
+                item {
+                    Row(
+                        Modifier.padding(PopKitTheme.spacing.screenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PopKitProgressIndicator()
+                        PopKitText(stringResource(R.string.friend_removing))
                     }
                 }
             state.profile?.let { profile ->
                 item {
-                    SEAvatarStage(
-                        profile.avatar?.toConfig() ?: SEAvatarConfig(),
-                        Modifier.fillMaxWidth().height(SETheme.dimensions.avatarPreview),
-                        framing = SEAvatarFraming.Full,
+                    PopKitAvatarStage(
+                        profile.avatar?.toConfig() ?: PopKitAvatarConfig(),
+                        Modifier.fillMaxWidth().height(PopKitTheme.dimensions.profileHeader),
+                        framing = PopKitAvatarFraming.Full,
                     )
                 }
                 item {
                     Column(
-                        Modifier.padding(horizontal = SETheme.spacing.screenPadding),
-                        verticalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
+                        Modifier.padding(horizontal = PopKitTheme.spacing.screenPadding),
+                        verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.medium),
                     ) {
-                        SEText(
+                        PopKitText(
                             if (profile.id == viewer) stringResource(R.string.group_you)
                             else profile.name,
-                            style = SETheme.typography.headlineSmall,
+                            style = PopKitTheme.typography.headlineSmall,
                         )
-                        SEText(
+                        PopKitText(
                             stringResource(
                                 R.string.profile_joined_date,
                                 displayInviteDate(profile.createdAt),
                             ),
-                            style = SETheme.typography.bodySmall,
+                            style = PopKitTheme.typography.bodySmall,
                         )
                         if (profile.isFriend) {
-                            SEButton(
-                                stringResource(R.string.friend_remove),
-                                { confirmingRemoval = true },
-                                color = SEButtonColor.Danger,
-                                style = SEButtonStyle.Secondary,
-                                elevated = false,
-                                enabled = !state.busy && !state.removingFriend,
-                                loading = state.removingFriend,
-                            )
                             if (state.removeFriendFailed)
-                                SEText(
+                                PopKitText(
                                     stringResource(R.string.friend_remove_failed),
-                                    color = SETheme.colors.error,
+                                    color = PopKitTheme.colors.error,
                                 )
-                            SEText(
+                            PopKitText(
                                 stringResource(R.string.friend_connected),
-                                color = SETheme.colors.secondary,
+                                color = PopKitTheme.colors.tertiary,
                             )
                         } else if (profile.id != viewer) {
-                            SEButton(
+                            PopKitButton(
                                 stringResource(R.string.friend_add),
                                 onAddFriend,
+                                color = PopKitButtonColor.Tertiary,
                                 enabled = !state.busy && !state.addingFriend,
                                 loading = state.addingFriend,
                             )
                             if (state.addFriendFailed)
-                                SEText(
+                                PopKitText(
                                     stringResource(R.string.friend_add_failed),
-                                    color = SETheme.colors.error,
+                                    color = PopKitTheme.colors.error,
                                 )
                         }
                     }
                 }
             }
+            state.profile?.sharedGroups?.let { groups ->
+                item {
+                    PopKitText(
+                        stringResource(R.string.shared_groups_title),
+                        Modifier.padding(horizontal = PopKitTheme.spacing.screenPadding),
+                        style = PopKitTheme.typography.titleMedium,
+                    )
+                }
+                if (groups.isEmpty())
+                    item {
+                        PopKitText(
+                            stringResource(R.string.shared_groups_empty),
+                            Modifier.padding(horizontal = PopKitTheme.spacing.screenPadding),
+                        )
+                    }
+                items(groups, key = { "shared-${it.id}" }) { group ->
+                    PopKitCard(
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = PopKitTheme.spacing.screenPadding),
+                        onClick = onOpenGroup?.let { open -> { open(group.id) } },
+                    ) {
+                        PopKitText(group.name, style = PopKitTheme.typography.titleSmall)
+                        PopKitText(group.currency, style = PopKitTheme.typography.bodySmall)
+                    }
+                }
+                if (state.profile.sharedGroupsMore)
+                    item {
+                        PopKitText(
+                            stringResource(R.string.shared_groups_more),
+                            Modifier.padding(PopKitTheme.spacing.screenPadding),
+                        )
+                    }
+            }
             if (state.failed)
                 item {
-                    Column(Modifier.padding(SETheme.spacing.screenPadding)) {
+                    Column(Modifier.padding(PopKitTheme.spacing.screenPadding)) {
                         if (state.profile == null)
-                            SEIllustration(
+                            PopKitIllustration(
                                 painterResource(R.drawable.mascot_retry),
                                 null,
                                 Modifier.fillMaxWidth(),
-                                size = SETheme.dimensions.illustrationCompact,
+                                size = PopKitTheme.dimensions.illustrationCompact,
                             )
-                        SEText(
+                        PopKitText(
                             stringResource(R.string.profile_access_failed),
-                            color = SETheme.colors.error,
+                            color = PopKitTheme.colors.error,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                         )
-                        SEButton(
+                        PopKitButton(
                             stringResource(R.string.invite_retry),
                             onRefresh,
                             enabled = !state.busy,
-                            style = SEButtonStyle.Text,
+                            style = PopKitButtonStyle.Text,
                         )
                     }
                 }

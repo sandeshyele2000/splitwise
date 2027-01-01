@@ -12,7 +12,7 @@ import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.GroupsRepository
 import com.sandesh.spliteasy.data.repository.LedgerMember
 import com.sandesh.spliteasy.data.repository.LedgerRepository
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Rule
 import org.junit.Test
 import retrofit2.Retrofit
@@ -54,7 +54,7 @@ class GroupNavigationTest {
                 LedgerRepository(retrofit.create(LedgerApi::class.java)),
             )
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 GroupLedgerScreen(
                     id = 2,
                     viewer = viewer,

@@ -11,15 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sandesh.spliteasy.core.network.connectivity
 import com.sandesh.spliteasy.feature.auth.SignInViewModel
 import com.sandesh.spliteasy.navigation.AppNavigation
-import com.spliteasy.designsystem.components.LocalSEScreenBanner
-import com.spliteasy.designsystem.components.SEBanner
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.sandeshyele2000.popkit.components.LocalPopKitScreenBanner
+import io.github.sandeshyele2000.popkit.components.PopKitBanner
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) incomingLink = intent.dataString
         enableEdgeToEdge()
@@ -42,11 +44,11 @@ class MainActivity : ComponentActivity() {
                 connectivity(applicationContext)
             }
                 .collectAsStateWithLifecycle(initialValue = true)
-            SETheme {
+            SplitEasyTheme {
                 CompositionLocalProvider(
-                    LocalSEScreenBanner provides
+                    LocalPopKitScreenBanner provides
                         {
-                            if (!connected) SEBanner(stringResource(R.string.offline_banner))
+                            if (!connected) PopKitBanner(stringResource(R.string.offline_banner))
                         }
                 ) {
                     AppNavigation(

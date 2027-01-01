@@ -39,15 +39,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonColor
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SEDivider
-import com.spliteasy.designsystem.components.SEIconButton
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.SETextField
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitDivider
+import io.github.sandeshyele2000.popkit.components.PopKitIconButton
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.PopKitTextField
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 fun SignInScreen(
@@ -97,30 +98,30 @@ private fun SignInContent(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
-                    .padding(SESpacing.screenPadding),
+                    .padding(PopKitSpacing.screenPadding),
             verticalArrangement =
                 Arrangement.spacedBy(
-                    SESpacing.sectionGap,
+                    PopKitSpacing.sectionGap,
                     Alignment.CenterVertically,
                 ),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(SESpacing.small)) {
-                SEText(
+            Column(verticalArrangement = Arrangement.spacedBy(PopKitSpacing.small)) {
+                PopKitText(
                     stringResource(R.string.sign_in_title),
-                    style = SETheme.typography.headlineLarge,
+                    style = PopKitTheme.typography.headlineLarge,
                     modifier = Modifier.semantics { heading() },
                 )
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(SESpacing.large),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                modifier = Modifier.fillMaxWidth().padding(PopKitSpacing.large),
+                verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
             ) {
-                SETextField(
+                PopKitTextField(
                     value = state.email,
                     onValueChange = onEmailChange,
                     labelText = stringResource(R.string.email_label),
-                    placeholder = { SEText(stringResource(R.string.email_placeholder)) },
+                    placeholder = { PopKitText(stringResource(R.string.email_placeholder)) },
                     keyboardOptions =
                         KeyboardOptions(
                             keyboardType = KeyboardType.Email,
@@ -131,7 +132,7 @@ private fun SignInContent(
                     isError = state.emailError,
                     supportingText =
                         if (state.emailError) {
-                            { SEText(stringResource(R.string.email_error)) }
+                            { PopKitText(stringResource(R.string.email_error)) }
                         } else null,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
@@ -141,7 +142,7 @@ private fun SignInContent(
                     stringResource(
                         if (passwordVisible) R.string.hide_password else R.string.show_password
                     )
-                SETextField(
+                PopKitTextField(
                     value = state.password,
                     onValueChange = onPasswordChange,
                     labelText = stringResource(R.string.password_label),
@@ -149,7 +150,7 @@ private fun SignInContent(
                         if (passwordVisible) VisualTransformation.None
                         else PasswordVisualTransformation(),
                     trailingIcon = {
-                        SEIconButton(
+                        PopKitIconButton(
                             painter =
                                 painterResource(
                                     if (passwordVisible) R.drawable.ic_visibility_off
@@ -173,32 +174,35 @@ private fun SignInContent(
                     isError = state.passwordError,
                     supportingText =
                         if (state.passwordError) {
-                            { SEText(stringResource(R.string.password_error)) }
+                            { PopKitText(stringResource(R.string.password_error)) }
                         } else null,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (state.hasError) {
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.sign_in_failed),
-                        color = SETheme.colors.onErrorContainer,
-                        style = SETheme.typography.bodyMedium,
+                        color = PopKitTheme.colors.onErrorContainer,
+                        style = PopKitTheme.typography.bodyMedium,
                         modifier =
                             Modifier.fillMaxWidth()
-                                .background(SETheme.colors.errorContainer, SETheme.shapes.small)
-                                .padding(SESpacing.medium)
+                                .background(
+                                    PopKitTheme.colors.errorContainer,
+                                    PopKitTheme.shapes.small,
+                                )
+                                .padding(PopKitSpacing.medium)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         textAlign = TextAlign.Center,
                     )
                 }
 
-                SEButton(
+                PopKitButton(
                     text =
                         stringResource(
                             if (state.isLoading) R.string.signing_in else R.string.sign_in
                         ),
-                    color = SEButtonColor.Primary,
+                    color = PopKitButtonColor.Primary,
                     onClick = submit,
                     loading = state.isLoading,
                     enabled = enabled,
@@ -206,25 +210,25 @@ private fun SignInContent(
                 )
             }
 
-            SEDivider()
+            PopKitDivider()
 
             if (onRegister != null) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(SESpacing.extraSmall),
+                    verticalArrangement = Arrangement.spacedBy(PopKitSpacing.extraSmall),
                 ) {
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.sign_in_new_account),
-                        color = SETheme.colors.onSurfaceVariant,
-                        style = SETheme.typography.bodyMedium,
+                        color = PopKitTheme.colors.onSurfaceVariant,
+                        style = PopKitTheme.typography.bodyMedium,
                     )
-                    SEButton(
+                    PopKitButton(
                         stringResource(R.string.register_title),
                         onRegister,
                         enabled = enabled,
-                        style = SEButtonStyle.Text,
-                        color = SEButtonColor.Secondary,
+                        style = PopKitButtonStyle.Text,
+                        color = PopKitButtonColor.Secondary,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -238,7 +242,7 @@ private fun SignInContent(
 @Preview(showBackground = true, fontScale = 2f, widthDp = 320)
 @Composable
 private fun SignInPreview() {
-    SETheme {
+    SplitEasyTheme {
         SignInContent(
             state = SignInUIState(),
             onEmailChange = {},

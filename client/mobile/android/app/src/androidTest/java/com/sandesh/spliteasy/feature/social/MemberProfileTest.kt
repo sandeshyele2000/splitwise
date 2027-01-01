@@ -5,11 +5,12 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -22,7 +23,7 @@ class MemberProfileTest {
     fun nonFriendCanBeAddedAndFailuresRemainRetryable() {
         var additions = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 MemberProfileScreen(
                     ProfileState(profile = profile, addFriendFailed = true),
                     viewer = 1,
@@ -44,7 +45,7 @@ class MemberProfileTest {
     @Test
     fun ownProfileHasNoAddFriendAction() {
         compose.setContent {
-            SETheme { MemberProfileScreen(ProfileState(profile = profile), 2, {}, {}) }
+            SplitEasyTheme { MemberProfileScreen(ProfileState(profile = profile), 2, {}, {}) }
         }
         compose.onNodeWithText("ADD FRIEND").assertDoesNotExist()
     }
@@ -52,7 +53,7 @@ class MemberProfileTest {
     @Test
     fun connectedProfileShowsFriends() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 MemberProfileScreen(
                     ProfileState(profile = profile.copy(isFriend = true)),
                     1,
@@ -68,7 +69,7 @@ class MemberProfileTest {
     @Test
     fun pendingAdditionDisablesTheAction() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 MemberProfileScreen(ProfileState(profile = profile, addingFriend = true), 1, {}, {})
             }
         }
@@ -79,7 +80,7 @@ class MemberProfileTest {
     fun removalLivesInProfileAndRequiresConfirmation() {
         var removals = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 MemberProfileScreen(
                     ProfileState(
                         profile = profile.copy(isFriend = true),
@@ -96,7 +97,9 @@ class MemberProfileTest {
             .onNodeWithText("Could not remove this friend. Please try again.")
             .performScrollTo()
             .assertExists()
-        compose.onNodeWithText("Remove friend", ignoreCase = true).performScrollTo().performClick()
+        compose.onNodeWithText("Remove friend", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Manage friendship").performClick()
+        compose.onNodeWithText("Remove friend", ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(0, removals) }
         compose
             .onNode(hasText("Remove friend", ignoreCase = true) and hasAnyAncestor(isDialog()))

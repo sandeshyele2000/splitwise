@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performTextInput
 import com.sandesh.spliteasy.data.remote.dto.ExpenseRequest
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -60,7 +60,7 @@ class ExpenseEditorUxTest {
 
     private fun editor(onBack: () -> Unit = {}, onSave: (ExpenseRequest?) -> Unit = {}) {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 ExpenseEditorScreen(
                     state =
                         ExpenseEditorState(

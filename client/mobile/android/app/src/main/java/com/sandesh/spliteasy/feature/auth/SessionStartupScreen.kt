@@ -17,11 +17,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 fun SessionStartupScreen(
@@ -30,7 +30,7 @@ fun SessionStartupScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.app_name),
         modifier = modifier,
         onRefresh = onRefresh,
@@ -41,21 +41,21 @@ fun SessionStartupScreen(
                 Modifier.fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
-                    .padding(SESpacing.screenPadding),
+                    .padding(PopKitSpacing.screenPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.medium),
                 ) {
                     if (hasError)
-                        SEIllustration(
+                        PopKitIllustration(
                             painterResource(R.drawable.mascot_retry),
                             null,
                             Modifier.fillMaxWidth(),
-                            size = SETheme.dimensions.illustrationCompact,
+                            size = PopKitTheme.dimensions.illustrationCompact,
                         )
-                    SEText(
+                    PopKitText(
                         stringResource(
                             if (hasError) R.string.session_restore_failed
                             else R.string.session_restoring

@@ -28,6 +28,20 @@ rootProject.name = "spliteasy"
 
 include(":app")
 
-include(":designsystem")
+// Published PopKit is the default. Opt into a sibling checkout with -PuseLocalPopKit=true,
+// or select another checkout explicitly with -PpopkitSourceDir=/path/to/popkit.
+val popkitSourcePath = providers.gradleProperty("popkitSourceDir").orNull
+val useLocalPopKit =
+    providers.gradleProperty("useLocalPopKit").orNull?.toBoolean() ?: (popkitSourcePath != null)
 
-include(":storybook")
+if (useLocalPopKit) {
+    val popkitSourceDir = file(popkitSourcePath ?: "../../../../popkit")
+    require(popkitSourceDir.resolve("settings.gradle.kts").isFile) {
+        "Local PopKit checkout not found. Set -PpopkitSourceDir=/path/to/popkit."
+    }
+    includeBuild(popkitSourceDir) {
+        dependencySubstitution {
+            substitute(module("io.github.sandeshyele2000:popkit")).using(project(":popkit"))
+        }
+    }
+}

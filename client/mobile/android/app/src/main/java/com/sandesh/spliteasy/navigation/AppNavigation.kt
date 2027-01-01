@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -67,19 +68,21 @@ import com.sandesh.spliteasy.feature.ledger.GroupLedgerViewModel
 import com.sandesh.spliteasy.feature.ledger.LocalMemberProfile
 import com.sandesh.spliteasy.feature.ledger.LocalViewerId
 import com.sandesh.spliteasy.feature.social.*
-import com.sandesh.spliteasy.feature.welcome.WelcomeScreen
-import com.spliteasy.designsystem.components.SEBottomBar
-import com.spliteasy.designsystem.components.SEFab
-import com.spliteasy.designsystem.components.SEFabAction
-import com.spliteasy.designsystem.components.SENavigationIcon
-import com.spliteasy.designsystem.components.SENavigationItem
-import com.spliteasy.designsystem.components.SEScaffold
-import com.spliteasy.designsystem.components.SESnackbarDuration
-import com.spliteasy.designsystem.components.SESnackbarHost
-import com.spliteasy.designsystem.components.SESnackbarTone
-import com.spliteasy.designsystem.components.rememberSESnackbarState
-import com.spliteasy.designsystem.components.seNavigationIcon
-import com.spliteasy.designsystem.theme.SEMotion
+import com.sandesh.spliteasy.feature.welcome.LaunchSplashScreen
+import io.github.sandeshyele2000.popkit.components.PopKitBottomBar
+import io.github.sandeshyele2000.popkit.components.PopKitFab
+import io.github.sandeshyele2000.popkit.components.PopKitFabAction
+import io.github.sandeshyele2000.popkit.components.PopKitNavigationIcon
+import io.github.sandeshyele2000.popkit.components.PopKitNavigationItem
+import io.github.sandeshyele2000.popkit.components.PopKitScaffold
+import io.github.sandeshyele2000.popkit.components.PopKitSnackbarDuration
+import io.github.sandeshyele2000.popkit.components.PopKitSnackbarHost
+import io.github.sandeshyele2000.popkit.components.PopKitSnackbarTone
+import io.github.sandeshyele2000.popkit.components.popKitNavigationIcon
+import io.github.sandeshyele2000.popkit.components.rememberPopKitSnackbarState
+import io.github.sandeshyele2000.popkit.theme.PopKitMotion
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation(
@@ -98,35 +101,42 @@ fun AppNavigation(
             onIncomingConsumed()
         }
     }
-    val snackbar = rememberSESnackbarState()
+    val snackbar = rememberPopKitSnackbarState()
+    val scope = rememberCoroutineScope()
+    val registrationSuccess = stringResource(R.string.register_success)
     val expiredMessage = stringResource(R.string.session_expired)
     LaunchedEffect(signInViewModel, expiredMessage) {
         signInViewModel.sessionExpired.collect {
             snackbar.show(
                 expiredMessage,
-                SESnackbarTone.Error,
-                duration = SESnackbarDuration.Long,
+                PopKitSnackbarTone.Error,
+                duration = PopKitSnackbarDuration.Long,
                 dismissible = true,
             )
         }
     }
 
     if (state.isRestoring || state.restoreFailed) {
-        SEScaffold(modifier = modifier, snackbarHost = { SESnackbarHost(snackbar) }) { innerPadding
-            ->
-            SessionStartupScreen(
-                hasError = state.restoreFailed,
-                isRestoring = state.isRestoring,
-                onRefresh = signInViewModel::restoreSession,
-                modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
-            )
+        PopKitScaffold(modifier = modifier, snackbarHost = { PopKitSnackbarHost(snackbar) }) {
+            innerPadding ->
+            val startupModifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+            if (state.restoreFailed) {
+                SessionStartupScreen(
+                    hasError = true,
+                    isRestoring = state.isRestoring,
+                    onRefresh = signInViewModel::restoreSession,
+                    modifier = startupModifier,
+                )
+            } else {
+                LaunchSplashScreen(startupModifier)
+            }
         }
         return
     }
 
     val isSignedIn = state.signedInName != null
     val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val motion = SEMotion
+    val motion = PopKitMotion
     val slideAnimation = tween<IntOffset>(motion.navigationSlideMillis, easing = motion.easing)
 
     key(isSignedIn, state.user?.id) {
@@ -135,7 +145,7 @@ fun AppNavigation(
         var ledgerRevision by rememberSaveable { mutableIntStateOf(0) }
         var membershipRevision by rememberSaveable { mutableIntStateOf(0) }
         var friendsRevision by rememberSaveable { mutableIntStateOf(0) }
-        val backStack = rememberNavBackStack(if (isSignedIn) Home else Welcome)
+        val backStack = rememberNavBackStack(if (isSignedIn) Home else Signin)
         val current = backStack.lastOrNull()
         val social: SocialViewModel? =
             if (isSignedIn) hiltViewModel(checkNotNull(sessionOwner)) else null
@@ -171,9 +181,9 @@ fun AppNavigation(
             }
         }
 
-        SEScaffold(
+        PopKitScaffold(
             modifier = modifier,
-            snackbarHost = { SESnackbarHost(snackbar) },
+            snackbarHost = { PopKitSnackbarHost(snackbar) },
             bottomBar = {
                 if (
                     isSignedIn &&
@@ -222,20 +232,17 @@ fun AppNavigation(
                         ),
                     entryProvider =
                         entryProvider {
+                            // Redirect a restored stack from the former welcome route.
                             entry<Welcome> {
-                                WelcomeScreen(
-                                    onGetStarted = {
-                                        if (backStack.lastOrNull() != Signin) {
-                                            backStack.add(Signin)
-                                        }
-                                    }
-                                )
+                                LaunchedEffect(Unit) {
+                                    backStack.clear()
+                                    backStack.add(Signin)
+                                }
                             }
 
                             entry<Signin> {
                                 SignInScreen(
                                     viewModel = signInViewModel,
-                                    onBack = { backStack.removeLastOrNull() },
                                     onRegister = {
                                         if (backStack.lastOrNull() == Signin)
                                             backStack.add(Register)
@@ -250,14 +257,25 @@ fun AppNavigation(
                                     registration.email?.let { email ->
                                         signInViewModel.onEmailChange(email)
                                         signInViewModel.onPasswordChange("")
+                                        scope.launch {
+                                            snackbar.show(
+                                                registrationSuccess,
+                                                PopKitSnackbarTone.Success,
+                                            )
+                                        }
                                         if (backStack.lastOrNull() == Register)
                                             backStack.removeLastOrNull()
                                     }
                                 }
-                                RegisterScreen(registration, viewModel::register) {
-                                    if (backStack.lastOrNull() == Register)
-                                        backStack.removeLastOrNull()
-                                }
+                                RegisterScreen(
+                                    registration,
+                                    viewModel::register,
+                                    onBack = {
+                                        if (backStack.lastOrNull() == Register)
+                                            backStack.removeLastOrNull()
+                                    },
+                                    onEdit = viewModel::clearError,
+                                )
                             }
 
                             entry<Home> {
@@ -618,6 +636,10 @@ fun AppNavigation(
                                     { model.load(destination.userId) },
                                     model::addFriend,
                                     model::removeFriend,
+                                    onOpenGroup = {
+                                        if (backStack.lastOrNull() == destination)
+                                            backStack.add(GroupDetails(it))
+                                    },
                                 )
                             }
 
@@ -645,6 +667,10 @@ fun AppNavigation(
                                         friendsFailed = socialState.friendsFailed,
                                         onRetryFriends = { social?.refreshFriends() },
                                         onOpenFriend = { backStack.add(MemberProfile(it)) },
+                                        onViewFriends = {
+                                            if (backStack.lastOrNull() == Account)
+                                                backStack.add(Friends)
+                                        },
                                         onAddFriend = {
                                             if (backStack.lastOrNull() == Account)
                                                 backStack.add(AddFriend)
@@ -704,12 +730,12 @@ private data object GroupsChanged
 
 @Composable
 private fun LedgerActionFab(onGroup: () -> Unit, onExpense: () -> Unit) {
-    SEFab(
+    PopKitFab(
         label = stringResource(R.string.ledger_add_action),
         actions =
             listOf(
-                SEFabAction(stringResource(R.string.create_group), onGroup),
-                SEFabAction(stringResource(R.string.add_expense), onExpense),
+                PopKitFabAction(stringResource(R.string.create_group), onGroup),
+                PopKitFabAction(stringResource(R.string.add_expense), onExpense),
             ),
     )
 }
@@ -732,37 +758,38 @@ private fun AppBottomBar(
     enabled: Boolean,
     onSelect: (NavKey) -> Unit,
 ) {
-    SEBottomBar(
+    PopKitBottomBar(
         items =
             listOf(
-                SENavigationItem<NavKey>(
+                PopKitNavigationItem<NavKey>(
                     Home,
                     stringResource(R.string.home_title),
-                    seNavigationIcon(SENavigationIcon.Home),
+                    popKitNavigationIcon(PopKitNavigationIcon.Home),
                     preserveIconColors = true,
                 ),
-                SENavigationItem<NavKey>(
+                PopKitNavigationItem<NavKey>(
                     Groups,
                     stringResource(R.string.groups_title),
-                    seNavigationIcon(SENavigationIcon.Groups),
+                    popKitNavigationIcon(PopKitNavigationIcon.Groups),
                     preserveIconColors = true,
                 ),
-                SENavigationItem<NavKey>(
+                PopKitNavigationItem<NavKey>(
                     History,
                     stringResource(R.string.history_title),
-                    seNavigationIcon(SENavigationIcon.Activity),
+                    popKitNavigationIcon(PopKitNavigationIcon.Activity),
                     preserveIconColors = true,
                 ),
-                SENavigationItem<NavKey>(
+                PopKitNavigationItem<NavKey>(
                     Account,
                     stringResource(R.string.account_title),
-                    seNavigationIcon(SENavigationIcon.Account),
+                    popKitNavigationIcon(PopKitNavigationIcon.Account),
                     preserveIconColors = true,
                 ),
             ),
         selected = selected,
         enabled = enabled,
-        showLabels = false,
+        showLabels = true,
+        selectionColor = PopKitTheme.colors.primaryContainer,
         onSelect = onSelect,
     )
 }

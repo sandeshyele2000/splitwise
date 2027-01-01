@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,14 +25,14 @@ import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.ExpenseDTO
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.data.remote.dto.SettlementCheckpointDTO
-import com.spliteasy.designsystem.components.SEAccordion
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIcon
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitAccordion
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitIcon
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -66,10 +65,10 @@ internal fun GroupExpenses(
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(SETheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.small),
         ) {
-            SEIllustration(painterResource(R.drawable.mascot_empty_history), null)
-            SEText(
+            PopKitIllustration(painterResource(R.drawable.mascot_empty_history), null)
+            PopKitText(
                 stringResource(R.string.ledger_no_expenses),
                 Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
@@ -77,29 +76,29 @@ internal fun GroupExpenses(
         }
     }
     state.expenses.forEach { expense ->
-        ExpenseHistoryCard(expense, group, state) { selectedId = expense.id }
+        ExpenseHistoryCard(expense, group, state, viewer) { selectedId = expense.id }
     }
     if (state.moreExpenses) LedgerButton(R.string.ledger_load_more, onMore, !state.busy)
     checkpoint?.let {
         CheckpointSection(it, expanded, { expanded = !expanded }) {
             state.settledExpenses.forEach { expense ->
-                ExpenseHistoryCard(expense, group, state) { selectedId = expense.id }
+                ExpenseHistoryCard(expense, group, state, viewer) { selectedId = expense.id }
             }
             if (state.settledLoading)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    SEProgressIndicator()
+                    PopKitProgressIndicator()
                 }
             if (state.settledFailed) {
                 if (state.settledExpenses.isEmpty())
-                    SEIllustration(
+                    PopKitIllustration(
                         painterResource(R.drawable.mascot_retry),
                         null,
                         Modifier.fillMaxWidth(),
-                        size = SETheme.dimensions.illustrationCompact,
+                        size = PopKitTheme.dimensions.illustrationCompact,
                     )
-                SEText(
+                PopKitText(
                     stringResource(R.string.checkpoint_load_failed),
-                    color = SETheme.colors.error,
+                    color = PopKitTheme.colors.error,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
@@ -107,7 +106,7 @@ internal fun GroupExpenses(
                     R.string.invite_retry,
                     onRetrySettled,
                     !state.busy,
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
             } else if (state.moreSettledExpenses) {
                 LedgerButton(R.string.ledger_load_more, onMoreSettled, !state.busy)
@@ -153,6 +152,7 @@ private fun ExpenseHistoryCard(
     expense: ExpenseDTO,
     group: GroupDTO,
     state: GroupLedgerState,
+    viewer: Long,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -166,40 +166,38 @@ private fun ExpenseHistoryCard(
                 }
                 .getOrDefault(expense.expenseDate)
         }
-    SECard(Modifier.fillMaxWidth(), onClick = onClick, enabled = !state.busy) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
-            verticalAlignment = Alignment.Top,
-        ) {
-            SEText(expense.description, Modifier.weight(1f), style = SETheme.typography.titleMedium)
-            SEText(
+    PopKitCard(Modifier.fillMaxWidth(), onClick = onClick, enabled = !state.busy) {
+        PopKitText(expense.description, style = PopKitTheme.typography.titleMedium)
+        PopKitText(
+            stringResource(
+                R.string.home_expense_total,
                 formatMoney(expense.amount, group.currency, locale),
-                Modifier.weight(1f),
-                style = SETheme.typography.titleMedium,
-                textAlign = TextAlign.End,
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(SETheme.spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                MemberIdentity(
-                    expense.paidBy,
-                    state.members,
-                    supportingText = stringResource(R.string.group_paid_by_label),
+            ),
+            style = PopKitTheme.typography.labelLarge,
+        )
+        expense.shares
+            .firstOrNull { it.userId == viewer }
+            ?.let { share ->
+                PopKitText(
+                    stringResource(
+                        R.string.history_your_share,
+                        formatMoney(share.amount, group.currency, locale),
+                    ),
+                    style = PopKitTheme.typography.bodyMedium,
                 )
             }
-            SEText(
+        PopKitText(
+            stringResource(
+                R.string.expense_list_metadata,
+                stringResource(
+                    R.string.history_paid_by,
+                    memberLabel(expense.paidBy, state.members),
+                ),
                 date,
-                Modifier.weight(1f),
-                textAlign = TextAlign.End,
-                style = SETheme.typography.bodySmall,
-                color = SETheme.colors.onSurfaceVariant,
-            )
-        }
+            ),
+            style = PopKitTheme.typography.bodySmall,
+            color = PopKitTheme.colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -227,7 +225,7 @@ private fun CheckpointSection(
             checkpoint.expenseCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             checkpoint.expenseCount,
         )
-    SEAccordion(
+    PopKitAccordion(
         title = stringResource(R.string.checkpoint_title),
         expanded = expanded,
         onExpandedChange = { onToggle() },
@@ -235,10 +233,10 @@ private fun CheckpointSection(
         supportingText =
             if (date == null) count else stringResource(R.string.checkpoint_summary, count, date),
         leadingIcon = {
-            SEIcon(
+            PopKitIcon(
                 painterResource(R.drawable.ic_settlement_checkpoint),
                 null,
-                tint = SETheme.feedback.success,
+                tint = PopKitTheme.feedback.success,
             )
         },
         content = content,

@@ -21,7 +21,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
 import com.sandesh.spliteasy.data.remote.dto.PublicProfileDTO
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,7 +38,7 @@ class AccountScreenTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 2f)
             ) {
-                SETheme(darkTheme = true) {
+                SplitEasyTheme(darkTheme = true) {
                     AccountScreen(
                         user =
                             UserDTO(
@@ -76,7 +76,7 @@ class AccountScreenTest {
     fun profileStillRefreshesWithAPullGesture() {
         var refreshes = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 AccountScreen(
                     user =
                         UserDTO(1, "Morgan Avery", "morgan@example.test", "2025-04-17T12:00:00Z"),
@@ -97,7 +97,7 @@ class AccountScreenTest {
     fun emptyFriendsCardOffersAddFriendNavigation() {
         var adds = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 AccountScreen(
                     UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
                     false,
@@ -119,7 +119,7 @@ class AccountScreenTest {
     fun addFriendScreenOffersInviteAndPasteActions() {
         var invites = 0
         var pastes = 0
-        compose.setContent { SETheme { AddFriendScreen({}, { invites++ }, { pastes++ }) } }
+        compose.setContent { SplitEasyTheme { AddFriendScreen({}, { invites++ }, { pastes++ }) } }
         compose.onNodeWithText("Invite a friend", ignoreCase = true).performClick()
         compose.onNodeWithText("Join from invite", ignoreCase = true).performClick()
         compose.runOnIdle {
@@ -133,7 +133,7 @@ class AccountScreenTest {
         var edits = 0
         var opened = 0L
         compose.setContent {
-            SETheme(darkTheme = false) {
+            SplitEasyTheme(darkTheme = false) {
                 AccountScreen(
                     UserDTO(1, "Example", "example@example.test", "2026-01-01T00:00:00Z"),
                     false,
@@ -152,7 +152,7 @@ class AccountScreenTest {
             }
         }
         saveAvatarScreenshot(compose, "profile-reference.png")
-        compose.onNodeWithText("Edit avatar").assertDoesNotExist()
+        compose.onNodeWithText("Edit avatar").assertExists()
         compose.onNodeWithContentDescription("Edit avatar").performClick()
         compose.onNodeWithText("Your space").assertDoesNotExist()
         compose.onNodeWithText("Friend 1").performScrollTo().performClick()

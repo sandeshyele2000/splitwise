@@ -7,9 +7,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.sandesh.spliteasy.data.remote.dto.GroupDTO
 import com.sandesh.spliteasy.feature.ledger.saveGroupScreenshot
-import com.spliteasy.designsystem.components.SEFab
-import com.spliteasy.designsystem.components.SEFabAction
-import com.spliteasy.designsystem.theme.SETheme
+import com.sandesh.spliteasy.ui.theme.SplitEasyTheme
+import io.github.sandeshyele2000.popkit.components.PopKitFab
+import io.github.sandeshyele2000.popkit.components.PopKitFabAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,7 +21,7 @@ class GroupsFabTest {
     @Test
     fun groupsUseTwoColumns() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 GroupsScreen(
                     state =
                         GroupsUiState(
@@ -47,7 +47,7 @@ class GroupsFabTest {
     @Test
     fun filteringKeepsPaginationAvailableForUnloadedMatches() {
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 GroupsScreen(
                     state =
                         GroupsUiState(
@@ -74,18 +74,18 @@ class GroupsFabTest {
     fun fabOwnsCreationWithoutADuplicateButton() {
         var created = 0
         compose.setContent {
-            SETheme {
+            SplitEasyTheme {
                 GroupsScreen(
                     state = GroupsUiState(),
                     onRefresh = {},
                     onLoadMore = {},
                     onDismissConfirmation = {},
                     floatingActionButton = {
-                        SEFab(
+                        PopKitFab(
                             "Add",
                             listOf(
-                                SEFabAction("Create group") { created++ },
-                                SEFabAction("Add expense") {},
+                                PopKitFabAction("Create group") { created++ },
+                                PopKitFabAction("Add expense") {},
                             ),
                         )
                     },

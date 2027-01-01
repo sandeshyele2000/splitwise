@@ -20,13 +20,12 @@ import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.TransactionDTO
 import com.sandesh.spliteasy.data.remote.dto.TransactionType
-import com.spliteasy.designsystem.components.*
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.avatar.SEAvatar
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarSize
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.*
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatar
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -58,15 +57,15 @@ fun ActivityScreen(
     LaunchedEffect(state.selectedDate, state.filter, state.rangeStart, state.rangeEnd) {
         listState.scrollToItem(0)
     }
-    SEScreen(
+    PopKitScreen(
         modifier = modifier,
         isRefreshing = state.isRefreshing,
         onRefresh = onRefresh,
         refreshEnabled = !state.isLoadingMore,
         title = stringResource(R.string.history_title),
-        scrollToTop = rememberSEScrollToTopAction(listState),
+        scrollToTop = rememberPopKitScrollToTopAction(listState),
         actions = {
-            SEIconButton(
+            PopKitIconButton(
                 painterResource(R.drawable.ic_filter),
                 stringResource(R.string.activity_filter),
                 { filtersOpen = true },
@@ -75,8 +74,8 @@ fun ActivityScreen(
                 modifier = Modifier.semantics { stateDescription = filterStatus },
                 contentColor =
                     if (state.filter != HistoryFilter.All || state.rangeStart != null)
-                        SETheme.colors.secondary
-                    else SETheme.colors.onSurface,
+                        PopKitTheme.colors.secondary
+                    else PopKitTheme.colors.onSurface,
             )
         },
     ) {
@@ -85,15 +84,15 @@ fun ActivityScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
-                    start = SESpacing.screenPadding,
-                    top = SESpacing.small,
-                    end = SESpacing.screenPadding,
-                    bottom = SETheme.dimensions.touchTarget + SESpacing.huge,
+                    start = PopKitSpacing.screenPadding,
+                    top = PopKitSpacing.small,
+                    end = PopKitSpacing.screenPadding,
+                    bottom = PopKitTheme.dimensions.touchTarget + PopKitSpacing.huge,
                 ),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
         ) {
             item(key = "calendar") {
-                SECalendar(
+                PopKitCalendar(
                     selectedDate = state.selectedDate,
                     onDateSelected = onDateSelected,
                     expanded = expanded,
@@ -107,16 +106,16 @@ fun ActivityScreen(
             if (state.hasError || state.loadMoreFailed) {
                 item(key = "load-status") {
                     if (state.transactions.isEmpty())
-                        SEIllustration(
+                        PopKitIllustration(
                             painterResource(R.drawable.mascot_retry),
                             null,
                             Modifier.fillMaxWidth(),
-                            size = SETheme.dimensions.illustrationCompact,
+                            size = PopKitTheme.dimensions.illustrationCompact,
                         )
 
-                    SEText(
+                    PopKitText(
                         stringResource(R.string.history_pull_to_refresh),
-                        color = SETheme.colors.onSurfaceVariant,
+                        color = PopKitTheme.colors.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                     )
@@ -125,7 +124,7 @@ fun ActivityScreen(
             if (state.isLoading && !state.isRefreshing && state.transactions.isEmpty()) {
                 item(key = "loading") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        SEProgressIndicator()
+                        PopKitProgressIndicator()
                     }
                 }
             }
@@ -156,96 +155,77 @@ fun ActivityScreen(
 private fun TransactionRow(transaction: TransactionDTO, viewerId: Long?, zoneId: String) {
     val locale = LocalConfiguration.current.locales[0]
     val expense = transaction.type == TransactionType.Expense
-    SECard(Modifier.fillMaxWidth(), shape = SETheme.shapes.small) {
+    PopKitCard(
+        Modifier.fillMaxWidth(),
+        shape = PopKitTheme.shapes.small,
+        contentPadding = PaddingValues(PopKitSpacing.medium),
+    ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SESpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(PopKitSpacing.small),
         ) {
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(SESpacing.small),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(SESpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SEIcon(
-                        painterResource(
-                            if (expense) R.drawable.ic_receipt else R.drawable.ic_payment
-                        ),
-                        contentDescription = null,
-                        tint = SETheme.colors.secondary,
-                    )
-                    SEText(
-                        stringResource(
-                            if (expense) R.string.history_expense else R.string.history_settlement
-                        ),
-                        style = SETheme.typography.labelLarge,
-                        color = SETheme.colors.secondary,
-                    )
-                }
-                SEText(
-                    transaction.groupName,
-                    style = SETheme.typography.labelLarge,
-                    color = SETheme.colors.onSurfaceVariant,
-                )
-                SEText(
-                    transactionTitle(transaction, viewerId),
-                    style =
-                        if (expense) SETheme.typography.titleLarge
-                        else SETheme.typography.titleMedium,
-                )
-                SEText(
-                    formatMoney(transaction.amount, transaction.currency, locale),
-                    style = SETheme.typography.headlineSmall,
-                )
-                if (expense) {
-                    SEText(
-                        stringResource(R.string.history_expense_total),
-                        style = SETheme.typography.labelMedium,
-                    )
-                    SEText(
-                        if (transaction.payer.id == viewerId)
-                            stringResource(R.string.history_you_paid)
-                        else stringResource(R.string.history_paid_by, transaction.payer.name)
-                    )
-                    transaction.yourShare?.let { share ->
-                        SEText(
-                            stringResource(
-                                R.string.history_your_share,
-                                formatMoney(share, transaction.currency, locale),
-                            )
-                        )
-                    }
-                }
-            }
-            Column(
-                Modifier.width(SETheme.dimensions.avatarLarge),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SESpacing.small),
-            ) {
-                SEAvatar(
-                    transaction.payer.avatar?.toConfig() ?: SEAvatarConfig(),
-                    contentDescription =
-                        stringResource(
-                            if (transaction.actor == null) R.string.history_paid_by
-                            else R.string.history_recorded_by,
-                            (transaction.actor ?: transaction.payer).name,
-                        ),
-                    size = SEAvatarSize.Large,
-                )
-                SEText(
+            PopKitAvatar(
+                (transaction.actor ?: transaction.payer).avatar?.toConfig() ?: PopKitAvatarConfig(),
+                modifier = Modifier.size(PopKitTheme.dimensions.compactAvatar),
+                contentDescription =
                     stringResource(
-                        R.string.history_added_at,
-                        formatTransactionDate(transaction.createdAt, locale, zoneId),
+                        if (transaction.actor == null) R.string.history_paid_by
+                        else R.string.history_recorded_by,
+                        (transaction.actor ?: transaction.payer).name,
                     ),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+            )
+            Column(Modifier.weight(1f)) {
+                PopKitText(
+                    transaction.groupName,
+                    style = PopKitTheme.typography.labelMedium,
+                    color = PopKitTheme.colors.onSurfaceVariant,
+                )
+                PopKitText(
+                    stringResource(
+                        if (expense) R.string.history_expense else R.string.history_settlement
+                    ),
+                    style = PopKitTheme.typography.labelMedium,
+                    color = PopKitTheme.colors.tertiary,
                 )
             }
         }
+        PopKitText(
+            transactionTitle(transaction, viewerId),
+            style = PopKitTheme.typography.titleMedium,
+        )
+        PopKitText(
+            formatMoney(transaction.amount, transaction.currency, locale),
+            style = PopKitTheme.typography.titleLarge,
+        )
+        if (expense) {
+            PopKitText(
+                stringResource(R.string.history_expense_total),
+                style = PopKitTheme.typography.bodySmall,
+            )
+            PopKitText(
+                if (transaction.payer.id == viewerId) stringResource(R.string.history_you_paid)
+                else stringResource(R.string.history_paid_by, transaction.payer.name),
+                style = PopKitTheme.typography.bodySmall,
+            )
+            transaction.yourShare?.let { share ->
+                PopKitText(
+                    stringResource(
+                        R.string.history_your_share,
+                        formatMoney(share, transaction.currency, locale),
+                    ),
+                    style = PopKitTheme.typography.labelLarge,
+                )
+            }
+        }
+        PopKitText(
+            stringResource(
+                R.string.history_added_at,
+                formatTransactionDate(transaction.createdAt, locale, zoneId),
+            ),
+            style = PopKitTheme.typography.bodySmall,
+            color = PopKitTheme.colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -272,15 +252,15 @@ private fun formatTransactionDate(value: String, locale: Locale, zoneId: String)
 
 @Composable
 private fun HistoryEmpty() {
-    SECard(Modifier.fillMaxWidth()) {
-        SEIllustration(
+    PopKitCard(Modifier.fillMaxWidth()) {
+        PopKitIllustration(
             painterResource(R.drawable.mascot_empty_history),
             contentDescription = null,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        SEText(
+        PopKitText(
             stringResource(R.string.activity_day_empty),
-            style = SETheme.typography.titleLarge,
+            style = PopKitTheme.typography.titleLarge,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )
@@ -289,11 +269,11 @@ private fun HistoryEmpty() {
 
 @Composable
 private fun HistoryPagination(isLoading: Boolean, onLoadMore: () -> Unit) {
-    SEButton(
+    PopKitButton(
         text = stringResource(R.string.history_load_more),
         onClick = onLoadMore,
         loading = isLoading,
-        style = SEButtonStyle.Text,
+        style = PopKitButtonStyle.Text,
         elevated = false,
         modifier = Modifier.fillMaxWidth(),
     )

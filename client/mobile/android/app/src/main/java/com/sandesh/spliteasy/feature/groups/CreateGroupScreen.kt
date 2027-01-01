@@ -24,19 +24,19 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.feature.ledger.userLabel
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECheckbox
-import com.spliteasy.designsystem.components.SEProgressIndicator
-import com.spliteasy.designsystem.components.SEScreen
-import com.spliteasy.designsystem.components.SESelect
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.components.SETextField
-import com.spliteasy.designsystem.components.avatar.SEAvatar
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarFraming
-import com.spliteasy.designsystem.theme.SESpacing
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCheckbox
+import io.github.sandeshyele2000.popkit.components.PopKitProgressIndicator
+import io.github.sandeshyele2000.popkit.components.PopKitScreen
+import io.github.sandeshyele2000.popkit.components.PopKitSelect
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.components.PopKitTextField
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatar
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarFraming
+import io.github.sandeshyele2000.popkit.theme.PopKitSpacing
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 fun CreateGroupScreen(
@@ -60,7 +60,7 @@ fun CreateGroupScreen(
         if (enabled) onCancel()
     }
 
-    SEScreen(
+    PopKitScreen(
         title = stringResource(R.string.create_group),
         modifier = modifier,
         onBack = if (enabled) onCancel else null,
@@ -70,21 +70,21 @@ fun CreateGroupScreen(
                 Modifier.fillMaxSize()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(SESpacing.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(SESpacing.itemGap),
+                    .padding(PopKitSpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(PopKitSpacing.itemGap),
         ) {
-            SEText(
+            PopKitText(
                 text = stringResource(R.string.create_group_description),
-                style = SETheme.typography.bodyLarge,
-                color = SETheme.colors.onSurfaceVariant,
+                style = PopKitTheme.typography.bodyLarge,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
 
-            SETextField(
+            PopKitTextField(
                 value = state.name,
                 onValueChange = onNameChange,
                 labelText = stringResource(R.string.group_name),
                 singleLine = true,
-                placeholder = { SEText(stringResource(R.string.group_name_placeholder)) },
+                placeholder = { PopKitText(stringResource(R.string.group_name_placeholder)) },
                 keyboardOptions =
                     KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -95,7 +95,7 @@ fun CreateGroupScreen(
                 isError = state.nameError,
                 supportingText =
                     if (state.nameError) {
-                        { SEText(stringResource(R.string.group_name_error)) }
+                        { PopKitText(stringResource(R.string.group_name_error)) }
                     } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -106,42 +106,42 @@ fun CreateGroupScreen(
                 enabled = enabled,
             )
 
-            SEText(
+            PopKitText(
                 text = stringResource(R.string.group_currency_hint),
-                style = SETheme.typography.bodySmall,
-                color = SETheme.colors.onSurfaceVariant,
+                style = PopKitTheme.typography.bodySmall,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
 
-            SEText(
+            PopKitText(
                 stringResource(R.string.friends_select_optional),
-                style = SETheme.typography.titleSmall,
+                style = PopKitTheme.typography.titleSmall,
             )
             if (state.selectedFriends.isNotEmpty())
-                SEText(
+                PopKitText(
                     stringResource(R.string.friends_selected_count, state.selectedFriends.size),
-                    style = SETheme.typography.bodySmall,
-                    color = SETheme.colors.secondary,
+                    style = PopKitTheme.typography.bodySmall,
+                    color = PopKitTheme.colors.secondary,
                 )
             if (state.friendsLoading)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    SEProgressIndicator()
+                    PopKitProgressIndicator()
                 }
             if (state.friendsFailed)
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.invite_retry),
                     onLoadFriends,
                     enabled = !state.friendsLoading,
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
             if (state.friends.isEmpty() && !state.friendsLoading && !state.friendsFailed)
-                SEText(
+                PopKitText(
                     stringResource(R.string.friends_empty),
-                    style = SETheme.typography.bodySmall,
+                    style = PopKitTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
             state.friends.forEach { friend ->
-                SECheckbox(
+                PopKitCheckbox(
                     checked = friend.id in state.selectedFriends,
                     onCheckedChange = { onFriendToggle(friend.id) },
                     label = userLabel(friend.id, friend.name),
@@ -149,35 +149,35 @@ fun CreateGroupScreen(
                         enabled &&
                             (friend.id in state.selectedFriends || state.selectedFriends.size < 99),
                     leadingContent = {
-                        SEAvatar(
-                            friend.avatar?.toConfig() ?: SEAvatarConfig(),
-                            Modifier.size(SETheme.dimensions.memberAvatar),
+                        PopKitAvatar(
+                            friend.avatar?.toConfig() ?: PopKitAvatarConfig(),
+                            Modifier.size(PopKitTheme.dimensions.memberAvatar),
                             null,
                             shape = CircleShape,
-                            framing = SEAvatarFraming.Full,
+                            framing = PopKitAvatarFraming.Full,
                             showBackground = false,
                         )
                     },
                 )
             }
             if (state.moreFriends)
-                SEButton(
+                PopKitButton(
                     stringResource(R.string.friends_more),
                     onMoreFriends,
                     enabled = !state.friendsLoading,
-                    style = SEButtonStyle.Text,
+                    style = PopKitButtonStyle.Text,
                 )
 
             if (state.hasError) {
-                SEText(
+                PopKitText(
                     text = stringResource(R.string.create_group_failed),
-                    color = SETheme.colors.error,
+                    color = PopKitTheme.colors.error,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                 )
             }
 
-            SEButton(
+            PopKitButton(
                 text =
                     stringResource(
                         if (state.isSaving) {
@@ -192,14 +192,14 @@ fun CreateGroupScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            SEButton(
+            PopKitButton(
                 text =
                     stringResource(
                         if (state.hasError) R.string.back_to_groups else R.string.cancel
                     ),
                 onClick = onCancel,
                 enabled = enabled,
-                style = SEButtonStyle.Text,
+                style = PopKitButtonStyle.Text,
                 elevated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -213,7 +213,7 @@ private fun CurrencySelector(
     onCurrencyChange: (GroupCurrency) -> Unit,
     enabled: Boolean,
 ) {
-    SESelect(
+    PopKitSelect(
         label = stringResource(R.string.group_currency_label),
         options = GroupCurrency.entries,
         selected = currency,

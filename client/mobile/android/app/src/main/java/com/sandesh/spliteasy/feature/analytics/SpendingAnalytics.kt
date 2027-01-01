@@ -23,18 +23,18 @@ import com.sandesh.spliteasy.data.remote.dto.PersonalAnalyticsDTO
 import com.sandesh.spliteasy.feature.ledger.CategoryIcon
 import com.sandesh.spliteasy.feature.ledger.LedgerCategory
 import com.sandesh.spliteasy.feature.ledger.normalizeCategoryDetail
-import com.spliteasy.designsystem.components.SEAccordion
-import com.spliteasy.designsystem.components.SEButton
-import com.spliteasy.designsystem.components.SEButtonColor
-import com.spliteasy.designsystem.components.SEButtonStyle
-import com.spliteasy.designsystem.components.SECard
-import com.spliteasy.designsystem.components.SEIcon
-import com.spliteasy.designsystem.components.SEIllustration
-import com.spliteasy.designsystem.components.SEPieChart
-import com.spliteasy.designsystem.components.SEPieChartItem
-import com.spliteasy.designsystem.components.SESelect
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitAccordion
+import io.github.sandeshyele2000.popkit.components.PopKitButton
+import io.github.sandeshyele2000.popkit.components.PopKitButtonColor
+import io.github.sandeshyele2000.popkit.components.PopKitButtonStyle
+import io.github.sandeshyele2000.popkit.components.PopKitCard
+import io.github.sandeshyele2000.popkit.components.PopKitIcon
+import io.github.sandeshyele2000.popkit.components.PopKitIllustration
+import io.github.sandeshyele2000.popkit.components.PopKitPieChart
+import io.github.sandeshyele2000.popkit.components.PopKitPieChartItem
+import io.github.sandeshyele2000.popkit.components.PopKitSelect
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -90,33 +90,36 @@ internal fun SpendingAnalytics(
     trendDetail: String? = null,
 ) {
     var selectedCurrency by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(SETheme.spacing.medium)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.medium)) {
         if (!detailed)
-            SEText(
+            PopKitText(
                 stringResource(R.string.home_analytics),
                 Modifier.semantics { heading() },
-                style = SETheme.typography.titleLarge,
+                style = PopKitTheme.typography.titleLarge,
             )
         if (detailed)
-            SEText(
+            PopKitText(
                 stringResource(R.string.analytics_scope),
-                color = SETheme.colors.onSurfaceVariant,
+                color = PopKitTheme.colors.onSurfaceVariant,
             )
         if (failed) {
             if (analytics == null)
-                SEIllustration(
+                PopKitIllustration(
                     painterResource(R.drawable.mascot_retry),
                     null,
                     Modifier.fillMaxWidth(),
-                    size = SETheme.dimensions.illustrationCompact,
+                    size = PopKitTheme.dimensions.illustrationCompact,
                 )
 
-            SEText(stringResource(R.string.home_analytics_failed), color = SETheme.colors.error)
-            SEButton(
+            PopKitText(
+                stringResource(R.string.home_analytics_failed),
+                color = PopKitTheme.colors.error,
+            )
+            PopKitButton(
                 stringResource(R.string.invite_retry),
                 onRetry,
                 enabled = !loading,
-                style = SEButtonStyle.Text,
+                style = PopKitButtonStyle.Text,
             )
         }
         if (analytics != null && analytics.currencies.isNotEmpty()) {
@@ -125,7 +128,7 @@ internal fun SpendingAnalytics(
                 analytics.currencies.firstOrNull { it.currency == activeCurrency }
                     ?: analytics.currencies.first()
             if (showCurrencyFilter && analytics.currencies.size > 1) {
-                SESelect(
+                PopKitSelect(
                     stringResource(R.string.home_analytics_currency),
                     analytics.currencies.map { it.currency },
                     summary.currency,
@@ -143,23 +146,23 @@ internal fun SpendingAnalytics(
                 trendDetail,
             )
         } else if (analytics != null) {
-            SEIllustration(
+            PopKitIllustration(
                 painterResource(R.drawable.mascot_empty_history),
                 null,
                 Modifier.fillMaxWidth(),
-                size = SETheme.dimensions.illustrationCompact,
+                size = PopKitTheme.dimensions.illustrationCompact,
             )
-            SEText(stringResource(R.string.analytics_empty))
+            PopKitText(stringResource(R.string.analytics_empty))
         }
         if (onExplore != null) {
-            SEButton(
+            PopKitButton(
                 stringResource(R.string.analytics_explore),
                 onExplore,
-                style = SEButtonStyle.Secondary,
-                color = SEButtonColor.Secondary,
+                style = PopKitButtonStyle.Secondary,
+                color = PopKitButtonColor.Tertiary,
                 elevated = false,
                 modifier = Modifier.fillMaxWidth(),
-                trailingIcon = { SEIcon(painterResource(R.drawable.ic_arrow_right), null) },
+                trailingIcon = { PopKitIcon(painterResource(R.drawable.ic_arrow_right), null) },
             )
         }
     }
@@ -216,33 +219,34 @@ private fun CurrencyAnalytics(
                 .getOrNull()
         }
     if (values == null) {
-        SEText(stringResource(R.string.home_analytics_unavailable))
+        PopKitText(stringResource(R.string.home_analytics_unavailable))
         return
     }
     val (period, allTime, categories) = values
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val from = LocalDate.parse(fromValue)
     val to = LocalDate.parse(toValue)
-    SECard(Modifier.fillMaxWidth()) {
+    PopKitCard(Modifier.fillMaxWidth()) {
         if (!detailed)
-            SEText(
+            PopKitText(
                 stringResource(R.string.home_month_expenditure),
-                style = SETheme.typography.titleMedium,
+                style = PopKitTheme.typography.titleMedium,
             )
-        SEText(summary.currency, style = SETheme.typography.labelLarge)
-        SEText(
-            stringResource(
-                R.string.home_analytics_period,
-                formatter.format(from),
-                formatter.format(to.minusDays(1)),
+        PopKitText(summary.currency, style = PopKitTheme.typography.labelLarge)
+        if (!detailed)
+            PopKitText(
+                stringResource(
+                    R.string.home_analytics_period,
+                    formatter.format(from),
+                    formatter.format(to.minusDays(1)),
+                )
             )
-        )
-        SEText(
+        PopKitText(
             formatMoney(period, summary.currency, locale),
-            style = SETheme.typography.headlineMedium,
+            style = PopKitTheme.typography.headlineMedium,
         )
         if (detailed)
-            SEText(
+            PopKitText(
                 stringResource(
                     R.string.home_analytics_all_time,
                     formatMoney(allTime, summary.currency, locale),
@@ -250,25 +254,25 @@ private fun CurrencyAnalytics(
             )
     }
     if (period.signum() == 0) {
-        SEIllustration(
+        PopKitIllustration(
             painterResource(R.drawable.mascot_empty_history),
             null,
             Modifier.fillMaxWidth(),
-            size = SETheme.dimensions.illustrationCompact,
+            size = PopKitTheme.dimensions.illustrationCompact,
         )
-        SEText(stringResource(R.string.analytics_empty))
+        PopKitText(stringResource(R.string.analytics_empty))
         return
     }
     if (detailed) {
         val percent = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
         var expanded by rememberSaveable(summary.currency) { mutableStateOf(true) }
-        SEAccordion(
+        PopKitAccordion(
             stringResource(R.string.home_analytics_categories),
             expanded,
             { expanded = it },
             Modifier.fillMaxWidth(),
         ) {
-            SEPieChart(
+            PopKitPieChart(
                 categories
                     .filter { it.second.signum() > 0 }
                     .map { (category, amount) ->
@@ -277,7 +281,7 @@ private fun CurrencyAnalytics(
                             LedgerCategory.entries
                                 .firstOrNull { it.value == category }
                                 ?.let { stringResource(it.label) } ?: category
-                        SEPieChartItem(
+                        PopKitPieChartItem(
                             label,
                             fraction.toFloat().coerceIn(0f, 1f),
                             stringResource(
@@ -287,6 +291,7 @@ private fun CurrencyAnalytics(
                             ),
                         )
                     },
+                compact = true,
                 leadingContent = { item ->
                     val category =
                         LedgerCategory.entries.firstOrNull {
@@ -303,12 +308,12 @@ private fun CurrencyAnalytics(
                         rows.fold(BigDecimal.ZERO) { sum, row -> sum + row.amount.toBigDecimal() }
                     }
             if (otherDetails.isNotEmpty()) {
-                SEText(
+                PopKitText(
                     stringResource(R.string.analytics_other_detail),
-                    style = SETheme.typography.titleSmall,
+                    style = PopKitTheme.typography.titleSmall,
                 )
                 otherDetails.toSortedMap().forEach { (name, amount) ->
-                    SEText(
+                    PopKitText(
                         stringResource(
                             R.string.home_analytics_chart_value,
                             name.ifBlank { stringResource(R.string.ledger_cat_other) },

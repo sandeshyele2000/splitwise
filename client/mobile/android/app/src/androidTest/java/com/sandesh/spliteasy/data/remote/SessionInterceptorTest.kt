@@ -11,7 +11,7 @@ import com.sandesh.spliteasy.data.remote.dto.RegisterRequest
 import com.sandesh.spliteasy.data.remote.dto.SaveAvatarRequest
 import com.sandesh.spliteasy.data.remote.dto.UserDTO
 import com.sandesh.spliteasy.data.repository.AuthRepository
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
@@ -198,7 +198,7 @@ class SessionInterceptorTest {
         val slowProfile = CompletableDeferred<UserDTO>()
         profileResult = { slowProfile.await() }
         val refresh = async(start = CoroutineStart.UNDISPATCHED) { auth.getProfile() }
-        val avatar = AvatarDTO.fromConfig(SEAvatarConfig())
+        val avatar = AvatarDTO.fromConfig(PopKitAvatarConfig())
         saveResult = { bearer, request ->
             assertEquals("Bearer starting-token", bearer)
             assertEquals(0L, request.version)
@@ -220,7 +220,9 @@ class SessionInterceptorTest {
         val save =
             async(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    auth.saveAvatar(SaveAvatarRequest(AvatarDTO.fromConfig(SEAvatarConfig()), 0))
+                    auth.saveAvatar(
+                        SaveAvatarRequest(AvatarDTO.fromConfig(PopKitAvatarConfig()), 0)
+                    )
                     false
                 } catch (_: CancellationException) {
                     true
@@ -229,7 +231,7 @@ class SessionInterceptorTest {
         nextToken = "replacement-token"
         signIn()
         response.complete(
-            original.copy(avatar = AvatarDTO.fromConfig(SEAvatarConfig()), avatarVersion = 1)
+            original.copy(avatar = AvatarDTO.fromConfig(PopKitAvatarConfig()), avatarVersion = 1)
         )
         assertTrue(save.await())
         assertEquals("replacement-token", auth.session.value?.token)

@@ -23,28 +23,28 @@ import com.sandesh.spliteasy.R
 import com.sandesh.spliteasy.core.money.formatMoney
 import com.sandesh.spliteasy.data.remote.dto.PaymentDTO
 import com.sandesh.spliteasy.data.repository.LedgerMember
-import com.spliteasy.designsystem.components.SEIcon
-import com.spliteasy.designsystem.components.SEText
-import com.spliteasy.designsystem.theme.SETheme
+import io.github.sandeshyele2000.popkit.components.PopKitIcon
+import io.github.sandeshyele2000.popkit.components.PopKitText
+import io.github.sandeshyele2000.popkit.theme.PopKitTheme
 
 @Composable
 internal fun SettlementPayment(payment: PaymentDTO, currency: String, members: List<LedgerMember>) {
     Column(
         Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(SETheme.spacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.extraSmall),
     ) {
         Row(Modifier.fillMaxWidth()) {
-            SEText(
+            PopKitText(
                 memberLabel(payment.fromUserId, members),
                 modifier = Modifier.weight(1f),
-                style = SETheme.typography.titleSmall,
+                style = PopKitTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.weight(1f))
-            SEText(
+            PopKitText(
                 memberLabel(payment.toUserId, members),
                 modifier = Modifier.weight(1f),
-                style = SETheme.typography.titleSmall,
+                style = PopKitTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
             )
         }
@@ -58,24 +58,27 @@ internal fun SettlementPayment(payment: PaymentDTO, currency: String, members: L
             Column(
                 Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SETheme.spacing.extraSmall),
+                verticalArrangement = Arrangement.spacedBy(PopKitTheme.spacing.extraSmall),
             ) {
-                SEText(
+                PopKitText(
                     formatMoney(payment.amount, currency, LocalConfiguration.current.locales[0]),
-                    style = SETheme.typography.titleMedium,
+                    style = PopKitTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
                 Box(
                     Modifier.height(
-                        maxOf(SETheme.dimensions.touchTarget, SETheme.dimensions.settlementAvatar)
+                        maxOf(
+                            PopKitTheme.dimensions.touchTarget,
+                            PopKitTheme.dimensions.settlementAvatar,
+                        )
                     ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SEIcon(
+                    PopKitIcon(
                         painterResource(R.drawable.ic_settlement_arrow),
                         contentDescription = null,
-                        modifier = Modifier.width(SETheme.dimensions.settlementArrowWidth),
-                        tint = SETheme.colors.onSurfaceVariant,
+                        modifier = Modifier.width(PopKitTheme.dimensions.settlementArrowWidth),
+                        tint = PopKitTheme.colors.onSurfaceVariant,
                     )
                 }
             }
@@ -97,15 +100,15 @@ private fun SettlementMemberAvatar(id: Long, members: List<LedgerMember>) {
                 .semantics { contentDescription = name }
     Box(
         Modifier.defaultMinSize(
-                minWidth = SETheme.dimensions.touchTarget,
-                minHeight = SETheme.dimensions.touchTarget,
+                minWidth = PopKitTheme.dimensions.touchTarget,
+                minHeight = PopKitTheme.dimensions.touchTarget,
             )
             .then(interaction),
         contentAlignment = Alignment.Center,
     ) {
         MemberAvatar(
             members.firstOrNull { it.id == id },
-            size = SETheme.dimensions.settlementAvatar,
+            size = PopKitTheme.dimensions.settlementAvatar,
         )
     }
 }

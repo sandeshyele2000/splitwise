@@ -1,7 +1,7 @@
 package com.sandesh.spliteasy.data.remote.dto
 
-import com.spliteasy.designsystem.components.avatar.SEAvatarConfig
-import com.spliteasy.designsystem.components.avatar.SEAvatarExpression
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarConfig
+import io.github.sandeshyele2000.popkit.components.avatar.PopKitAvatarExpression
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -24,7 +24,8 @@ data class AvatarDTO(
     val expression: String = "",
 ) {
     private fun expressionId(): String =
-        if (version < 4) SEAvatarExpression.fromLegacy(eyes, mouth)?.id.orEmpty() else expression
+        if (version < 4) PopKitAvatarExpression.fromLegacy(eyes, mouth)?.id.orEmpty()
+        else expression
 
     private fun ids() =
         listOf(
@@ -45,7 +46,7 @@ data class AvatarDTO(
             expressionId(),
         )
 
-    fun toConfig() = SEAvatarConfig.fromIds(ids())
+    fun toConfig() = PopKitAvatarConfig.fromIds(ids())
 
     val supported: Boolean
         get() =
@@ -63,7 +64,7 @@ data class AvatarDTO(
                 toConfig().toIds() == ids()
 
     companion object {
-        fun fromConfig(config: SEAvatarConfig) =
+        fun fromConfig(config: PopKitAvatarConfig) =
             with(config) {
                 AvatarDTO(
                     version = 4,
